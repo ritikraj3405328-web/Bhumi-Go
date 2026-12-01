@@ -1,0 +1,692 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 3 STYLESHEET (100% UNCUT)
+   - Exact Forest Green & Soft Sage Property Cards (Carousel + Grid)
+   - Desktop/Laptop Carousel Arrow Controls + Smooth Snap Scroll
+   - Smart Search Autocomplete & Recent Locality Dropdown
+   - Active Filter Chips Strip & Count Badges
+   - 60fps Dual-Thumb Budget Range Slider & Multi-Criteria Filter Sheet
+   - Floating Compare Selection Dock Bar
+   ========================================================================== */
+
+/* ==========================================================================
+   1. SEARCH AUTOCOMPLETE DROPDOWN & CLEAR CONTROLS
+   ========================================================================== */
+.bg-search-wrapper-rel {
+  position: relative;
+  width: 100%;
+}
+
+.search-clear-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: transform 0.15s var(--ease-gpu), background-color 0.15s ease;
+}
+
+.search-clear-icon-btn:active {
+  transform: scale(0.9);
+  background: var(--bg-sage-hover);
+}
+
+.search-near-me-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--green-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.15s var(--ease-gpu);
+}
+
+.search-near-me-btn:hover {
+  background: var(--bg-sage-soft);
+}
+
+.search-near-me-btn:active {
+  transform: scale(0.92);
+}
+
+.bg-search-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-pill);
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow-float);
+  z-index: 35;
+  animation: bgRouteFadeUp 0.2s var(--ease-gpu) forwards;
+}
+
+.popover-sec-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.popover-chips-flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.popover-chips-flex:last-child {
+  margin-bottom: 0;
+}
+
+.pop-loc-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.15s var(--ease-gpu), background-color 0.15s ease;
+}
+
+.pop-loc-chip:hover {
+  background: var(--bg-sage-hover);
+}
+
+.pop-loc-chip:active {
+  transform: scale(0.94);
+}
+
+.pop-loc-chip.recent {
+  background: var(--bg-page);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   2. FILTER BADGES & ACTIVE APPLIED FILTER CHIPS BAR
+   ========================================================================== */
+.filter-count-pill {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-green-filter-sq {
+  position: relative;
+}
+
+.filter-sq-counter {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: #13221B;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.active-filters-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 10px;
+  margin-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.active-filters-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.applied-filter-tag {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.14s var(--ease-gpu);
+}
+
+.applied-filter-tag:active {
+  transform: scale(0.94);
+}
+
+.clear-all-filters-tag {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #DC2626;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   3. FEATURED LISTINGS CAROUSEL (MOBILE SNAP + DESKTOP SCROLL ARROWS)
+   ========================================================================== */
+.featured-section-wrapper {
+  margin-bottom: 18px;
+}
+
+.featured-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.carousel-nav-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s var(--ease-gpu), background-color 0.15s ease;
+}
+
+.carousel-nav-arrow:hover {
+  background: var(--bg-sage-soft);
+}
+
+.carousel-nav-arrow:active {
+  transform: scale(0.9);
+}
+
+.featured-horizontal-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.featured-horizontal-track::-webkit-scrollbar {
+  height: 4px;
+}
+
+@media (max-width: 767px) {
+  .featured-horizontal-track::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.featured-horizontal-track .bg-prop-card {
+  flex: 0 0 256px;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .featured-horizontal-track .bg-prop-card {
+    flex: 0 0 296px;
+  }
+}
+
+/* ==========================================================================
+   4. PROPERTY CARD INTERNALS (HEART SAVE, COMPARE PILL, BADGES & SPECS)
+   ========================================================================== */
+.prop-card-media {
+  position: relative;
+  width: 100%;
+  height: 158px;
+  background: var(--bg-sage-soft);
+  overflow: hidden;
+}
+
+.responsive-cards-grid .prop-card-media {
+  height: 176px;
+}
+
+.prop-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s var(--ease-gpu);
+}
+
+.bg-prop-card:hover .prop-card-media img {
+  transform: scale(1.03);
+}
+
+.card-top-left-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 3;
+}
+
+.badge-dark-glass {
+  background: rgba(19, 34, 27, 0.78);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.badge-featured-gold {
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.card-heart-circle {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(19, 34, 27, 0.38);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  transition: transform 0.2s var(--ease-spring), background-color 0.18s ease, color 0.18s ease;
+}
+
+.card-heart-circle.is-saved {
+  background: #FFFFFF;
+  color: #E11D48;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.card-heart-circle:active {
+  transform: scale(1.24);
+}
+
+.card-bottom-media-bar {
+  position: absolute;
+  bottom: 9px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 3;
+}
+
+.badge-direct-owner {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--green-primary);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.card-compare-mini-pill {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.15s var(--ease-spring);
+}
+
+.card-compare-mini-pill.selected {
+  background: var(--green-primary);
+  color: #FFFFFF;
+}
+
+.card-compare-mini-pill:active {
+  transform: scale(0.92);
+}
+
+.prop-card-content {
+  padding: 12px 13px 13px;
+}
+
+.prop-price-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.prop-price-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.prop-price-val small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.prop-title-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.prop-loc-line {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 9px;
+}
+
+.prop-specs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   5. SPONSORED NATIVE AD SLOT (ADMIN CONTROLLED)
+   ========================================================================== */
+.home-sponsor-slot:empty {
+  display: none;
+}
+
+.home-sponsor-card {
+  margin: 16px 0;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F2F9F5 100%);
+  border: 1.5px solid #CBE2D5;
+  border-radius: 18px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.18s var(--ease-gpu);
+}
+
+.home-sponsor-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* ==========================================================================
+   6. ADVANCE MULTI-CRITERIA FILTER SHEET & DUAL-THUMB BUDGET SLIDER
+   ========================================================================== */
+.filter-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 11px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.filter-sheet-head h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.filter-block {
+  margin-bottom: 15px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.filter-block:last-of-type {
+  border-bottom: none;
+  margin-bottom: 8px;
+}
+
+.filter-block-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.filter-block-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.budget-live-pill {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--green-primary);
+  background: var(--bg-sage-soft);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.dual-range-wrap {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+
+.dual-range-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-pill);
+}
+
+.dual-range-active-fill {
+  position: absolute;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+}
+
+.dual-thumb-input {
+  position: absolute;
+  width: 100%;
+  height: 6px;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dual-thumb-input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--green-primary);
+  box-shadow: 0 2px 8px rgba(19, 34, 27, 0.26);
+  pointer-events: auto;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-spring);
+}
+
+.dual-thumb-input::-webkit-slider-thumb:active {
+  transform: scale(1.18);
+}
+
+.dual-thumb-input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--green-primary);
+  box-shadow: 0 2px 8px rgba(19, 34, 27, 0.26);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.filter-chips-collection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.f-select-chip {
+  height: 33px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-page);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: all 0.16s var(--ease-gpu);
+}
+
+.f-select-chip.active {
+  background: var(--bg-sage-soft);
+  border-color: var(--green-primary);
+  color: var(--green-primary);
+}
+
+.f-switch-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.f-switch-card input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green-primary);
+}
+
+.filter-sticky-footer {
+  position: sticky;
+  bottom: -26px;
+  background: var(--bg-surface);
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   7. FLOATING 60FPS COMPARE SELECTION BAR (MOBILE + DESKTOP AUTO-FIT)
+   ========================================================================== */
+.bg-compare-float-bar {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 76px;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #13221B;
+  color: #FFFFFF;
+  border-radius: 18px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 14px 36px rgba(19, 34, 27, 0.32);
+  transform: translate3d(0, 160%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.3s var(--ease-gpu), opacity 0.22s ease;
+  will-change: transform, opacity;
+  z-index: 45;
+}
+
+@media (min-width: 768px) {
+  .bg-compare-float-bar {
+    left: calc(var(--sidebar-w) + 24px);
+    right: 24px;
+    bottom: 22px;
+  }
+}
+
+.bg-compare-float-bar.is-visible {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
