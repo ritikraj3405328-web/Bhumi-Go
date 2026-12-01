@@ -9,14 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bhumi-Go" />
 
-  <!-- Primary SEO Meta Tags (Google & Bing Webmaster Ready) -->
+  <!-- Primary SEO Meta Tags -->
   <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses & Plots | Zero Brokerage</title>
   <meta name="description" content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, instant call & WhatsApp, free property listing." />
   <meta name="keywords" content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://bhumi-go.pages.dev/" />
 
-  <!-- Open Graph Tags (Video 1: WhatsApp, LinkedIn & Social Share Rich Preview) -->
+  <!-- Open Graph Tags -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Bhumi-Go" />
   <meta property="og:title" content="Bhumi-Go — Direct Owner Rooms, Flats & Plots (Zero Brokerage)" />
@@ -33,15 +33,16 @@
   <meta name="twitter:description" content="Direct owner rooms, houses, apartments, commercial spaces & plots." />
   <meta name="twitter:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" />
 
-  <!-- Google Fonts: Plus Jakarta Sans (Clean Modern App Typography) -->
+  <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Core 60fps Stylesheet -->
+  <!-- Batch 1 Core Stylesheet + Batch 2 After-Login & Auth Stylesheet -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
+  <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
 
-  <!-- JSON-LD Structured Data for Google Rich Results -->
+  <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
   {
     "@context": "https://schema.org",
@@ -59,12 +60,13 @@
 </head>
 <body>
 
-  <!-- Mobile App Outer Frame (Responsive 100vw on Phone, Native Mobile Shell on Desktop) -->
   <div class="app-viewport" id="appViewport">
     <div class="app-shell" id="appShell">
 
-      <!-- Subtle Top Brand & Quick Post Strip (Exact Right-Side '+' Button Requested by User) -->
-      <header class="top-brand-bar" id="topBrandBar">
+      <!-- ============================================================
+           HEADER STATE A: BEFORE LOGIN (GUEST TOP BAR)
+           ============================================================ -->
+      <header class="top-brand-bar" id="topBrandBarGuest">
         <div class="brand-left" onclick="BhumiApp.switchTab('home')">
           <div class="brand-logo-mark" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -78,11 +80,42 @@
         </div>
 
         <div class="brand-right-actions">
-          <button type="button" class="guest-signin-pill" id="guestSignInBtn" onclick="BhumiApp.openAuthPrompt()">
+          <button type="button" class="guest-signin-pill" id="guestSignInBtn" onclick="BhumiAuth.openAuthModal()">
             Login
           </button>
-          <!-- Exact Top-Right '+' Button Requested by User -->
-          <button type="button" class="top-plus-btn" id="topPlusBtn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
+          <button type="button" class="top-plus-btn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ============================================================
+           HEADER STATE B: AFTER LOGIN (EXACT SCREENSHOT PERSONALIZED BAR)
+           ============================================================ -->
+      <header class="after-login-header hidden" id="topBrandBarUser">
+        <div class="user-greeting-left" onclick="BhumiApp.switchTab('profile')">
+          <div class="user-avatar-circle" id="headerUserAvatar">RK</div>
+          <div class="user-greeting-texts">
+            <span class="greeting-time-label" id="headerGreetingTime">Good morning</span>
+            <span class="greeting-user-name" id="headerUserName">Ritik Raj</span>
+          </div>
+        </div>
+
+        <div class="after-header-actions">
+          <!-- Notification Bell with Green Unread Dot (Matches After Screenshot) -->
+          <button type="button" class="notif-bell-btn" id="notifBellBtn" aria-label="Notifications" onclick="BhumiAuth.openNotifications()">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notif-green-dot" id="notifUnreadDot"></span>
+          </button>
+
+          <!-- Exact Top-Right '+' Quick Post Button -->
+          <button type="button" class="top-plus-btn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -95,45 +128,62 @@
       <main class="app-main-scroll" id="appMainScroll">
 
         <!-- ============================================================
-             VIEW 1: HOME SCREEN ("BEFORE LOGIN" EXACT SCREENSHOT MATCH)
+             VIEW 1: HOME SCREEN (DYNAMICALLY ADAPTS BEFORE & AFTER LOGIN)
              ============================================================ -->
         <section class="page-view active" id="view-home" data-page="home">
 
-          <!-- 1. Exact Pill Search Bar (Matches Left Screenshot Top Bar) -->
-          <div class="search-bar-wrapper">
-            <div class="pill-search-box" id="pillSearchBox">
-              <span class="search-icon-left" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-              </span>
-              <input
-                type="text"
-                id="homeSearchInput"
-                class="pill-search-input"
-                placeholder="Search city, neighborhood, or listing ID"
-                autocomplete="off"
-                maxlength="80"
-                aria-label="Search city, neighborhood, or listing ID"
-              />
-              <button type="button" class="search-clear-btn hidden" id="searchClearBtn" aria-label="Clear search">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-              <button type="button" class="search-mic-btn" id="searchLocationBtn" aria-label="Near Me" title="Search Near Me" onclick="BhumiApp.triggerNearMe()">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                  <line x1="12" y1="19" x2="12" y2="22"></line>
+          <!-- 1. Search Bar Row (Adapts: Full Pill in Guest Mode | Search + Green Filter Square in After Mode) -->
+          <div class="search-bar-wrapper" id="homeSearchWrapper">
+            <div class="search-row-flex">
+              <div class="pill-search-box" id="pillSearchBox">
+                <span class="search-icon-left" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  id="homeSearchInput"
+                  class="pill-search-input"
+                  placeholder="Search city, neighborhood, or listing ID"
+                  autocomplete="off"
+                  maxlength="80"
+                  aria-label="Search city, neighborhood, or listing ID"
+                />
+                <button type="button" class="search-clear-btn hidden" id="searchClearBtn" aria-label="Clear search">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+                <button type="button" class="search-mic-btn" id="searchLocationBtn" aria-label="Near Me" title="Search Near Me" onclick="BhumiApp.triggerNearMe()">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Dark Green Square Filter Button (Shown in After-Login Mode per Screenshot) -->
+              <button type="button" class="after-green-filter-btn hidden" id="afterGreenFilterBtn" aria-label="Filters" onclick="BhumiApp.openQuickFilterSheet()">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="21" x2="4" y2="14"></line>
+                  <line x1="4" y1="10" x2="4" y2="3"></line>
+                  <line x1="12" y1="21" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12" y2="3"></line>
+                  <line x1="20" y1="21" x2="20" y2="16"></line>
+                  <line x1="20" y1="12" x2="20" y2="3"></line>
+                  <line x1="1" y1="14" x2="7" y2="14"></line>
+                  <line x1="9" y1="8" x2="15" y2="8"></line>
+                  <line x1="17" y1="16" x2="23" y2="16"></line>
                 </svg>
               </button>
             </div>
           </div>
 
-          <!-- 2. Exact 5 Circular Sage-Green Category Icons -->
+          <!-- 2. Five Circular Sage-Green Category Icons -->
           <div class="category-row" id="categoryRow" role="tablist" aria-label="Property Categories">
             <button type="button" class="cat-item active" data-category="all" onclick="BhumiApp.selectCategory('all', this)">
               <span class="cat-circle">
@@ -195,8 +245,8 @@
             </button>
           </div>
 
-          <!-- 3. Exact Action Pills Row: Rent | Buy | Sort | Filter -->
-          <div class="action-pills-row">
+          <!-- 3A. ACTION PILLS ROW (BEFORE LOGIN: Rent | Buy | Sort | Filter) -->
+          <div class="action-pills-row" id="actionPillsBefore">
             <div class="mode-pills-left">
               <button type="button" class="pill-btn mode-pill active" data-mode="rent" onclick="BhumiApp.selectMode('rent', this)">
                 Rent
@@ -214,7 +264,7 @@
                 </svg>
                 <span id="sortBtnLabel">Sort</span>
               </button>
-              <button type="button" class="pill-btn utility-pill" id="filterQuickBtn" onclick="BhumiApp.openQuickFilterSheet()">
+              <button type="button" class="pill-btn utility-pill" onclick="BhumiApp.openQuickFilterSheet()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
@@ -223,13 +273,13 @@
             </div>
           </div>
 
-          <!-- 4. Exact Sage-Green Promo Banner ("List Your Property for Free") -->
-          <div class="promo-banner-card" id="homePromoBanner">
+          <!-- 4A. PROMO BANNER (BEFORE LOGIN: "List Your Property for Free") -->
+          <div class="promo-banner-card" id="promoBannerBefore">
             <div class="promo-content">
-              <h2 class="promo-title" id="promoBannerTitle">
+              <h2 class="promo-title">
                 List Your Property for <span class="promo-italic">Free</span>
               </h2>
-              <p class="promo-subtitle" id="promoBannerSub">
+              <p class="promo-subtitle">
                 Reach thousands of direct tenants &amp; buyers
               </p>
               <button type="button" class="promo-cta-btn" onclick="BhumiApp.handlePlusClick()">
@@ -237,7 +287,6 @@
               </button>
             </div>
             <div class="promo-illustration" aria-hidden="true">
-              <!-- Crisp Modern Architectural House Vector -->
               <svg width="112" height="92" viewBox="0 0 130 105" fill="none">
                 <ellipse cx="66" cy="96" rx="52" ry="6" fill="#C9DFD2"/>
                 <rect x="28" y="44" width="64" height="48" rx="4" fill="#FFFFFF" stroke="#1B5E3A" stroke-width="2"/>
@@ -255,14 +304,62 @@
             </div>
           </div>
 
-          <!-- 5. Featured Listings Section Header + Horizontal 60fps Carousel -->
+          <!-- 4B. PROMO BANNER (AFTER LOGIN: "Find Your Next Home" + Key Hand Illustration) -->
+          <div class="promo-banner-card after-banner-card hidden" id="promoBannerAfter">
+            <div class="promo-content">
+              <h2 class="promo-title">Find Your Next Home</h2>
+              <p class="promo-subtitle">
+                Explore a wider range of direct listings
+              </p>
+              <button type="button" class="promo-cta-btn" onclick="BhumiApp.scrollToAllListings()">
+                Start your search
+              </button>
+            </div>
+            <div class="promo-illustration" aria-hidden="true">
+              <!-- Key & Home Tag Illustration (Matches After Screenshot) -->
+              <svg width="106" height="90" viewBox="0 0 120 100" fill="none">
+                <circle cx="66" cy="50" r="36" fill="#D4E8DC"/>
+                <!-- Key Ring & House Key -->
+                <circle cx="48" cy="36" r="11" stroke="#1B5E3A" stroke-width="3.5" fill="#FFFFFF"/>
+                <circle cx="48" cy="36" r="4" fill="#1B5E3A"/>
+                <path d="M56 44L82 70M74 62L81 55M79 67L86 60" stroke="#1B5E3A" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- Mini House Keychain Tag -->
+                <path d="M26 56L38 46L50 56V72H26V56Z" fill="#2A7B4F" stroke="#13452A" stroke-width="1.8"/>
+                <rect x="35" y="61" width="6" height="11" fill="#FFFFFF"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 3B. ACTION PILLS ROW (AFTER LOGIN: For Rent | For Sale | Sort) -->
+          <div class="action-pills-row hidden" id="actionPillsAfter">
+            <div class="mode-pills-left">
+              <button type="button" class="pill-btn mode-pill active" data-mode="rent" onclick="BhumiApp.selectMode('rent', this)">
+                For Rent
+              </button>
+              <button type="button" class="pill-btn mode-pill" data-mode="buy" onclick="BhumiApp.selectMode('buy', this)">
+                For Sale
+              </button>
+            </div>
+
+            <div class="utility-pills-right">
+              <button type="button" class="pill-btn utility-pill" onclick="BhumiApp.cycleSort()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path>
+                  <path d="m21 8-4-4-4 4"></path><path d="M17 4v16"></path>
+                </svg>
+                <span class="after-sort-label">Sort</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Featured Listings / Featured Properties Header -->
           <div class="section-header-row">
             <div class="section-title-left">
-              <span class="star-accent" aria-hidden="true">★</span>
-              <h3 class="section-heading">Featured Listings</h3>
+              <span class="star-accent" id="featuredStarIcon" aria-hidden="true">★</span>
+              <h3 class="section-heading" id="featuredSectionHeading">Featured Listings</h3>
               <span class="live-count-chip" id="featuredCountChip">6 Live</span>
             </div>
-            <button type="button" class="section-arrow-btn" aria-label="View all featured properties" onclick="BhumiApp.scrollToAllListings()">
+            <button type="button" class="section-arrow-btn" id="featuredRightAction" aria-label="View all featured properties" onclick="BhumiApp.scrollToAllListings()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -270,17 +367,13 @@
             </button>
           </div>
 
-          <!-- Horizontal 60fps Property Cards Track (Exact Screenshot Card Layout) -->
-          <div class="featured-carousel-track" id="featuredCarouselTrack" role="region" aria-label="Featured Properties">
-            <!-- Cards dynamically rendered at 60fps by app-batch1.js -->
-          </div>
+          <!-- Horizontal 60fps Property Cards Track -->
+          <div class="featured-carousel-track" id="featuredCarouselTrack" role="region" aria-label="Featured Properties"></div>
 
-          <!-- 6. Admin-Controlled Monetization Slot #1 (AdSense / Local Banner Ready) -->
-          <div class="ad-slot-wrapper" id="adSlotHomeMiddle" data-slot="home_middle">
-            <!-- Controlled via Admin Panel in Batch 17; clean native card when active -->
-          </div>
+          <!-- 6. Admin-Controlled Monetization Slot #1 -->
+          <div class="ad-slot-wrapper" id="adSlotHomeMiddle" data-slot="home_middle"></div>
 
-          <!-- 7. Direct Owner Verified Feed (Vertical List Below Carousel) -->
+          <!-- 7. Direct Owner Verified Feed -->
           <div class="section-header-row feed-header-spacing" id="allListingsAnchor">
             <div class="section-title-left">
               <h3 class="section-heading" id="feedSectionTitle">Direct Owner Properties</h3>
@@ -288,63 +381,76 @@
             <span class="zero-broker-tag">100% Verified</span>
           </div>
 
-          <div class="vertical-listings-feed" id="verticalListingsFeed">
-            <!-- Filtered & sorted properties rendered cleanly -->
-          </div>
+          <div class="vertical-listings-feed" id="verticalListingsFeed"></div>
 
         </section>
 
         <!-- ============================================================
-             VIEW 2: SAVED PROPERTIES (BATCH 8 FULL EXPANSION READY)
+             VIEW 2: SAVED PROPERTIES / MY LISTINGS (ADAPTS ON LOGIN)
              ============================================================ -->
         <section class="page-view" id="view-saved" data-page="saved">
           <div class="subpage-header">
-            <h2 class="subpage-title">Saved Properties</h2>
+            <h2 class="subpage-title" id="savedOrListingsTitle">Saved Properties</h2>
             <span class="subpage-badge" id="savedTotalBadge">0 Saved</span>
           </div>
+
+          <!-- After-Login Sub-Switcher: My Posted Properties vs Saved Favorites -->
+          <div class="dual-segment-bar hidden" id="afterSavedListingsSwitch">
+            <button type="button" class="segment-btn active" data-sub="mylistings" onclick="BhumiAuth.switchOwnerSubTab('mylistings', this)">
+              My Listings (0)
+            </button>
+            <button type="button" class="segment-btn" data-sub="saved" onclick="BhumiAuth.switchOwnerSubTab('saved', this)">
+              Saved ♥
+            </button>
+          </div>
+
           <div class="vertical-listings-feed" id="savedListingsContainer"></div>
         </section>
 
         <!-- ============================================================
-             VIEW 3: MESSAGES & INQUIRIES (BATCH 9 FULL EXPANSION READY)
+             VIEW 3: MESSAGES & INQUIRIES
              ============================================================ -->
         <section class="page-view" id="view-messages" data-page="messages">
           <div class="subpage-header">
             <h2 class="subpage-title">Direct Owner Chats</h2>
             <span class="subpage-badge">Spam Protected</span>
           </div>
-          <div class="empty-state-card">
-            <div class="empty-icon-circle">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-              </svg>
+          <div id="messagesViewBody">
+            <div class="empty-state-card">
+              <div class="empty-icon-circle">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </div>
+              <h3>Login to Message Owners Directly</h3>
+              <p>Apne mobile number aur naam se login karein aur bina broker ke seedha ghar malik se baat karein.</p>
+              <button type="button" class="promo-cta-btn" onclick="BhumiAuth.openAuthModal()">Login with Mobile Number</button>
             </div>
-            <h3>Login to Message Owners Directly</h3>
-            <p>Apne mobile number aur naam se login karein aur bina broker ke seedha ghar malik se baat karein.</p>
-            <button type="button" class="promo-cta-btn" onclick="BhumiApp.openAuthPrompt()">Login with Mobile Number</button>
           </div>
         </section>
 
         <!-- ============================================================
-             VIEW 4: PROFILE & ACCOUNT (BATCH 2 & 7 FULL EXPANSION READY)
+             VIEW 4: PROFILE & ACCOUNT (DYNAMIC GUEST VS LOGGED-IN USER)
              ============================================================ -->
         <section class="page-view" id="view-profile" data-page="profile">
           <div class="subpage-header">
             <h2 class="subpage-title">My Account</h2>
-            <span class="subpage-badge">Guest Mode</span>
+            <span class="subpage-badge" id="profileStatusBadge">Guest Mode</span>
           </div>
-          <div class="profile-guest-card">
-            <div class="guest-avatar-circle">BG</div>
-            <h3>Welcome to Bhumi-Go</h3>
-            <p>Tenant, Buyer ya Landlord banne ke liye sirf apna Naam aur Mobile Number daalein.</p>
-            <button type="button" class="promo-cta-btn full-w" onclick="BhumiApp.openAuthPrompt()">
-              Continue with Name &amp; Mobile
-            </button>
+          <div id="profileViewContainer">
+            <div class="profile-guest-card">
+              <div class="guest-avatar-circle">BG</div>
+              <h3>Welcome to Bhumi-Go</h3>
+              <p>Tenant, Buyer ya Landlord banne ke liye sirf apna Naam aur Mobile Number daalein.</p>
+              <button type="button" class="promo-cta-btn full-w" onclick="BhumiAuth.openAuthModal()">
+                Continue with Name &amp; Mobile
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- ============================================================
-             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB REQUESTED BY USER)
+             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB)
              ============================================================ -->
         <section class="page-view" id="view-more" data-page="more">
           <div class="subpage-header">
@@ -354,16 +460,13 @@
             </div>
             <span class="subpage-badge">100% Free</span>
           </div>
-
-          <div class="features-hub-grid" id="moreFeaturesGrid">
-            <!-- Rendered smoothly at 60fps by app-batch1.js -->
-          </div>
+          <div class="features-hub-grid" id="moreFeaturesGrid"></div>
         </section>
 
       </main>
 
       <!-- ============================================================
-           BOTTOM NAVIGATION BAR (5 TABS WITH "MORE FEATURES" AT END)
+           BOTTOM NAVIGATION BAR (5 TABS — ADAPTS 2ND TAB ON LOGIN)
            ============================================================ -->
       <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
         <button type="button" class="nav-tab active" data-target="home" onclick="BhumiApp.switchTab('home')">
@@ -376,14 +479,14 @@
           <span class="nav-label">Home</span>
         </button>
 
-        <button type="button" class="nav-tab" data-target="saved" onclick="BhumiApp.switchTab('saved')">
-          <span class="nav-icon">
+        <button type="button" class="nav-tab" id="navTabSavedOrListings" data-target="saved" onclick="BhumiApp.switchTab('saved')">
+          <span class="nav-icon" id="navIconSavedOrListings">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
             </svg>
             <span class="nav-dot-badge hidden" id="savedNavBadge">0</span>
           </span>
-          <span class="nav-label">Saved</span>
+          <span class="nav-label" id="navLabelSavedOrListings">Saved</span>
         </button>
 
         <button type="button" class="nav-tab" data-target="messages" onclick="BhumiApp.switchTab('messages')">
@@ -405,7 +508,6 @@
           <span class="nav-label">Profile</span>
         </button>
 
-        <!-- 5th Tab: More Features (4-Dots Grid Icon) -->
         <button type="button" class="nav-tab" data-target="more" onclick="BhumiApp.switchTab('more')">
           <span class="nav-icon">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -419,7 +521,7 @@
         </button>
       </nav>
 
-      <!-- 60fps Bottom Sheet Overlay (For Quick Filters / Batch 2 Auth Preview) -->
+      <!-- 60fps Bottom Sheet Overlay -->
       <div class="bottom-sheet-backdrop" id="sheetBackdrop" onclick="BhumiApp.closeBottomSheet()"></div>
       <div class="bottom-sheet-panel" id="bottomSheetPanel" role="dialog" aria-modal="true">
         <div class="sheet-drag-handle"></div>
@@ -432,8 +534,9 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Security & SEO Module First, Then 60fps UI Engine) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batch 1 Core -> Batch 2 Auth & After-Login) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
+  <script src="js/auth-batch2.js"></script>
 </body>
 </html>
