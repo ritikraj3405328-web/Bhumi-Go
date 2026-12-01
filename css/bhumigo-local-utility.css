@@ -1,0 +1,229 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 15 STYLESHEET
+   - Instant Shifting Tempo / Mini-Truck Fare Estimator Box
+   - Local Home Services Vendor Cards (Electrician, Plumber, Wi-Fi, Movers)
+   - Smart Property Visit Inspection Checklist (Room/Flat vs Plot Mode)
+   - Digital Token Money (Bayana) Acknowledgement Slip Preview
+   ========================================================================== */
+
+/* ==========================================================================
+   1. SHIFTING FARE ESTIMATOR & SERVICE VENDOR CARDS
+   ========================================================================== */
+.shifting-fare-banner {
+  background: linear-gradient(135deg, #1B5E3A 0%, #13452A 100%);
+  color: #FFFFFF;
+  border-radius: 15px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.shifting-fare-banner span {
+  display: block;
+  font-size: 10.5px;
+  opacity: 0.88;
+  font-weight: 600;
+}
+
+.shifting-fare-banner strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.service-vendor-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-card);
+  animation: pageEnter60fps 0.24s var(--ease-60fps) forwards;
+}
+
+.sv-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.sv-left-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sv-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sv-title-col h4 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.sv-title-col p {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+.sv-rating-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #92400E;
+  background: #FEF3C7;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.sv-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-app);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.sv-meta-strip span {
+  color: var(--green-primary);
+  font-weight: 800;
+}
+
+.sv-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   2. VISIT INSPECTION CHECKLIST & TOKEN MONEY SLIP
+   ========================================================================== */
+.inspection-score-card {
+  background: var(--bg-sage-soft);
+  border: 1.5px solid var(--green-primary);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+}
+
+.ins-score-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+
+.ins-score-head strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ins-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.ins-progress-fill {
+  height: 100%;
+  background: var(--green-primary);
+  border-radius: var(--radius-pill);
+  transition: width 0.25s var(--ease-60fps);
+}
+
+.ins-verdict-caption {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green-primary);
+}
+
+.check-item-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.check-item-card.checked {
+  background: #F4FAF6;
+  border-color: var(--green-primary);
+}
+
+.check-item-card input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  accent-color: var(--green-primary);
+  flex-shrink: 0;
+}
+
+.check-item-texts strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.check-item-texts small {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+/* Digital Token Money (Bayana) Receipt Box */
+.token-slip-box {
+  border: 2px solid #1B5E3A;
+  border-radius: 12px;
+  padding: 15px 14px;
+  background: #FFFFFF;
+}
+
+.token-slip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #1B5E3A;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.token-slip-header h4 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1B5E3A;
+  text-transform: uppercase;
+}
