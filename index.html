@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 7 Stylesheets -->
+  <!-- Batches 1 to 8 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
   <link rel="stylesheet" href="css/bhumigo-filter-search.css" />
   <link rel="stylesheet" href="css/bhumigo-landlord-dashboard.css" />
+  <link rel="stylesheet" href="css/bhumigo-saved-compare.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -367,7 +368,7 @@
         </section>
 
         <!-- ============================================================
-             VIEW 2: SAVED PROPERTIES / MY LISTINGS (BATCH 7 LANDLORD HUB)
+             VIEW 2: SAVED PROPERTIES / MY LISTINGS (BATCH 8 COMPARE HUB)
              ============================================================ -->
         <section class="page-view" id="view-saved" data-page="saved">
           <div class="subpage-header">
@@ -464,6 +465,19 @@
       </main>
 
       <!-- ============================================================
+           FLOATING 60FPS COMPARE SELECTION DOCK (BATCH 8)
+           ============================================================ -->
+      <div class="compare-floating-dock" id="compareFloatingDock" aria-live="polite">
+        <div class="compare-dock-slots" id="compareDockSlots"></div>
+        <div class="compare-dock-actions">
+          <button type="button" class="compare-clear-mini" aria-label="Clear compare selection" onclick="BhumiCompare.clearSelection()">×</button>
+          <button type="button" class="compare-launch-btn" id="compareLaunchBtn" onclick="BhumiCompare.openCompareStage()">
+            Compare (1/2)
+          </button>
+        </div>
+      </div>
+
+      <!-- ============================================================
            BOTTOM NAVIGATION BAR (5 TABS)
            ============================================================ -->
       <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
@@ -518,6 +532,36 @@
           <span class="nav-label">More Features</span>
         </button>
       </nav>
+
+      <!-- ============================================================
+           FULL-SCREEN 60FPS SIDE-BY-SIDE COMPARE STAGE (BATCH 8)
+           ============================================================ -->
+      <div class="compare-properties-stage" id="comparePropertiesStage" aria-hidden="true">
+        <header class="feature-stage-header">
+          <button type="button" class="stage-back-btn" aria-label="Close Compare" onclick="BhumiCompare.closeCompareStage()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="stage-title-group">
+            <h2 class="stage-tool-title">Side-by-Side Compare</h2>
+            <span class="stage-tool-subtitle">Rent, Deposit, Area &amp; Facilities</span>
+          </div>
+          <button type="button" class="stage-share-btn" aria-label="Share Comparison" onclick="BhumiCompare.shareComparisonWhatsApp()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+          </button>
+        </header>
+
+        <div class="compare-scroll-body" id="compareStageBody"></div>
+        <div class="compare-footer-bar" id="compareStageFooter"></div>
+      </div>
 
       <!-- ============================================================
            FULL-SCREEN 60FPS QUICK POST PROPERTY WIZARD STAGE (BATCH 5)
@@ -596,7 +640,7 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5 -> Batch 6 -> Batch 7) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 8) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -605,5 +649,6 @@
   <script src="js/post-wizard-batch5.js"></script>
   <script src="js/filter-search-batch6.js"></script>
   <script src="js/landlord-dashboard-batch7.js"></script>
+  <script src="js/saved-compare-batch8.js"></script>
 </body>
 </html>
