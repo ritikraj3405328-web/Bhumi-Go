@@ -61,9 +61,10 @@
     rel="stylesheet"
   />
 
-  <!-- Master Design System (Batch 1) & Live Home Feed / Filter Stylesheet (Batch 3) -->
+  <!-- Master Design System (Batch 1), Home Feed (Batch 3) & Property Detail (Batch 4) -->
   <link rel="stylesheet" href="css/bhumigo-design-system.css" />
   <link rel="stylesheet" href="css/bhumigo-home-feed.css" />
+  <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
 
   <!-- Structured Data Schema for Google Rich Results -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -1385,7 +1386,7 @@
          UNIFIED 60FPS SLIDE-OVER STAGES (SINGLE STACK — ZERO WHITE SCREEN)
          ================================================================== -->
     <div class="bg-slide-stage" id="stage-detail" aria-hidden="true">
-      <div class="bg-stage-topbar">
+      <div class="bg-stage-topbar" id="stageDetailHeaderBar">
         <button
           type="button"
           class="bg-stage-back-circle"
@@ -1394,9 +1395,13 @@
         >
           ←
         </button>
-        <strong style="font-size: 15px;">Property Details &amp; Direct Owner</strong>
+        <strong id="stageDetailHeaderTitle" style="font-size: 15px; flex: 1;">
+          Property Details &amp; Direct Owner
+        </strong>
+        <div id="stageDetailHeaderActions" style="display: flex; align-items: center; gap: 7px;"></div>
       </div>
-      <div id="stageDetailMount" class="bg-stage-scroll-area"></div>
+      <div id="stageDetailMount" class="bg-stage-scroll-area" style="padding-bottom: 92px;"></div>
+      <div id="stageDetailLeadFooter"></div>
     </div>
 
     <div class="bg-slide-stage" id="stage-wizard" aria-hidden="true">
@@ -1540,10 +1545,11 @@
   <!-- Dedicated Full-Page A4 Print Container (Bug-Free Android & Desktop Print) -->
   <div id="bhumigoPrintRoot" aria-hidden="true"></div>
 
-  <!-- Core Scripts (Order: Security -> 60fps Router -> Cloud Auth -> Home Feed) -->
+  <!-- Core Scripts (Order: Security -> 60fps Router -> Cloud Auth -> Home Feed -> Property Detail) -->
   <script src="js/security-core.js"></script>
   <script src="js/router-60fps.js"></script>
   <script src="js/cloud-auth-engine.js"></script>
   <script src="js/home-feed-batch3.js"></script>
+  <script src="js/property-detail-batch4.js"></script>
 </body>
 </html>
