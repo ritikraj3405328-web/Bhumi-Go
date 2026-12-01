@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="theme-color" content="#1B5E3A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bhumi-Go" />
+
+  <!-- Primary SEO Meta Tags (Google & Bing Webmaster Ready) -->
+  <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses & Plots | Zero Brokerage</title>
+  <meta name="description" content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, instant call & WhatsApp, free property listing." />
+  <meta name="keywords" content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://bhumi-go.pages.dev/" />
+
+  <!-- Open Graph Tags (Video 1: WhatsApp, LinkedIn & Social Share Rich Preview) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Bhumi-Go" />
+  <meta property="og:title" content="Bhumi-Go — Direct Owner Rooms, Flats & Plots (Zero Brokerage)" />
+  <meta property="og:description" content="Kiraye par room/flat dhundhein ya apni property free mein list karein. Seedha owner se baat karein — 0% brokerage!" />
+  <meta property="og:url" content="https://bhumi-go.pages.dev/" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_IN" />
+
+  <!-- Twitter Card Tags -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bhumi-Go — Zero Brokerage Property & Rental App" />
+  <meta name="twitter:description" content="Direct owner rooms, houses, apartments, commercial spaces & plots." />
+  <meta name="twitter:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" />
+
+  <!-- Google Fonts: Plus Jakarta Sans (Clean Modern App Typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Core 60fps Stylesheet -->
+  <link rel="stylesheet" href="css/bhumigo-core.css" />
+
+  <!-- JSON-LD Structured Data for Google Rich Results -->
+  <script type="application/ld+json" id="bhumigo-schema">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Bhumi-Go",
+    "url": "https://bhumi-go.pages.dev/",
+    "description": "Zero-brokerage Indian real estate and rental platform connecting tenants, buyers, and direct property owners.",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://bhumi-go.pages.dev/?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- Mobile App Outer Frame (Responsive 100vw on Phone, Native Mobile Shell on Desktop) -->
+  <div class="app-viewport" id="appViewport">
+    <div class="app-shell" id="appShell">
+
+      <!-- Subtle Top Brand & Quick Post Strip (Exact Right-Side '+' Button Requested by User) -->
+      <header class="top-brand-bar" id="topBrandBar">
+        <div class="brand-left" onclick="BhumiApp.switchTab('home')">
+          <div class="brand-logo-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H15V14H9V21H4C3.44772 21 3 20.5523 3 20V10.5Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="brand-text-group">
+            <span class="brand-name">Bhumi-Go</span>
+            <span class="brand-badge-zero">0% Brokerage</span>
+          </div>
+        </div>
+
+        <div class="brand-right-actions">
+          <button type="button" class="guest-signin-pill" id="guestSignInBtn" onclick="BhumiApp.openAuthPrompt()">
+            Login
+          </button>
+          <!-- Exact Top-Right '+' Button Requested by User -->
+          <button type="button" class="top-plus-btn" id="topPlusBtn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scrollable 60fps Content Area -->
+      <main class="app-main-scroll" id="appMainScroll">
+
+        <!-- ============================================================
+             VIEW 1: HOME SCREEN ("BEFORE LOGIN" EXACT SCREENSHOT MATCH)
+             ============================================================ -->
+        <section class="page-view active" id="view-home" data-page="home">
+
+          <!-- 1. Exact Pill Search Bar (Matches Left Screenshot Top Bar) -->
+          <div class="search-bar-wrapper">
+            <div class="pill-search-box" id="pillSearchBox">
+              <span class="search-icon-left" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input
+                type="text"
+                id="homeSearchInput"
+                class="pill-search-input"
+                placeholder="Search city, neighborhood, or listing ID"
+                autocomplete="off"
+                maxlength="80"
+                aria-label="Search city, neighborhood, or listing ID"
+              />
+              <button type="button" class="search-clear-btn hidden" id="searchClearBtn" aria-label="Clear search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+              <button type="button" class="search-mic-btn" id="searchLocationBtn" aria-label="Near Me" title="Search Near Me" onclick="BhumiApp.triggerNearMe()">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="22"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Exact 5 Circular Sage-Green Category Icons -->
+          <div class="category-row" id="categoryRow" role="tablist" aria-label="Property Categories">
+            <button type="button" class="cat-item active" data-category="all" onclick="BhumiApp.selectCategory('all', this)">
+              <span class="cat-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+              </span>
+              <span class="cat-label">Houses</span>
+            </button>
+
+            <button type="button" class="cat-item" data-category="apartment" onclick="BhumiApp.selectCategory('apartment', this)">
+              <span class="cat-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                  <path d="M9 22v-4h6v4"></path>
+                  <path d="M8 6h.01"></path><path d="M16 6h.01"></path>
+                  <path d="M12 6h.01"></path><path d="M12 10h.01"></path>
+                  <path d="M12 14h.01"></path><path d="M16 10h.01"></path>
+                  <path d="M16 14h.01"></path><path d="M8 10h.01"></path>
+                  <path d="M8 14h.01"></path>
+                </svg>
+              </span>
+              <span class="cat-label">Apartments</span>
+            </button>
+
+            <button type="button" class="cat-item" data-category="room" onclick="BhumiApp.selectCategory('room', this)">
+              <span class="cat-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 4v16"></path>
+                  <path d="M2 8h18a2 2 0 0 1 2 2v10"></path>
+                  <path d="M2 17h20"></path>
+                  <path d="M6 8v9"></path>
+                </svg>
+              </span>
+              <span class="cat-label">Rooms/PG</span>
+            </button>
+
+            <button type="button" class="cat-item" data-category="plot" onclick="BhumiApp.selectCategory('plot', this)">
+              <span class="cat-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                  <line x1="9" y1="3" x2="9" y2="18"></line>
+                  <line x1="15" y1="6" x2="15" y2="21"></line>
+                </svg>
+              </span>
+              <span class="cat-label">Plots</span>
+            </button>
+
+            <button type="button" class="cat-item" data-category="commercial" onclick="BhumiApp.selectCategory('commercial', this)">
+              <span class="cat-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l2-5h14l2 5"></path>
+                  <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+                  <path d="M5 12v8h14v-8"></path>
+                </svg>
+              </span>
+              <span class="cat-label">Commercial</span>
+            </button>
+          </div>
+
+          <!-- 3. Exact Action Pills Row: Rent | Buy | Sort | Filter -->
+          <div class="action-pills-row">
+            <div class="mode-pills-left">
+              <button type="button" class="pill-btn mode-pill active" data-mode="rent" onclick="BhumiApp.selectMode('rent', this)">
+                Rent
+              </button>
+              <button type="button" class="pill-btn mode-pill" data-mode="buy" onclick="BhumiApp.selectMode('buy', this)">
+                Buy
+              </button>
+            </div>
+
+            <div class="utility-pills-right">
+              <button type="button" class="pill-btn utility-pill" id="sortToggleBtn" onclick="BhumiApp.cycleSort()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path>
+                  <path d="m21 8-4-4-4 4"></path><path d="M17 4v16"></path>
+                </svg>
+                <span id="sortBtnLabel">Sort</span>
+              </button>
+              <button type="button" class="pill-btn utility-pill" id="filterQuickBtn" onclick="BhumiApp.openQuickFilterSheet()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span>Filter</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Exact Sage-Green Promo Banner ("List Your Property for Free") -->
+          <div class="promo-banner-card" id="homePromoBanner">
+            <div class="promo-content">
+              <h2 class="promo-title" id="promoBannerTitle">
+                List Your Property for <span class="promo-italic">Free</span>
+              </h2>
+              <p class="promo-subtitle" id="promoBannerSub">
+                Reach thousands of direct tenants &amp; buyers
+              </p>
+              <button type="button" class="promo-cta-btn" onclick="BhumiApp.handlePlusClick()">
+                Post a property
+              </button>
+            </div>
+            <div class="promo-illustration" aria-hidden="true">
+              <!-- Crisp Modern Architectural House Vector -->
+              <svg width="112" height="92" viewBox="0 0 130 105" fill="none">
+                <ellipse cx="66" cy="96" rx="52" ry="6" fill="#C9DFD2"/>
+                <rect x="28" y="44" width="64" height="48" rx="4" fill="#FFFFFF" stroke="#1B5E3A" stroke-width="2"/>
+                <path d="M20 46L60 16L100 46H20Z" fill="#1B5E3A"/>
+                <path d="M60 16L100 46H82L60 28V16Z" fill="#13452A"/>
+                <rect x="74" y="22" width="10" height="16" rx="1.5" fill="#2A7B4F"/>
+                <rect x="52" y="62" width="16" height="30" rx="2" fill="#2A7B4F"/>
+                <circle cx="64" cy="77" r="1.5" fill="#FFFFFF"/>
+                <rect x="34" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
+                <rect x="74" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
+                <circle cx="104" cy="76" r="12" fill="#4B9B6E"/>
+                <circle cx="112" cy="82" r="9" fill="#2D7A50"/>
+                <rect x="103" y="84" width="3" height="10" fill="#1B5E3A"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 5. Featured Listings Section Header + Horizontal 60fps Carousel -->
+          <div class="section-header-row">
+            <div class="section-title-left">
+              <span class="star-accent" aria-hidden="true">★</span>
+              <h3 class="section-heading">Featured Listings</h3>
+              <span class="live-count-chip" id="featuredCountChip">6 Live</span>
+            </div>
+            <button type="button" class="section-arrow-btn" aria-label="View all featured properties" onclick="BhumiApp.scrollToAllListings()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Horizontal 60fps Property Cards Track (Exact Screenshot Card Layout) -->
+          <div class="featured-carousel-track" id="featuredCarouselTrack" role="region" aria-label="Featured Properties">
+            <!-- Cards dynamically rendered at 60fps by app-batch1.js -->
+          </div>
+
+          <!-- 6. Admin-Controlled Monetization Slot #1 (AdSense / Local Banner Ready) -->
+          <div class="ad-slot-wrapper" id="adSlotHomeMiddle" data-slot="home_middle">
+            <!-- Controlled via Admin Panel in Batch 17; clean native card when active -->
+          </div>
+
+          <!-- 7. Direct Owner Verified Feed (Vertical List Below Carousel) -->
+          <div class="section-header-row feed-header-spacing" id="allListingsAnchor">
+            <div class="section-title-left">
+              <h3 class="section-heading" id="feedSectionTitle">Direct Owner Properties</h3>
+            </div>
+            <span class="zero-broker-tag">100% Verified</span>
+          </div>
+
+          <div class="vertical-listings-feed" id="verticalListingsFeed">
+            <!-- Filtered & sorted properties rendered cleanly -->
+          </div>
+
+        </section>
+
+        <!-- ============================================================
+             VIEW 2: SAVED PROPERTIES (BATCH 8 FULL EXPANSION READY)
+             ============================================================ -->
+        <section class="page-view" id="view-saved" data-page="saved">
+          <div class="subpage-header">
+            <h2 class="subpage-title">Saved Properties</h2>
+            <span class="subpage-badge" id="savedTotalBadge">0 Saved</span>
+          </div>
+          <div class="vertical-listings-feed" id="savedListingsContainer"></div>
+        </section>
+
+        <!-- ============================================================
+             VIEW 3: MESSAGES & INQUIRIES (BATCH 9 FULL EXPANSION READY)
+             ============================================================ -->
+        <section class="page-view" id="view-messages" data-page="messages">
+          <div class="subpage-header">
+            <h2 class="subpage-title">Direct Owner Chats</h2>
+            <span class="subpage-badge">Spam Protected</span>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3>Login to Message Owners Directly</h3>
+            <p>Apne mobile number aur naam se login karein aur bina broker ke seedha ghar malik se baat karein.</p>
+            <button type="button" class="promo-cta-btn" onclick="BhumiApp.openAuthPrompt()">Login with Mobile Number</button>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             VIEW 4: PROFILE & ACCOUNT (BATCH 2 & 7 FULL EXPANSION READY)
+             ============================================================ -->
+        <section class="page-view" id="view-profile" data-page="profile">
+          <div class="subpage-header">
+            <h2 class="subpage-title">My Account</h2>
+            <span class="subpage-badge">Guest Mode</span>
+          </div>
+          <div class="profile-guest-card">
+            <div class="guest-avatar-circle">BG</div>
+            <h3>Welcome to Bhumi-Go</h3>
+            <p>Tenant, Buyer ya Landlord banne ke liye sirf apna Naam aur Mobile Number daalein.</p>
+            <button type="button" class="promo-cta-btn full-w" onclick="BhumiApp.openAuthPrompt()">
+              Continue with Name &amp; Mobile
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB REQUESTED BY USER)
+             ============================================================ -->
+        <section class="page-view" id="view-more" data-page="more">
+          <div class="subpage-header">
+            <div>
+              <h2 class="subpage-title">More Features &amp; Tools</h2>
+              <p class="subpage-sub">Free property calculators, legal PDFs &amp; viral owner tools</p>
+            </div>
+            <span class="subpage-badge">100% Free</span>
+          </div>
+
+          <div class="features-hub-grid" id="moreFeaturesGrid">
+            <!-- Rendered smoothly at 60fps by app-batch1.js -->
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ============================================================
+           BOTTOM NAVIGATION BAR (5 TABS WITH "MORE FEATURES" AT END)
+           ============================================================ -->
+      <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
+        <button type="button" class="nav-tab active" data-target="home" onclick="BhumiApp.switchTab('home')">
+          <span class="nav-icon">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
+              <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
+            </svg>
+          </span>
+          <span class="nav-label">Home</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-target="saved" onclick="BhumiApp.switchTab('saved')">
+          <span class="nav-icon">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <span class="nav-dot-badge hidden" id="savedNavBadge">0</span>
+          </span>
+          <span class="nav-label">Saved</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-target="messages" onclick="BhumiApp.switchTab('messages')">
+          <span class="nav-icon">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </span>
+          <span class="nav-label">Messages</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-target="profile" onclick="BhumiApp.switchTab('profile')">
+          <span class="nav-icon">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </span>
+          <span class="nav-label">Profile</span>
+        </button>
+
+        <!-- 5th Tab: More Features (4-Dots Grid Icon) -->
+        <button type="button" class="nav-tab" data-target="more" onclick="BhumiApp.switchTab('more')">
+          <span class="nav-icon">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+          </span>
+          <span class="nav-label">More Features</span>
+        </button>
+      </nav>
+
+      <!-- 60fps Bottom Sheet Overlay (For Quick Filters / Batch 2 Auth Preview) -->
+      <div class="bottom-sheet-backdrop" id="sheetBackdrop" onclick="BhumiApp.closeBottomSheet()"></div>
+      <div class="bottom-sheet-panel" id="bottomSheetPanel" role="dialog" aria-modal="true">
+        <div class="sheet-drag-handle"></div>
+        <div id="bottomSheetContent"></div>
+      </div>
+
+      <!-- 60fps Floating Toast Notification -->
+      <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
+
+    </div>
+  </div>
+
+  <!-- Core Scripts (Security & SEO Module First, Then 60fps UI Engine) -->
+  <script src="js/security-seo.js"></script>
+  <script src="js/app-batch1.js"></script>
+</body>
+</html>
