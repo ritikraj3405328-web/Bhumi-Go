@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /master-admin
+
+Sitemap: https://bhumi-go.pages.dev/sitemap.xml
