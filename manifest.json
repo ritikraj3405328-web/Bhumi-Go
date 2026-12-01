@@ -1,0 +1,26 @@
+{
+  "name": "Bhumi-Go — Direct Owner Property & Rental App",
+  "short_name": "Bhumi-Go",
+  "description": "Zero-brokerage Indian real estate and rental platform for rooms, PG, flats, houses, shops, and plots.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8FAF9",
+  "theme_color": "#1B5E3A",
+  "categories": ["business", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231B5E3A'/%3E%3Cpath d='M42 88L96 42L150 88V148C150 152.4 146.4 156 142 156H114V112H78V156H50C45.6 156 42 152.4 42 148V88Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231B5E3A'/%3E%3Cpath d='M112 234L256 112L400 234V394C400 406 390 416 378 416H304V298H208V416H134C122 416 112 406 112 394V234Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
