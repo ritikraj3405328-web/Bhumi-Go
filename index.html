@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="theme-color" content="#1B5E3A" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bhumi-Go" />
+
+  <!-- PWA Manifest & App Icons -->
+  <link rel="manifest" href="manifest.json" />
 
   <!-- Primary SEO Meta Tags -->
   <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses & Plots | Zero Brokerage</title>
@@ -38,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 16 Stylesheets -->
+  <!-- Batches 1 to 17 Modular Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
@@ -55,6 +59,7 @@
   <link rel="stylesheet" href="css/bhumigo-community-growth.css" />
   <link rel="stylesheet" href="css/bhumigo-local-utility.css" />
   <link rel="stylesheet" href="css/bhumigo-admin-panel.css" />
+  <link rel="stylesheet" href="css/bhumigo-ads-monetization.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -283,12 +288,12 @@
             </div>
           </div>
 
-          <!-- Before Login Promo Banner -->
+          <!-- Before Login Promo Banner (Editable via Admin Panel) -->
           <div class="promo-banner-card" id="promoBannerBefore">
             <div class="promo-content">
-              <h2 class="promo-title">List Your Property for <span class="promo-italic">Free</span></h2>
-              <p class="promo-subtitle">Reach thousands of direct tenants &amp; buyers</p>
-              <button type="button" class="promo-cta-btn" onclick="BhumiApp.handlePlusClick()">Post a property</button>
+              <h2 class="promo-title" id="promoBeforeTitle">List Your Property for <span class="promo-italic">Free</span></h2>
+              <p class="promo-subtitle" id="promoBeforeSub">Reach thousands of direct tenants &amp; buyers</p>
+              <button type="button" class="promo-cta-btn" id="promoBeforeBtn" onclick="BhumiApp.handlePlusClick()">Post a property</button>
             </div>
             <div class="promo-illustration" aria-hidden="true">
               <svg width="112" height="92" viewBox="0 0 130 105" fill="none">
@@ -308,12 +313,12 @@
             </div>
           </div>
 
-          <!-- After Login Promo Banner -->
+          <!-- After Login Promo Banner (Editable via Admin Panel) -->
           <div class="promo-banner-card after-banner-card hidden" id="promoBannerAfter">
             <div class="promo-content">
-              <h2 class="promo-title">Find Your Next Home</h2>
-              <p class="promo-subtitle">Explore a wider range of direct listings</p>
-              <button type="button" class="promo-cta-btn" onclick="BhumiApp.scrollToAllListings()">Start your search</button>
+              <h2 class="promo-title" id="promoAfterTitle">Find Your Next Home</h2>
+              <p class="promo-subtitle" id="promoAfterSub">Explore a wider range of direct listings</p>
+              <button type="button" class="promo-cta-btn" id="promoAfterBtn" onclick="BhumiApp.scrollToAllListings()">Start your search</button>
             </div>
             <div class="promo-illustration" aria-hidden="true">
               <svg width="106" height="90" viewBox="0 0 120 100" fill="none">
@@ -363,6 +368,8 @@
           </div>
 
           <div class="featured-carousel-track" id="featuredCarouselTrack" role="region" aria-label="Featured Properties"></div>
+
+          <!-- Admin-Controlled Ad Slot #1 (Home Middle) -->
           <div class="ad-slot-wrapper" id="adSlotHomeMiddle" data-slot="home_middle"></div>
 
           <div class="section-header-row feed-header-spacing" id="allListingsAnchor">
@@ -467,6 +474,8 @@
           </div>
 
           <div class="features-hub-grid" id="moreFeaturesGrid"></div>
+
+          <!-- Admin-Controlled Ad Slot #2 (More Features Hub) -->
           <div class="ad-slot-wrapper" id="adSlotMoreHub" data-slot="more_hub"></div>
         </section>
 
@@ -555,14 +564,13 @@
           </button>
           <div class="admin-title-group">
             <h2>Master Admin Console</h2>
-            <span>Bhumi-Go Platform Control</span>
+            <span id="adminCloudSyncBadge">Bhumi-Go Platform Control</span>
           </div>
           <button type="button" class="admin-lock-pill" id="adminLockBtn" onclick="BhumiMasterAdmin.lockAdminSession()">
             🔒 Lock
           </button>
         </header>
 
-        <!-- Admin Navigation Sub-Tabs -->
         <div class="admin-nav-strip hidden" id="adminNavStrip">
           <button type="button" class="admin-tab-pill active" data-admintab="overview" onclick="BhumiMasterAdmin.switchAdminTab('overview', this)">Overview</button>
           <button type="button" class="admin-tab-pill" data-admintab="listings" onclick="BhumiMasterAdmin.switchAdminTab('listings', this)">Listings &amp; Pins</button>
@@ -571,7 +579,6 @@
           <button type="button" class="admin-tab-pill" data-admintab="logs" onclick="BhumiMasterAdmin.switchAdminTab('logs', this)">Audit Logs</button>
         </div>
 
-        <!-- Scrollable Admin Content Body -->
         <div class="admin-scroll-body" id="masterAdminBody"></div>
       </div>
 
@@ -735,7 +742,7 @@
   <!-- Dedicated Full-Page A4 Print Container -->
   <div id="bhumigoPrintPosterHost" aria-hidden="true"></div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 16) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 18) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -753,5 +760,7 @@
   <script src="js/community-growth-batch14.js"></script>
   <script src="js/local-utility-batch15.js"></script>
   <script src="js/admin-panel-batch16.js"></script>
+  <script src="js/ads-monetization-batch17.js"></script>
+  <script src="js/firebase-pwa-seo-batch18.js"></script>
 </body>
 </html>
