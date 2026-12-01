@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 14 Stylesheets -->
+  <!-- Batches 1 to 16 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
@@ -53,6 +53,8 @@
   <link rel="stylesheet" href="css/bhumigo-legal-docs.css" />
   <link rel="stylesheet" href="css/bhumigo-emi-vastu.css" />
   <link rel="stylesheet" href="css/bhumigo-community-growth.css" />
+  <link rel="stylesheet" href="css/bhumigo-local-utility.css" />
+  <link rel="stylesheet" href="css/bhumigo-admin-panel.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -541,6 +543,39 @@
       </nav>
 
       <!-- ============================================================
+           FULL-SCREEN 60FPS MASTER ADMIN CONTROL STAGE (BATCH 16 & 17)
+           ============================================================ -->
+      <div class="master-admin-stage" id="masterAdminStage" aria-hidden="true">
+        <header class="admin-stage-header">
+          <button type="button" class="admin-back-btn" aria-label="Exit Admin Panel" onclick="BhumiMasterAdmin.closeAdmin()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="admin-title-group">
+            <h2>Master Admin Console</h2>
+            <span>Bhumi-Go Platform Control</span>
+          </div>
+          <button type="button" class="admin-lock-pill" id="adminLockBtn" onclick="BhumiMasterAdmin.lockAdminSession()">
+            🔒 Lock
+          </button>
+        </header>
+
+        <!-- Admin Navigation Sub-Tabs -->
+        <div class="admin-nav-strip hidden" id="adminNavStrip">
+          <button type="button" class="admin-tab-pill active" data-admintab="overview" onclick="BhumiMasterAdmin.switchAdminTab('overview', this)">Overview</button>
+          <button type="button" class="admin-tab-pill" data-admintab="listings" onclick="BhumiMasterAdmin.switchAdminTab('listings', this)">Listings &amp; Pins</button>
+          <button type="button" class="admin-tab-pill" data-admintab="users" onclick="BhumiMasterAdmin.switchAdminTab('users', this)">Users &amp; Bans</button>
+          <button type="button" class="admin-tab-pill" data-admintab="ads" onclick="BhumiMasterAdmin.switchAdminTab('ads', this)">Ads &amp; Banners</button>
+          <button type="button" class="admin-tab-pill" data-admintab="logs" onclick="BhumiMasterAdmin.switchAdminTab('logs', this)">Audit Logs</button>
+        </div>
+
+        <!-- Scrollable Admin Content Body -->
+        <div class="admin-scroll-body" id="masterAdminBody"></div>
+      </div>
+
+      <!-- ============================================================
            FULL-SCREEN 60FPS IN-APP CHAT & SITE VISIT STAGE (BATCH 9)
            ============================================================ -->
       <div class="chat-thread-stage" id="chatThreadStage" aria-hidden="true">
@@ -700,7 +735,7 @@
   <!-- Dedicated Full-Page A4 Print Container -->
   <div id="bhumigoPrintPosterHost" aria-hidden="true"></div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 14) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 16) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -716,5 +751,7 @@
   <script src="js/legal-docs-batch12.js"></script>
   <script src="js/emi-vastu-batch13.js"></script>
   <script src="js/community-growth-batch14.js"></script>
+  <script src="js/local-utility-batch15.js"></script>
+  <script src="js/admin-panel-batch16.js"></script>
 </body>
 </html>
