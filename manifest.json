@@ -5,10 +5,9 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#F8FAF9",
   "theme_color": "#1B5E3A",
-  "categories": ["business", "lifestyle", "utilities"],
   "icons": [
     {
       "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231B5E3A'/%3E%3Cpath d='M42 88L96 42L150 88V148C150 152.4 146.4 156 142 156H114V112H78V156H50C45.6 156 42 152.4 42 148V88Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
