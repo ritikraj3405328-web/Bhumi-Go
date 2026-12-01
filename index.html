@@ -38,10 +38,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batch 1 Core + Batch 2 After-Login + Batch 3 More Features Hub Stylesheets -->
+  <!-- Batch 1 + Batch 2 + Batch 3 + Batch 4 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
+  <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -403,7 +404,7 @@
         </section>
 
         <!-- ============================================================
-             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB - BATCH 3 UPGRADED)
+             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB)
              ============================================================ -->
         <section class="page-view" id="view-more" data-page="more">
           <div class="subpage-header">
@@ -414,7 +415,6 @@
             <span class="subpage-badge">12 Free Tools</span>
           </div>
 
-          <!-- Hub Search Bar -->
           <div class="hub-search-box">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <circle cx="11" cy="11" r="8"></circle>
@@ -429,7 +429,6 @@
             />
           </div>
 
-          <!-- Hub Category Filter Pills -->
           <div class="hub-filter-strip" id="hubCategoryStrip">
             <button type="button" class="hub-cat-pill active" data-hubcat="all" onclick="BhumiFeaturesHub.filterHubCategory('all', this)">All (12)</button>
             <button type="button" class="hub-cat-pill" data-hubcat="calculators" onclick="BhumiFeaturesHub.filterHubCategory('calculators', this)">Calculators</button>
@@ -438,7 +437,6 @@
             <button type="button" class="hub-cat-pill" data-hubcat="local" onclick="BhumiFeaturesHub.filterHubCategory('local', this)">Vastu &amp; Local</button>
           </div>
 
-          <!-- Spotlight Viral Growth Card -->
           <div class="hub-spotlight-card" onclick="BhumiFeaturesHub.openTool('qr-tolet')">
             <div class="spotlight-text">
               <span class="spotlight-tag">★ MOST POPULAR FOR OWNERS</span>
@@ -448,10 +446,7 @@
             <div class="spotlight-arrow">→</div>
           </div>
 
-          <!-- 12 Dedicated Tool Cards Grid -->
           <div class="features-hub-grid" id="moreFeaturesGrid"></div>
-
-          <!-- Admin-Controlled AdSense / Local Banner Slot inside Hub -->
           <div class="ad-slot-wrapper" id="adSlotMoreHub" data-slot="more_hub"></div>
         </section>
 
@@ -514,6 +509,18 @@
       </nav>
 
       <!-- ============================================================
+           FULL-SCREEN 60FPS PROPERTY DETAIL STAGE (BATCH 4)
+           ============================================================ -->
+      <div class="property-detail-stage" id="propertyDetailStage" aria-hidden="true">
+        <div class="detail-scroll-body" id="propertyDetailBody">
+          <!-- Dynamically populated at 60fps by property-detail-batch4.js -->
+        </div>
+
+        <!-- Fixed Bottom Direct Call & WhatsApp Lead Bar -->
+        <div class="detail-lead-footer" id="propertyDetailFooter"></div>
+      </div>
+
+      <!-- ============================================================
            FULL-SCREEN 60FPS DEDICATED FEATURE PAGE STAGE (BATCH 3)
            ============================================================ -->
       <div class="feature-stage-overlay" id="featurePageStage" aria-hidden="true">
@@ -539,10 +546,7 @@
           </button>
         </header>
 
-        <!-- Quick-Jump Horizontal Strip Between All 12 Tools -->
         <div class="stage-quick-jump-bar" id="stageQuickJumpBar"></div>
-
-        <!-- Dedicated Tool Content Container -->
         <div class="feature-stage-scroll" id="featureStageBody"></div>
       </div>
 
@@ -559,10 +563,11 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
   <script src="js/features-hub-batch3.js"></script>
+  <script src="js/property-detail-batch4.js"></script>
 </body>
 </html>
