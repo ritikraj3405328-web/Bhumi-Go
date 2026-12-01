@@ -38,11 +38,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batch 1 + Batch 2 + Batch 3 + Batch 4 Stylesheets -->
+  <!-- Batch 1 + Batch 2 + Batch 3 + Batch 4 + Batch 5 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
   <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
+  <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -509,14 +510,40 @@
       </nav>
 
       <!-- ============================================================
+           FULL-SCREEN 60FPS QUICK POST PROPERTY WIZARD STAGE (BATCH 5)
+           ============================================================ -->
+      <div class="post-wizard-stage" id="postWizardStage" aria-hidden="true">
+        <header class="wizard-stage-header">
+          <button type="button" class="stage-back-btn" id="wizardHeaderBackBtn" aria-label="Close Wizard" onclick="BhumiPostWizard.handleHeaderBack()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="stage-title-group">
+            <h2 class="stage-tool-title">Post Property Free</h2>
+            <span class="stage-tool-subtitle" id="wizardStepSubtitle">Step 1 of 3 • Type &amp; Location</span>
+          </div>
+          <span class="subpage-badge" id="wizardStepBadge">1 / 3</span>
+        </header>
+
+        <!-- 60fps Animated Progress Track -->
+        <div class="wizard-progress-track">
+          <div class="wizard-progress-fill" id="wizardProgressFill" style="width: 33.33%;"></div>
+        </div>
+
+        <!-- Scrollable 3-Step Form Body -->
+        <div class="wizard-scroll-body" id="wizardBodyContainer"></div>
+
+        <!-- Fixed Bottom Navigation Controls -->
+        <div class="wizard-footer-bar" id="wizardFooterBar"></div>
+      </div>
+
+      <!-- ============================================================
            FULL-SCREEN 60FPS PROPERTY DETAIL STAGE (BATCH 4)
            ============================================================ -->
       <div class="property-detail-stage" id="propertyDetailStage" aria-hidden="true">
-        <div class="detail-scroll-body" id="propertyDetailBody">
-          <!-- Dynamically populated at 60fps by property-detail-batch4.js -->
-        </div>
-
-        <!-- Fixed Bottom Direct Call & WhatsApp Lead Bar -->
+        <div class="detail-scroll-body" id="propertyDetailBody"></div>
         <div class="detail-lead-footer" id="propertyDetailFooter"></div>
       </div>
 
@@ -563,11 +590,12 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
   <script src="js/features-hub-batch3.js"></script>
   <script src="js/property-detail-batch4.js"></script>
+  <script src="js/post-wizard-batch5.js"></script>
 </body>
 </html>
