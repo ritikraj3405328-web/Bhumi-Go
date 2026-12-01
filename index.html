@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="theme-color" content="#1B5E3A" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -10,58 +10,38 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bhumi-Go" />
 
-  <!-- PWA Manifest & App Icons -->
+  <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json" />
 
   <!-- Primary SEO Meta Tags -->
   <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses & Plots | Zero Brokerage</title>
-  <meta name="description" content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, instant call & WhatsApp, free property listing." />
+  <meta name="description" content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, Google verified owners, instant Call & WhatsApp." />
   <meta name="keywords" content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://bhumi-go.pages.dev/" />
 
-  <!-- Open Graph Tags -->
+  <!-- Open Graph & Social Share Tags -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Bhumi-Go" />
   <meta property="og:title" content="Bhumi-Go — Direct Owner Rooms, Flats & Plots (Zero Brokerage)" />
   <meta property="og:description" content="Kiraye par room/flat dhundhein ya apni property free mein list karein. Seedha owner se baat karein — 0% brokerage!" />
   <meta property="og:url" content="https://bhumi-go.pages.dev/" />
-  <meta property="og:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="en_IN" />
 
-  <!-- Twitter Card Tags -->
+  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Bhumi-Go — Zero Brokerage Property & Rental App" />
   <meta name="twitter:description" content="Direct owner rooms, houses, apartments, commercial spaces & plots." />
-  <meta name="twitter:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" />
 
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <!-- Typography: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 17 Modular Stylesheets -->
-  <link rel="stylesheet" href="css/bhumigo-core.css" />
-  <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
-  <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
-  <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
-  <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
-  <link rel="stylesheet" href="css/bhumigo-filter-search.css" />
-  <link rel="stylesheet" href="css/bhumigo-landlord-dashboard.css" />
-  <link rel="stylesheet" href="css/bhumigo-saved-compare.css" />
-  <link rel="stylesheet" href="css/bhumigo-messages-visits.css" />
-  <link rel="stylesheet" href="css/bhumigo-qr-poster.css" />
-  <link rel="stylesheet" href="css/bhumigo-land-rates.css" />
-  <link rel="stylesheet" href="css/bhumigo-legal-docs.css" />
-  <link rel="stylesheet" href="css/bhumigo-emi-vastu.css" />
-  <link rel="stylesheet" href="css/bhumigo-community-growth.css" />
-  <link rel="stylesheet" href="css/bhumigo-local-utility.css" />
-  <link rel="stylesheet" href="css/bhumigo-admin-panel.css" />
-  <link rel="stylesheet" href="css/bhumigo-ads-monetization.css" />
+  <!-- Batch 1 Master Design System -->
+  <link rel="stylesheet" href="css/bhumigo-design-system.css" />
 
-  <!-- JSON-LD Structured Data -->
+  <!-- Structured Data Schema -->
   <script type="application/ld+json" id="bhumigo-schema">
   {
     "@context": "https://schema.org",
@@ -76,691 +56,872 @@
     }
   }
   </script>
+
+  <!-- Inline Structural Helpers for Exact Screenshot Proportions & Responsive Fit -->
+  <style>
+    .bg-guest-bar,
+    .bg-user-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    .bg-brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .bg-zero-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--green-primary);
+      background: var(--bg-sage-soft);
+      border: 1px solid var(--border-pill);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+    .bg-login-pill-btn {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-pill);
+      color: var(--green-primary);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s var(--ease-gpu), background-color 0.18s ease;
+    }
+    .bg-login-pill-btn:hover {
+      background: var(--bg-sage-soft);
+    }
+    .bg-login-pill-btn:active {
+      transform: scale(0.95);
+    }
+    .bg-user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1B5E3A 0%, #2A7B4F 100%);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(27, 94, 58, 0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .bg-user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .bg-notif-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s var(--ease-gpu);
+    }
+    .bg-notif-btn:active {
+      transform: scale(0.92);
+    }
+    .bg-notif-dot {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16A34A;
+      border: 1.5px solid #FFFFFF;
+    }
+    .bg-search-cluster {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 10px 0 14px;
+    }
+    .bg-green-filter-sq {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--green-primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(27, 94, 58, 0.24);
+      transition: transform 0.18s var(--ease-gpu);
+    }
+    .bg-green-filter-sq:active {
+      transform: scale(0.93);
+    }
+    .bg-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      max-width: 680px;
+    }
+    .cat-item-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .cat-item-btn span.lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .cat-item-btn.active span.lbl {
+      color: var(--green-primary);
+      font-weight: 800;
+    }
+    .bg-pills-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    .bg-pill-chip {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s var(--ease-gpu), background-color 0.2s ease, color 0.2s ease;
+    }
+    .bg-pill-chip:active {
+      transform: scale(0.94);
+    }
+    .bg-pill-chip.active {
+      background: var(--green-primary);
+      border-color: var(--green-primary);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(27, 94, 58, 0.20);
+    }
+    .bg-promo-card {
+      background: linear-gradient(135deg, #E8F3EC 0%, #DCECE2 100%);
+      border: 1px solid #CFE3D7;
+      border-radius: 20px;
+      padding: 18px 16px 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .bg-cta-green {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: var(--radius-pill);
+      background: var(--green-primary);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(27, 94, 58, 0.24);
+      transition: transform 0.18s var(--ease-gpu), background-color 0.2s ease;
+    }
+    .bg-cta-green:hover {
+      background: var(--green-dark);
+    }
+    .bg-cta-green:active {
+      transform: scale(0.95);
+    }
+    .bg-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 0 12px;
+    }
+    .bg-sec-head h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+    .bg-empty-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 32px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+      max-width: 520px;
+      margin: 12px auto;
+    }
+    .bg-empty-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--bg-sage-soft);
+      color: var(--green-primary);
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+  </style>
 </head>
 <body>
 
-  <div class="app-viewport" id="appViewport">
-    <div class="app-shell" id="appShell">
+  <!-- Main Application Root (Cleanly Hidden During A4 Print/PDF) -->
+  <div id="bhumigoAppRoot" class="bg-app-layout">
 
-      <!-- ============================================================
-           HEADER STATE A: BEFORE LOGIN (GUEST TOP BAR)
-           ============================================================ -->
-      <header class="top-brand-bar" id="topBrandBarGuest">
-        <div class="brand-left" onclick="BhumiApp.switchTab('home')">
-          <div class="brand-logo-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H15V14H9V21H4C3.44772 21 3 20.5523 3 20V10.5Z" fill="currentColor"/>
-            </svg>
-          </div>
-          <div class="brand-text-group">
-            <span class="brand-name">Bhumi-Go</span>
-            <span class="brand-badge-zero">0% Brokerage</span>
-          </div>
+    <!-- ==================================================================
+         DESKTOP & LAPTOP LEFT SIDEBAR (>= 768px Auto-Fit)
+         ================================================================== -->
+    <aside class="bg-desktop-sidebar" id="bgDesktopSidebar" aria-label="Desktop Navigation">
+      <div class="sidebar-brand-box" onclick="BhumiRouter.navigateTab('home')">
+        <div class="brand-mark-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H15V14H9V21H4C3.44772 21 3 20.5523 3 20V10.5Z" fill="currentColor"/>
+          </svg>
         </div>
-
-        <div class="brand-right-actions">
-          <button type="button" class="guest-signin-pill" id="guestSignInBtn" onclick="BhumiAuth.openAuthModal()">
-            Login
-          </button>
-          <button type="button" class="top-plus-btn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
+        <div>
+          <div style="font-size:17px;font-weight:800;color:#13221B;letter-spacing:-0.02em;">Bhumi-Go</div>
+          <div style="font-size:10.5px;font-weight:700;color:#1B5E3A;">0% Brokerage Platform</div>
         </div>
-      </header>
+      </div>
 
-      <!-- ============================================================
-           HEADER STATE B: AFTER LOGIN (PERSONALIZED GREETING BAR)
-           ============================================================ -->
-      <header class="after-login-header hidden" id="topBrandBarUser">
-        <div class="user-greeting-left" onclick="BhumiApp.switchTab('profile')">
-          <div class="user-avatar-circle" id="headerUserAvatar">BG</div>
-          <div class="user-greeting-texts">
-            <span class="greeting-time-label" id="headerGreetingTime">Good morning</span>
-            <span class="greeting-user-name" id="headerUserName">User</span>
-          </div>
-        </div>
+      <button type="button" class="sidebar-nav-btn active" data-nav="home" onclick="BhumiRouter.navigateTab('home')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Explore Properties</span>
+      </button>
 
-        <div class="after-header-actions">
-          <button type="button" class="notif-bell-btn" id="notifBellBtn" aria-label="Notifications" onclick="BhumiAuth.openNotifications()">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <span class="notif-green-dot" id="notifUnreadDot"></span>
-          </button>
+      <button type="button" class="sidebar-nav-btn" data-nav="listings" onclick="BhumiRouter.navigateTab('listings')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span id="sidebarListingsLabel">Saved &amp; My Listings</span>
+      </button>
 
-          <button type="button" class="top-plus-btn" aria-label="Post Property" title="Post Property Free" onclick="BhumiApp.handlePlusClick()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-        </div>
-      </header>
+      <button type="button" class="sidebar-nav-btn" data-nav="messages" onclick="BhumiRouter.navigateTab('messages')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chats &amp; Visits</span>
+      </button>
 
-      <!-- Main Scrollable 60fps Content Area -->
-      <main class="app-main-scroll" id="appMainScroll">
+      <button type="button" class="sidebar-nav-btn" data-nav="more" onclick="BhumiRouter.navigateTab('more')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>More Features (12)</span>
+      </button>
 
-        <!-- ============================================================
-             VIEW 1: HOME SCREEN (BEFORE & AFTER LOGIN)
-             ============================================================ -->
-        <section class="page-view active" id="view-home" data-page="home">
+      <button type="button" class="sidebar-nav-btn" data-nav="profile" onclick="BhumiRouter.navigateTab('profile')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Account &amp; Role</span>
+      </button>
 
-          <!-- Search Bar + Smart Autocomplete Popover -->
-          <div class="search-bar-wrapper" id="homeSearchWrapper">
-            <div class="search-row-flex">
-              <div class="pill-search-box" id="pillSearchBox">
-                <span class="search-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      <!-- Separate Field Agent / Moderator Panel Trigger (Auto-Shown for Verified Agents) -->
+      <button type="button" class="sidebar-nav-btn hidden" id="sidebarAgentBtn" style="background:#EBF3EE;color:#1B5E3A;" onclick="BhumiRouter.openOverlay('agent')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Agent Panel</span>
+      </button>
+
+      <!-- Separate Master Admin Console Trigger (Auto-Shown for Verified Master Admin) -->
+      <button type="button" class="sidebar-nav-btn hidden" id="sidebarAdminBtn" style="background:#13221B;color:#4ADE80;" onclick="BhumiRouter.openOverlay('admin')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Master Admin</span>
+      </button>
+
+      <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border-subtle);">
+        <button type="button" onclick="BhumiCloud.requireAuthThen(() => BhumiRouter.openOverlay('wizard'))" style="width:100%;height:44px;border-radius:9999px;background:#1B5E3A;color:#FFFFFF;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 4px 14px rgba(27,94,58,0.24);">
+          <span>+ Post Property Free</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================================================================
+         MAIN RESPONSIVE WORKSPACE (AUTO-FITS MOBILE, LAPTOP & DESKTOP)
+         ================================================================== -->
+    <div class="bg-main-workspace" id="bgMainWorkspace">
+      <div class="bg-content-container">
+
+        <!-- ================================================================
+             ROUTE 1: HOME SCREEN (COMPLETE BEFORE & AFTER GOOGLE LOGIN UI)
+             ================================================================ -->
+        <section class="bg-route-view is-active" id="route-home" data-route="home">
+
+          <!-- Top Header Bar (Morphs Seamlessly Between Before Login & After Login) -->
+          <header class="bg-topbar">
+            <!-- STATE A: BEFORE LOGIN (Guest Brand Bar) -->
+            <div class="bg-guest-bar" id="homeGuestHeader">
+              <div class="bg-brand-cluster" onclick="BhumiRouter.navigateTab('home')">
+                <div class="brand-mark-pill" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H15V14H9V21H4C3.44772 21 3 20.5523 3 20V10.5Z" fill="currentColor"/>
                   </svg>
-                </span>
-                <input
-                  type="text"
-                  id="homeSearchInput"
-                  class="pill-search-input"
-                  placeholder="Search city, neighborhood, or listing ID"
-                  autocomplete="off"
-                  maxlength="80"
-                  aria-label="Search city, neighborhood, or listing ID"
-                />
-                <button type="button" class="search-clear-btn hidden" id="searchClearBtn" aria-label="Clear search">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
+                </div>
+                <span style="font-size:17px;font-weight:800;color:#13221B;letter-spacing:-0.02em;">Bhumi-Go</span>
+                <span class="bg-zero-pill">0% Brokerage</span>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="bg-login-pill-btn" onclick="BhumiCloud.openGoogleLoginSheet()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+                  <span>Google Login</span>
                 </button>
-                <button type="button" class="search-mic-btn" id="searchLocationBtn" aria-label="Near Me" title="Search Near Me" onclick="BhumiApp.triggerNearMe()">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                <button type="button" class="top-plus-circle" aria-label="Post Property Free" title="Post Property Free" onclick="BhumiCloud.requireAuthThen(() => BhumiRouter.openOverlay('wizard'))">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
                 </button>
               </div>
-
-              <button type="button" class="after-green-filter-btn hidden" id="afterGreenFilterBtn" aria-label="Filters" onclick="BhumiApp.openQuickFilterSheet()">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="4" y1="21" x2="4" y2="14"></line>
-                  <line x1="4" y1="10" x2="4" y2="3"></line>
-                  <line x1="12" y1="21" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12" y2="3"></line>
-                  <line x1="20" y1="21" x2="20" y2="16"></line>
-                  <line x1="20" y1="12" x2="20" y2="3"></line>
-                  <line x1="1" y1="14" x2="7" y2="14"></line>
-                  <line x1="9" y1="8" x2="15" y2="8"></line>
-                  <line x1="17" y1="16" x2="23" y2="16"></line>
-                </svg>
-                <span class="filter-square-badge hidden" id="afterFilterCountBadge">0</span>
-              </button>
             </div>
 
-            <div class="search-suggest-dropdown hidden" id="searchSuggestDropdown"></div>
+            <!-- STATE B: AFTER LOGIN (Personalized Greeting + Notification Bell + '+') -->
+            <div class="bg-user-bar hidden" id="homeUserHeader">
+              <div class="bg-brand-cluster" onclick="BhumiRouter.navigateTab('profile')">
+                <div class="bg-user-avatar" id="homeUserAvatar">BG</div>
+                <div style="min-width:0;">
+                  <div id="homeGreetingTime" style="font-size:11px;font-weight:600;color:#7F9287;">Good morning</div>
+                  <div id="homeUserDisplayName" style="font-size:15px;font-weight:800;color:#13221B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Member</div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <button type="button" class="bg-notif-btn" aria-label="Notifications" onclick="BhumiCloud.openNotificationsSheet()">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                  <span class="bg-notif-dot" id="homeNotifUnreadDot"></span>
+                </button>
+
+                <button type="button" class="top-plus-circle" aria-label="Post Property Free" title="Post Property Free" onclick="BhumiCloud.requireAuthThen(() => BhumiRouter.openOverlay('wizard'))">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <!-- Pill Search Bar + Dark Green Filter Square (Matches Screenshot) -->
+          <div class="bg-search-cluster">
+            <div class="pill-search-bar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#52665B" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="globalSearchInput"
+                placeholder="Search city, neighborhood, or listing ID"
+                maxlength="80"
+                autocomplete="off"
+                style="flex:1;width:100%;font-size:13px;font-weight:500;color:#13221B;"
+              />
+            </div>
+
+            <button type="button" class="bg-green-filter-sq hidden" id="homeAfterFilterSquare" aria-label="Advance Filters" onclick="BhumiRouter.showToast('Advance Filter Slider Batch 3 mein active hoga')">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+              </svg>
+            </button>
           </div>
 
           <!-- 5 Circular Sage-Green Category Icons -->
-          <div class="category-row" id="categoryRow" role="tablist" aria-label="Property Categories">
-            <button type="button" class="cat-item active" data-category="all" onclick="BhumiApp.selectCategory('all', this)">
-              <span class="cat-circle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                </svg>
+          <div class="bg-cat-grid" role="tablist" aria-label="Property Categories">
+            <button type="button" class="cat-item-btn active" data-cat="all">
+              <span class="cat-circle-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               </span>
-              <span class="cat-label">Houses</span>
+              <span class="lbl">Houses</span>
             </button>
 
-            <button type="button" class="cat-item" data-category="apartment" onclick="BhumiApp.selectCategory('apartment', this)">
-              <span class="cat-circle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
-                  <path d="M9 22v-4h6v4"></path>
-                  <path d="M8 6h.01"></path><path d="M16 6h.01"></path>
-                  <path d="M12 6h.01"></path><path d="M12 10h.01"></path>
-                  <path d="M12 14h.01"></path><path d="M16 10h.01"></path>
-                  <path d="M16 14h.01"></path><path d="M8 10h.01"></path>
-                  <path d="M8 14h.01"></path>
-                </svg>
+            <button type="button" class="cat-item-btn" data-cat="apartment">
+              <span class="cat-circle-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
               </span>
-              <span class="cat-label">Apartments</span>
+              <span class="lbl">Apartments</span>
             </button>
 
-            <button type="button" class="cat-item" data-category="room" onclick="BhumiApp.selectCategory('room', this)">
-              <span class="cat-circle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 4v16"></path>
-                  <path d="M2 8h18a2 2 0 0 1 2 2v10"></path>
-                  <path d="M2 17h20"></path>
-                  <path d="M6 8v9"></path>
-                </svg>
+            <button type="button" class="cat-item-btn" data-cat="room">
+              <span class="cat-circle-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
               </span>
-              <span class="cat-label">Rooms/PG</span>
+              <span class="lbl">Rooms/PG</span>
             </button>
 
-            <button type="button" class="cat-item" data-category="plot" onclick="BhumiApp.selectCategory('plot', this)">
-              <span class="cat-circle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
-                  <line x1="9" y1="3" x2="9" y2="18"></line>
-                  <line x1="15" y1="6" x2="15" y2="21"></line>
-                </svg>
+            <button type="button" class="cat-item-btn" data-cat="plot">
+              <span class="cat-circle-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
               </span>
-              <span class="cat-label">Plots</span>
+              <span class="lbl">Plots</span>
             </button>
 
-            <button type="button" class="cat-item" data-category="commercial" onclick="BhumiApp.selectCategory('commercial', this)">
-              <span class="cat-circle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 9l2-5h14l2 5"></path>
-                  <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
-                  <path d="M5 12v8h14v-8"></path>
-                </svg>
+            <button type="button" class="cat-item-btn" data-cat="commercial">
+              <span class="cat-circle-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
               </span>
-              <span class="cat-label">Commercial</span>
+              <span class="lbl">Commercial</span>
             </button>
           </div>
 
-          <!-- Before Login Action Pills -->
-          <div class="action-pills-row" id="actionPillsBefore">
-            <div class="mode-pills-left">
-              <button type="button" class="pill-btn mode-pill active" data-mode="rent" onclick="BhumiApp.selectMode('rent', this)">Rent</button>
-              <button type="button" class="pill-btn mode-pill" data-mode="buy" onclick="BhumiApp.selectMode('buy', this)">Buy</button>
+          <!-- Action Pills Row (Rent | Buy | Sort | Filter) -->
+          <div class="bg-pills-bar">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <button type="button" class="bg-pill-chip active" id="modePillRent" onclick="BhumiCloud.previewModeToggle('rent')">For Rent</button>
+              <button type="button" class="bg-pill-chip" id="modePillBuy" onclick="BhumiCloud.previewModeToggle('buy')">For Sale</button>
             </div>
-            <div class="utility-pills-right">
-              <button type="button" class="pill-btn utility-pill" id="sortToggleBtn" onclick="BhumiApp.cycleSort()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path>
-                  <path d="m21 8-4-4-4 4"></path><path d="M17 4v16"></path>
-                </svg>
-                <span id="sortBtnLabel">Sort</span>
+            <div style="display:flex;align-items:center;gap:7px;">
+              <button type="button" class="bg-pill-chip" onclick="BhumiRouter.showToast('Sort & Multi-Filter Engine Batch 3 mein connect hoga')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+                <span>Sort</span>
               </button>
-              <button type="button" class="pill-btn utility-pill" id="beforeFilterPillBtn" onclick="BhumiApp.openQuickFilterSheet()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                </svg>
+              <button type="button" class="bg-pill-chip" id="beforeFilterPill" onclick="BhumiRouter.showToast('Filter Slider Batch 3 mein active hoga')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                 <span>Filter</span>
-                <span class="pill-filter-count hidden" id="beforeFilterCountBadge">0</span>
               </button>
             </div>
           </div>
 
-          <!-- Before Login Promo Banner (Editable via Admin Panel) -->
-          <div class="promo-banner-card" id="promoBannerBefore">
-            <div class="promo-content">
-              <h2 class="promo-title" id="promoBeforeTitle">List Your Property for <span class="promo-italic">Free</span></h2>
-              <p class="promo-subtitle" id="promoBeforeSub">Reach thousands of direct tenants &amp; buyers</p>
-              <button type="button" class="promo-cta-btn" id="promoBeforeBtn" onclick="BhumiApp.handlePlusClick()">Post a property</button>
-            </div>
-            <div class="promo-illustration" aria-hidden="true">
-              <svg width="112" height="92" viewBox="0 0 130 105" fill="none">
-                <ellipse cx="66" cy="96" rx="52" ry="6" fill="#C9DFD2"/>
-                <rect x="28" y="44" width="64" height="48" rx="4" fill="#FFFFFF" stroke="#1B5E3A" stroke-width="2"/>
-                <path d="M20 46L60 16L100 46H20Z" fill="#1B5E3A"/>
-                <path d="M60 16L100 46H82L60 28V16Z" fill="#13452A"/>
-                <rect x="74" y="22" width="10" height="16" rx="1.5" fill="#2A7B4F"/>
-                <rect x="52" y="62" width="16" height="30" rx="2" fill="#2A7B4F"/>
-                <circle cx="64" cy="77" r="1.5" fill="#FFFFFF"/>
-                <rect x="34" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
-                <rect x="74" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
-                <circle cx="104" cy="76" r="12" fill="#4B9B6E"/>
-                <circle cx="112" cy="82" r="9" fill="#2D7A50"/>
-                <rect x="103" y="84" width="3" height="10" fill="#1B5E3A"/>
-              </svg>
-            </div>
-          </div>
-
-          <!-- After Login Promo Banner (Editable via Admin Panel) -->
-          <div class="promo-banner-card after-banner-card hidden" id="promoBannerAfter">
-            <div class="promo-content">
-              <h2 class="promo-title" id="promoAfterTitle">Find Your Next Home</h2>
-              <p class="promo-subtitle" id="promoAfterSub">Explore a wider range of direct listings</p>
-              <button type="button" class="promo-cta-btn" id="promoAfterBtn" onclick="BhumiApp.scrollToAllListings()">Start your search</button>
-            </div>
-            <div class="promo-illustration" aria-hidden="true">
-              <svg width="106" height="90" viewBox="0 0 120 100" fill="none">
-                <circle cx="66" cy="50" r="36" fill="#D4E8DC"/>
-                <circle cx="48" cy="36" r="11" stroke="#1B5E3A" stroke-width="3.5" fill="#FFFFFF"/>
-                <circle cx="48" cy="36" r="4" fill="#1B5E3A"/>
-                <path d="M56 44L82 70M74 62L81 55M79 67L86 60" stroke="#1B5E3A" stroke-width="3.5" stroke-linecap="round"/>
-                <path d="M26 56L38 46L50 56V72H26V56Z" fill="#2A7B4F" stroke="#13452A" stroke-width="1.8"/>
-                <rect x="35" y="61" width="6" height="11" fill="#FFFFFF"/>
-              </svg>
-            </div>
-          </div>
-
-          <!-- After Login Action Pills -->
-          <div class="action-pills-row hidden" id="actionPillsAfter">
-            <div class="mode-pills-left">
-              <button type="button" class="pill-btn mode-pill active" data-mode="rent" onclick="BhumiApp.selectMode('rent', this)">For Rent</button>
-              <button type="button" class="pill-btn mode-pill" data-mode="buy" onclick="BhumiApp.selectMode('buy', this)">For Sale</button>
-            </div>
-            <div class="utility-pills-right">
-              <button type="button" class="pill-btn utility-pill" onclick="BhumiApp.cycleSort()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path>
-                  <path d="m21 8-4-4-4 4"></path><path d="M17 4v16"></path>
-                </svg>
-                <span class="after-sort-label">Sort</span>
+          <!-- Promo Banner A: Before Login ("List Your Property for Free") -->
+          <div class="bg-promo-card" id="homePromoBefore">
+            <div style="flex:1;min-width:0;">
+              <h2 style="font-size:17px;font-weight:800;color:#13221B;margin-bottom:4px;">
+                List Your Property for <span style="font-style:italic;color:#1B5E3A;">Free</span>
+              </h2>
+              <p style="font-size:12px;color:#52665B;margin-bottom:12px;">
+                Reach thousands of direct tenants &amp; buyers with 0% brokerage
+              </p>
+              <button type="button" class="bg-cta-green" onclick="BhumiCloud.requireAuthThen(() => BhumiRouter.openOverlay('wizard'))">
+                Post a property
               </button>
             </div>
+            <svg width="110" height="88" viewBox="0 0 130 105" fill="none" aria-hidden="true" style="flex-shrink:0;">
+              <ellipse cx="66" cy="96" rx="52" ry="6" fill="#C9DFD2"/>
+              <rect x="28" y="44" width="64" height="48" rx="4" fill="#FFFFFF" stroke="#1B5E3A" stroke-width="2"/>
+              <path d="M20 46L60 16L100 46H20Z" fill="#1B5E3A"/>
+              <path d="M60 16L100 46H82L60 28V16Z" fill="#13452A"/>
+              <rect x="52" y="62" width="16" height="30" rx="2" fill="#2A7B4F"/>
+              <rect x="34" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
+              <rect x="74" y="54" width="12" height="12" rx="2" fill="#DDF0E5" stroke="#1B5E3A" stroke-width="1.5"/>
+              <circle cx="104" cy="76" r="12" fill="#4B9B6E"/>
+            </svg>
           </div>
 
-          <!-- Active Applied Filter Chips Strip -->
-          <div class="active-filter-chips-bar hidden" id="activeFilterChipsBar"></div>
-
-          <!-- Featured Section -->
-          <div class="section-header-row">
-            <div class="section-title-left">
-              <span class="star-accent" id="featuredStarIcon" aria-hidden="true">★</span>
-              <h3 class="section-heading" id="featuredSectionHeading">Featured Listings</h3>
-              <span class="live-count-chip" id="featuredCountChip">6 Live</span>
+          <!-- Promo Banner B: After Login ("Find Your Next Home") -->
+          <div class="bg-promo-card hidden" id="homePromoAfter">
+            <div style="flex:1;min-width:0;">
+              <h2 style="font-size:17px;font-weight:800;color:#13221B;margin-bottom:4px;">
+                Find Your Next Home
+              </h2>
+              <p style="font-size:12px;color:#52665B;margin-bottom:12px;">
+                Explore verified direct owner rooms, apartments &amp; plots
+              </p>
+              <button type="button" class="bg-cta-green" onclick="document.getElementById('homeFeedGridMount')?.scrollIntoView({behavior:'smooth'})">
+                Start your search
+              </button>
             </div>
-            <button type="button" class="section-arrow-btn" id="featuredRightAction" aria-label="View all featured properties" onclick="BhumiApp.scrollToAllListings()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </button>
+            <svg width="104" height="88" viewBox="0 0 120 100" fill="none" aria-hidden="true" style="flex-shrink:0;">
+              <circle cx="66" cy="50" r="36" fill="#D4E8DC"/>
+              <circle cx="48" cy="36" r="11" stroke="#1B5E3A" stroke-width="3.5" fill="#FFFFFF"/>
+              <circle cx="48" cy="36" r="4" fill="#1B5E3A"/>
+              <path d="M56 44L82 70M74 62L81 55M79 67L86 60" stroke="#1B5E3A" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M26 56L38 46L50 56V72H26V56Z" fill="#2A7B4F" stroke="#13452A" stroke-width="1.8"/>
+            </svg>
           </div>
 
-          <div class="featured-carousel-track" id="featuredCarouselTrack" role="region" aria-label="Featured Properties"></div>
-
-          <!-- Admin-Controlled Ad Slot #1 (Home Middle) -->
-          <div class="ad-slot-wrapper" id="adSlotHomeMiddle" data-slot="home_middle"></div>
-
-          <div class="section-header-row feed-header-spacing" id="allListingsAnchor">
-            <div class="section-title-left">
-              <h3 class="section-heading" id="feedSectionTitle">Direct Owner Properties</h3>
-            </div>
-            <span class="zero-broker-tag">100% Verified</span>
+          <!-- Featured Properties Header & Responsive Grid -->
+          <div class="bg-sec-head">
+            <h3>★ Featured Direct Owner Properties</h3>
+            <span class="bg-zero-pill">100% Verified</span>
           </div>
 
-          <div class="vertical-listings-feed" id="verticalListingsFeed"></div>
-        </section>
-
-        <!-- ============================================================
-             VIEW 2: SAVED PROPERTIES / MY LISTINGS
-             ============================================================ -->
-        <section class="page-view" id="view-saved" data-page="saved">
-          <div class="subpage-header">
-            <h2 class="subpage-title" id="savedOrListingsTitle">Saved Properties</h2>
-            <span class="subpage-badge" id="savedTotalBadge">0 Saved</span>
-          </div>
-          <div class="dual-segment-bar hidden" id="afterSavedListingsSwitch">
-            <button type="button" class="segment-btn active" data-sub="mylistings" onclick="BhumiAuth.switchOwnerSubTab('mylistings', this)">My Listings (0)</button>
-            <button type="button" class="segment-btn" data-sub="saved" onclick="BhumiAuth.switchOwnerSubTab('saved', this)">Saved ♥</button>
-          </div>
-          <div class="vertical-listings-feed" id="savedListingsContainer"></div>
-        </section>
-
-        <!-- ============================================================
-             VIEW 3: MESSAGES & SITE VISIT BOOKINGS
-             ============================================================ -->
-        <section class="page-view" id="view-messages" data-page="messages">
-          <div class="subpage-header">
-            <h2 class="subpage-title">Chats &amp; Site Visits</h2>
-            <span class="subpage-badge" id="messagesHeaderBadge">Direct Owner</span>
-          </div>
-          <div id="messagesViewBody">
-            <div class="empty-state-card">
-              <div class="empty-icon-circle">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
+          <!-- Guaranteed Crisp Artwork Property Preview Cards (Batch 3 expands full search/filter feed) -->
+          <div class="responsive-cards-grid" id="homeFeedGridMount">
+            <article class="bg-prop-card" onclick="BhumiRouter.showToast('Full Property Detail Screen Batch 4 mein active hoga')">
+              <div style="position:relative;height:164px;background:#EBF3EE;">
+                <img data-artwork-cat="all" data-artwork-sub="Boring Road, Patna" alt="3BHK Independent Floor" style="width:100%;height:100%;object-fit:cover;" />
+                <span style="position:absolute;top:10px;left:10px;background:rgba(19,34,27,0.75);color:#FFFFFF;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">New</span>
+                <span style="position:absolute;bottom:10px;left:10px;background:#FFFFFF;color:#1B5E3A;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">Direct Owner</span>
               </div>
-              <h3>Login to Message Owners &amp; Book Visits</h3>
-              <p>Apne mobile number aur naam se login karein aur seedha ghar malik se baat ya site visit schedule karein.</p>
-              <button type="button" class="promo-cta-btn" onclick="BhumiAuth.openAuthModal()">Login with Mobile Number</button>
+              <div style="padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong style="font-size:16px;font-weight:800;">₹14,500<small style="font-size:11px;font-weight:500;color:#52665B;">/month</small></strong>
+                  <span class="bg-zero-pill">For Rent</span>
+                </div>
+                <div style="font-size:13px;font-weight:700;margin-bottom:3px;">Modern 3BHK Independent Floor</div>
+                <div style="font-size:11.5px;color:#52665B;margin-bottom:9px;">📍 Boring Road, Patna</div>
+                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:11px;font-weight:700;color:#52665B;">
+                  <span>3 Beds</span><span>1,450 sq.ft</span><span>2 Baths</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="bg-prop-card" onclick="BhumiRouter.showToast('Full Property Detail Screen Batch 4 mein active hoga')">
+              <div style="position:relative;height:164px;background:#EBF3EE;">
+                <img data-artwork-cat="plot" data-artwork-sub="Bailey Road, Danapur" alt="East-Facing Corner Plot" style="width:100%;height:100%;object-fit:cover;" />
+                <span style="position:absolute;top:10px;left:10px;background:rgba(19,34,27,0.75);color:#FFFFFF;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">New</span>
+                <span style="position:absolute;bottom:10px;left:10px;background:#FFFFFF;color:#1B5E3A;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">Direct Owner</span>
+              </div>
+              <div style="padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong style="font-size:16px;font-weight:800;">₹38.5 Lakh</strong>
+                  <span class="bg-zero-pill">For Sale</span>
+                </div>
+                <div style="font-size:13px;font-weight:700;margin-bottom:3px;">East-Facing Residential Plot (20ft Road)</div>
+                <div style="font-size:11.5px;color:#52665B;margin-bottom:9px;">📍 Bailey Road, Danapur</div>
+                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:11px;font-weight:700;color:#52665B;">
+                  <span>2 Kattha</span><span>2,722 sq.ft</span><span>Registry Ready</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="bg-prop-card" onclick="BhumiRouter.showToast('Full Property Detail Screen Batch 4 mein active hoga')">
+              <div style="position:relative;height:164px;background:#EBF3EE;">
+                <img data-artwork-cat="room" data-artwork-sub="Rajendra Nagar, Patna" alt="Student Room PG" style="width:100%;height:100%;object-fit:cover;" />
+                <span style="position:absolute;top:10px;left:10px;background:rgba(19,34,27,0.75);color:#FFFFFF;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">Verified</span>
+                <span style="position:absolute;bottom:10px;left:10px;background:#FFFFFF;color:#1B5E3A;font-size:10px;font-weight:800;padding:3px 9px;border-radius:9999px;">Direct Owner</span>
+              </div>
+              <div style="padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong style="font-size:16px;font-weight:800;">₹4,500<small style="font-size:11px;font-weight:500;color:#52665B;">/month</small></strong>
+                  <span class="bg-zero-pill">For Rent</span>
+                </div>
+                <div style="font-size:13px;font-weight:700;margin-bottom:3px;">Single &amp; Double Student Room (Wi-Fi)</div>
+                <div style="font-size:11.5px;color:#52665B;margin-bottom:9px;">📍 Rajendra Nagar, Patna</div>
+                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:11px;font-weight:700;color:#52665B;">
+                  <span>1 Room</span><span>240 sq.ft</span><span>1 Bath</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             ROUTE 2: SAVED & LANDLORD MY LISTINGS
+             ================================================================ -->
+        <section class="bg-route-view" id="route-listings" data-route="listings">
+          <div style="padding:14px 0;">
+            <div class="bg-sec-head">
+              <h2 style="font-size:19px;font-weight:800;">Saved &amp; My Listings</h2>
+              <span class="bg-zero-pill">Cloud Synced</span>
+            </div>
+            <div id="listingsViewMount">
+              <div class="bg-empty-box">
+                <div class="bg-empty-icon">🏡</div>
+                <h3 style="font-size:16.5px;font-weight:800;margin-bottom:6px;">Manage Your Saved &amp; Posted Properties</h3>
+                <p style="font-size:12.5px;color:#52665B;margin-bottom:15px;">
+                  Google se login karke apni properties free mein post karein ya pasand aaye ghar save karke compare karein.
+                </p>
+                <button type="button" class="bg-cta-green" onclick="BhumiCloud.requireAuthThen(() => BhumiRouter.openOverlay('wizard'))">
+                  + Post Your First Property
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- ============================================================
-             VIEW 4: PROFILE & ACCOUNT
-             ============================================================ -->
-        <section class="page-view" id="view-profile" data-page="profile">
-          <div class="subpage-header">
-            <h2 class="subpage-title">My Account</h2>
-            <span class="subpage-badge" id="profileStatusBadge">Guest Mode</span>
+        <!-- ================================================================
+             ROUTE 3: DIRECT MESSAGES & SITE VISITS
+             ================================================================ -->
+        <section class="bg-route-view" id="route-messages" data-route="messages">
+          <div style="padding:14px 0;">
+            <div class="bg-sec-head">
+              <h2 style="font-size:19px;font-weight:800;">Direct Owner Chats &amp; Visits</h2>
+              <span class="bg-zero-pill">Spam Protected</span>
+            </div>
+            <div id="messagesViewMount">
+              <div class="bg-empty-box">
+                <div class="bg-empty-icon">💬</div>
+                <h3 style="font-size:16.5px;font-weight:800;margin-bottom:6px;">Direct Owner Chat &amp; Site Visit Pass</h3>
+                <p style="font-size:12.5px;color:#52665B;margin-bottom:15px;">
+                  Google Direct Login ke baad aap kisi bhi makan malik se seedha chat aur site visit time slot book kar sakte hain.
+                </p>
+                <button type="button" class="bg-cta-green" onclick="BhumiCloud.openGoogleLoginSheet()">
+                  Continue with Google
+                </button>
+              </div>
+            </div>
           </div>
-          <div id="profileViewContainer"></div>
         </section>
 
-        <!-- ============================================================
-             VIEW 5: MORE FEATURES HUB (5TH BOTTOM TAB)
-             ============================================================ -->
-        <section class="page-view" id="view-more" data-page="more">
-          <div class="subpage-header">
-            <div>
-              <h2 class="subpage-title">More Features &amp; Tools</h2>
-              <p class="subpage-sub">Tap any card to open full-screen 60fps tool page</p>
+        <!-- ================================================================
+             ROUTE 4: ACCOUNT, GOOGLE PROFILE & SEPARATE ROLE LAUNCHERS
+             ================================================================ -->
+        <section class="bg-route-view" id="route-profile" data-route="profile">
+          <div style="padding:14px 0;">
+            <div class="bg-sec-head">
+              <h2 style="font-size:19px;font-weight:800;">My Account &amp; Security</h2>
+              <span class="bg-zero-pill" id="cloudConnectionPill">Edge Protected</span>
             </div>
-            <span class="subpage-badge">12 Free Tools</span>
+            <div id="profileViewMount"></div>
           </div>
-
-          <div class="hub-search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              type="text"
-              id="hubToolSearchInput"
-              placeholder="Search Kattha converter, Rent Agreement, QR..."
-              maxlength="60"
-              autocomplete="off"
-            />
-          </div>
-
-          <div class="hub-filter-strip" id="hubCategoryStrip">
-            <button type="button" class="hub-cat-pill active" data-hubcat="all" onclick="BhumiFeaturesHub.filterHubCategory('all', this)">All (12)</button>
-            <button type="button" class="hub-cat-pill" data-hubcat="calculators" onclick="BhumiFeaturesHub.filterHubCategory('calculators', this)">Calculators</button>
-            <button type="button" class="hub-cat-pill" data-hubcat="legal" onclick="BhumiFeaturesHub.filterHubCategory('legal', this)">Legal &amp; PDFs</button>
-            <button type="button" class="hub-cat-pill" data-hubcat="growth" onclick="BhumiFeaturesHub.filterHubCategory('growth', this)">Viral &amp; Community</button>
-            <button type="button" class="hub-cat-pill" data-hubcat="local" onclick="BhumiFeaturesHub.filterHubCategory('local', this)">Vastu &amp; Local</button>
-          </div>
-
-          <div class="hub-spotlight-card" onclick="BhumiFeaturesHub.openTool('qr-tolet')">
-            <div class="spotlight-text">
-              <span class="spotlight-tag">★ MOST POPULAR FOR OWNERS</span>
-              <h3>Printable QR "TO-LET" Gate Poster</h3>
-              <p>Apne room ya ghar ke gate par lagane ke liye 1-click A4 QR poster banayein.</p>
-            </div>
-            <div class="spotlight-arrow">→</div>
-          </div>
-
-          <div class="features-hub-grid" id="moreFeaturesGrid"></div>
-
-          <!-- Admin-Controlled Ad Slot #2 (More Features Hub) -->
-          <div class="ad-slot-wrapper" id="adSlotMoreHub" data-slot="more_hub"></div>
         </section>
 
-      </main>
+        <!-- ================================================================
+             ROUTE 5: MORE FEATURES HUB (ALL 12 TOOLS DIRECTORY)
+             ================================================================ -->
+        <section class="bg-route-view" id="route-more" data-route="more">
+          <div style="padding:14px 0;">
+            <div class="bg-sec-head">
+              <div>
+                <h2 style="font-size:19px;font-weight:800;">More Features &amp; Property Tools</h2>
+                <p style="font-size:12px;color:#52665B;">100% Free SEO Calculators, Legal PDFs &amp; Viral Owner Tools</p>
+              </div>
+              <span class="bg-zero-pill">12 Free Tools</span>
+            </div>
 
-      <!-- ============================================================
-           FLOATING 60FPS COMPARE SELECTION DOCK (BATCH 8)
-           ============================================================ -->
-      <div class="compare-floating-dock" id="compareFloatingDock" aria-live="polite">
-        <div class="compare-dock-slots" id="compareDockSlots"></div>
-        <div class="compare-dock-actions">
-          <button type="button" class="compare-clear-mini" aria-label="Clear compare selection" onclick="BhumiCompare.clearSelection()">×</button>
-          <button type="button" class="compare-launch-btn" id="compareLaunchBtn" onclick="BhumiCompare.openCompareStage()">
-            Compare (1/2)
-          </button>
-        </div>
-      </div>
+            <div class="responsive-cards-grid" id="moreFeaturesMount">
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'qr-tolet' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Viral Owner Tool</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Printable QR "TO-LET" Gate Poster</h4>
+                <p style="font-size:12px;color:#52665B;">Apne gate par lagane ke liye 1-click A4 QR poster banayein.</p>
+              </div>
 
-      <!-- ============================================================
-           BOTTOM NAVIGATION BAR (5 TABS)
-           ============================================================ -->
-      <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
-        <button type="button" class="nav-tab active" data-target="home" onclick="BhumiApp.switchTab('home')">
-          <span class="nav-icon">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
-              <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
-            </svg>
-          </span>
-          <span class="nav-label">Home</span>
-        </button>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'unit-converter' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Google SEO #1</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Land &amp; Area Unit Converter</h4>
+                <p style="font-size:12px;color:#52665B;">Kattha, Dhur, Bigha, Gaj &amp; Sq.Ft state-wise calculator.</p>
+              </div>
 
-        <button type="button" class="nav-tab" id="navTabSavedOrListings" data-target="saved" onclick="BhumiApp.switchTab('saved')">
-          <span class="nav-icon" id="navIconSavedOrListings">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-            <span class="nav-dot-badge hidden" id="savedNavBadge">0</span>
-          </span>
-          <span class="nav-label" id="navLabelSavedOrListings">Saved</span>
-        </button>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'area-rates' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Market Index</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Colony Live Rent &amp; Plot Rates</h4>
+                <p style="font-size:12px;color:#52665B;">Har mohalle ka average rent aur plot rate check karein.</p>
+              </div>
 
-        <button type="button" class="nav-tab" data-target="messages" onclick="BhumiApp.switchTab('messages')">
-          <span class="nav-icon">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span class="nav-dot-badge hidden" id="messagesNavBadge">0</span>
-          </span>
-          <span class="nav-label">Messages</span>
-        </button>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'rent-agreement' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Free Legal PDF</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">11-Month Rent Agreement Maker</h4>
+                <p style="font-size:12px;color:#52665B;">Ready-to-print A4 Rent Agreement PDF generator.</p>
+              </div>
 
-        <button type="button" class="nav-tab" data-target="profile" onclick="BhumiApp.switchTab('profile')">
-          <span class="nav-icon">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-          </span>
-          <span class="nav-label">Profile</span>
-        </button>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'police-verification' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Safety First</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Tenant Police Verification Form</h4>
+                <p style="font-size:12px;color:#52665B;">Local Thana mein jama karne wala Kirayedar Satyapan Form.</p>
+              </div>
 
-        <button type="button" class="nav-tab" data-target="more" onclick="BhumiApp.switchTab('more')">
-          <span class="nav-icon">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-            </svg>
-          </span>
-          <span class="nav-label">More Features</span>
-        </button>
-      </nav>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'hra-receipt' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Tax Saving</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Digital HRA Rent Receipt Slip</h4>
+                <p style="font-size:12px;color:#52665B;">Income Tax HRA exemption ke liye official rent slip.</p>
+              </div>
 
-      <!-- ============================================================
-           FULL-SCREEN 60FPS MASTER ADMIN CONTROL STAGE (BATCH 16 & 17)
-           ============================================================ -->
-      <div class="master-admin-stage" id="masterAdminStage" aria-hidden="true">
-        <header class="admin-stage-header">
-          <button type="button" class="admin-back-btn" aria-label="Exit Admin Panel" onclick="BhumiMasterAdmin.closeAdmin()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-          <div class="admin-title-group">
-            <h2>Master Admin Console</h2>
-            <span id="adminCloudSyncBadge">Bhumi-Go Platform Control</span>
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'emi-calculator' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Buyer Tool</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Home Loan EMI &amp; Stamp Duty Calc</h4>
+                <p style="font-size:12px;color:#52665B;">Monthly EMI aur state registry kharch turant dekhein.</p>
+              </div>
+
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'vastu-compass' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">60fps Sensor</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Live Vastu &amp; Sun Compass</h4>
+                <p style="font-size:12px;color:#52665B;">Ghar aur plot ki North-East disha aur dhoop check karein.</p>
+              </div>
+
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'post-requirement' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Reverse Search</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Post Your Room / Plot Requirement</h4>
+                <p style="font-size:12px;color:#52665B;">Apna budget post karein, owners khud room offer karenge.</p>
+              </div>
+
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'roommate-finder' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Youth Hub</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Roommate &amp; Flatmate Finder</h4>
+                <p style="font-size:12px;color:#52665B;">Students &amp; bachelors ke liye verified room sharing.</p>
+              </div>
+
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'shifting-services' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Local Directory</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Shifting Tempo &amp; Home Services</h4>
+                <p style="font-size:12px;color:#52665B;">Mini-Truck, Electrician, Plumber &amp; Fiber Wi-Fi.</p>
+              </div>
+
+              <div class="bg-prop-card" style="padding:15px;" onclick="BhumiRouter.openOverlay('tool', { toolId: 'visit-checklist' })">
+                <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Smart Guide</span>
+                <h4 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Visit Checklist &amp; Token Slip</h4>
+                <p style="font-size:12px;color:#52665B;">Ghar inspection list aur advance token acknowledgement slip.</p>
+              </div>
+            </div>
           </div>
-          <button type="button" class="admin-lock-pill" id="adminLockBtn" onclick="BhumiMasterAdmin.lockAdminSession()">
-            🔒 Lock
-          </button>
-        </header>
+        </section>
 
-        <div class="admin-nav-strip hidden" id="adminNavStrip">
-          <button type="button" class="admin-tab-pill active" data-admintab="overview" onclick="BhumiMasterAdmin.switchAdminTab('overview', this)">Overview</button>
-          <button type="button" class="admin-tab-pill" data-admintab="listings" onclick="BhumiMasterAdmin.switchAdminTab('listings', this)">Listings &amp; Pins</button>
-          <button type="button" class="admin-tab-pill" data-admintab="users" onclick="BhumiMasterAdmin.switchAdminTab('users', this)">Users &amp; Bans</button>
-          <button type="button" class="admin-tab-pill" data-admintab="ads" onclick="BhumiMasterAdmin.switchAdminTab('ads', this)">Ads &amp; Banners</button>
-          <button type="button" class="admin-tab-pill" data-admintab="logs" onclick="BhumiMasterAdmin.switchAdminTab('logs', this)">Audit Logs</button>
-        </div>
-
-        <div class="admin-scroll-body" id="masterAdminBody"></div>
       </div>
-
-      <!-- ============================================================
-           FULL-SCREEN 60FPS IN-APP CHAT & SITE VISIT STAGE (BATCH 9)
-           ============================================================ -->
-      <div class="chat-thread-stage" id="chatThreadStage" aria-hidden="true">
-        <header class="feature-stage-header">
-          <button type="button" class="stage-back-btn" aria-label="Back to Messages" onclick="BhumiMessages.closeThread()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-          <div class="stage-title-group">
-            <h2 class="stage-tool-title" id="chatHeaderOwnerName">Direct Owner</h2>
-            <span class="stage-tool-subtitle" id="chatHeaderStatus">✓ Verified • 0% Brokerage</span>
-          </div>
-          <button type="button" class="stage-share-btn" aria-label="Schedule Site Visit" title="Schedule Site Visit" onclick="BhumiMessages.openVisitSchedulerModal()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </button>
-        </header>
-
-        <div class="chat-pinned-prop-bar" id="chatPinnedPropBar"></div>
-        <div class="chat-messages-scroll" id="chatMessagesFeed"></div>
-        <div class="chat-quick-chips-strip" id="chatQuickChipsStrip"></div>
-
-        <form class="chat-composer-bar" onsubmit="BhumiMessages.handleSendForm(event)">
-          <button type="button" class="chat-visit-pill-btn" onclick="BhumiMessages.openVisitSchedulerModal()" title="Book Site Visit">
-            📅 Visit
-          </button>
-          <input
-            type="text"
-            id="chatMessageInput"
-            class="chat-text-field"
-            placeholder="Message direct owner..."
-            maxlength="240"
-            autocomplete="off"
-          />
-          <button type="submit" class="chat-send-circle-btn" aria-label="Send Message">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
-        </form>
-      </div>
-
-      <!-- ============================================================
-           FULL-SCREEN 60FPS SIDE-BY-SIDE COMPARE STAGE (BATCH 8)
-           ============================================================ -->
-      <div class="compare-properties-stage" id="comparePropertiesStage" aria-hidden="true">
-        <header class="feature-stage-header">
-          <button type="button" class="stage-back-btn" aria-label="Close Compare" onclick="BhumiCompare.closeCompareStage()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-          <div class="stage-title-group">
-            <h2 class="stage-tool-title">Side-by-Side Compare</h2>
-            <span class="stage-tool-subtitle">Rent, Deposit, Area &amp; Facilities</span>
-          </div>
-          <button type="button" class="stage-share-btn" aria-label="Share Comparison" onclick="BhumiCompare.shareComparisonWhatsApp()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-          </button>
-        </header>
-
-        <div class="compare-scroll-body" id="compareStageBody"></div>
-        <div class="compare-footer-bar" id="compareStageFooter"></div>
-      </div>
-
-      <!-- ============================================================
-           FULL-SCREEN 60FPS QUICK POST PROPERTY WIZARD STAGE (BATCH 5)
-           ============================================================ -->
-      <div class="post-wizard-stage" id="postWizardStage" aria-hidden="true">
-        <header class="wizard-stage-header">
-          <button type="button" class="stage-back-btn" id="wizardHeaderBackBtn" aria-label="Close Wizard" onclick="BhumiPostWizard.handleHeaderBack()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-          <div class="stage-title-group">
-            <h2 class="stage-tool-title">Post Property Free</h2>
-            <span class="stage-tool-subtitle" id="wizardStepSubtitle">Step 1 of 3 • Type &amp; Location</span>
-          </div>
-          <span class="subpage-badge" id="wizardStepBadge">1 / 3</span>
-        </header>
-
-        <div class="wizard-progress-track">
-          <div class="wizard-progress-fill" id="wizardProgressFill" style="width: 33.33%;"></div>
-        </div>
-
-        <div class="wizard-scroll-body" id="wizardBodyContainer"></div>
-        <div class="wizard-footer-bar" id="wizardFooterBar"></div>
-      </div>
-
-      <!-- ============================================================
-           FULL-SCREEN 60FPS PROPERTY DETAIL STAGE (BATCH 4)
-           ============================================================ -->
-      <div class="property-detail-stage" id="propertyDetailStage" aria-hidden="true">
-        <div class="detail-scroll-body" id="propertyDetailBody"></div>
-        <div class="detail-lead-footer" id="propertyDetailFooter"></div>
-      </div>
-
-      <!-- ============================================================
-           FULL-SCREEN 60FPS DEDICATED FEATURE PAGE STAGE (BATCH 3)
-           ============================================================ -->
-      <div class="feature-stage-overlay" id="featurePageStage" aria-hidden="true">
-        <header class="feature-stage-header">
-          <button type="button" class="stage-back-btn" aria-label="Back to More Features" onclick="BhumiFeaturesHub.closeTool()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-          <div class="stage-title-group">
-            <h2 class="stage-tool-title" id="stageToolTitle">Tool Name</h2>
-            <span class="stage-tool-subtitle" id="stageToolSubtitle">Bhumi-Go Free Utility</span>
-          </div>
-          <button type="button" class="stage-share-btn" aria-label="Share Tool" onclick="BhumiFeaturesHub.shareActiveTool()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-          </button>
-        </header>
-
-        <div class="stage-quick-jump-bar" id="stageQuickJumpBar"></div>
-        <div class="feature-stage-scroll" id="featureStageBody"></div>
-      </div>
-
-      <!-- 60fps Bottom Sheet Overlay -->
-      <div class="bottom-sheet-backdrop" id="sheetBackdrop" onclick="BhumiApp.closeBottomSheet()"></div>
-      <div class="bottom-sheet-panel" id="bottomSheetPanel" role="dialog" aria-modal="true">
-        <div class="sheet-drag-handle"></div>
-        <div id="bottomSheetContent"></div>
-      </div>
-
-      <!-- 60fps Floating Toast Notification -->
-      <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
-
     </div>
+
+    <!-- ==================================================================
+         MOBILE BOTTOM NAVIGATION BAR (5 TABS — EXACT SCREENSHOT ORDER)
+         ================================================================== -->
+    <nav class="bg-mobile-bottom-nav" id="bgMobileBottomNav" aria-label="Mobile Navigation">
+      <button type="button" class="nav-tab-mobile active" data-nav="home" onclick="BhumiRouter.navigateTab('home')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#1B5E3A;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
+          <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
+        </svg>
+        <span style="font-size:10px;font-weight:800;">Home</span>
+      </button>
+
+      <button type="button" class="nav-tab-mobile" data-nav="listings" onclick="BhumiRouter.navigateTab('listings')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7F9287;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span id="mobileListingsNavLabel" style="font-size:10px;font-weight:600;">Saved</span>
+      </button>
+
+      <button type="button" class="nav-tab-mobile" data-nav="messages" onclick="BhumiRouter.navigateTab('messages')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7F9287;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span style="font-size:10px;font-weight:600;">Messages</span>
+      </button>
+
+      <button type="button" class="nav-tab-mobile" data-nav="profile" onclick="BhumiRouter.navigateTab('profile')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7F9287;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span style="font-size:10px;font-weight:600;">Profile</span>
+      </button>
+
+      <button type="button" class="nav-tab-mobile" data-nav="more" onclick="BhumiRouter.navigateTab('more')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7F9287;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span style="font-size:10px;font-weight:600;">More Features</span>
+      </button>
+    </nav>
+
+    <!-- ==================================================================
+         UNIFIED 60FPS SLIDE-OVER STAGES (SINGLE STACK — ZERO WHITE SCREEN)
+         Each Stage includes built-in 60fps Back Header so Back Always Works
+         ================================================================== -->
+    <div class="bg-slide-stage" id="stage-detail" aria-hidden="true">
+      <div style="height:56px;padding:0 16px;background:#FFFFFF;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:#EBF3EE;color:#1B5E3A;font-weight:800;">←</button>
+        <strong style="font-size:15px;">Property Details</strong>
+      </div>
+      <div id="stageDetailMount" style="flex:1;overflow-y:auto;padding:16px;"></div>
+    </div>
+
+    <div class="bg-slide-stage" id="stage-wizard" aria-hidden="true">
+      <div style="height:56px;padding:0 16px;background:#FFFFFF;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:#EBF3EE;color:#1B5E3A;font-weight:800;">←</button>
+        <strong style="font-size:15px;">Post Property Free</strong>
+      </div>
+      <div id="stageWizardMount" style="flex:1;overflow-y:auto;padding:16px;">
+        <div class="bg-empty-box">
+          <div class="bg-empty-icon">+</div>
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">3-Step Property Listing Wizard Ready</h3>
+          <p style="font-size:12.5px;color:#52665B;">Batch 5 mein Kattha/Sq.Ft units aur WebP auto-compressor ke sath full form yahan mount hoga.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-slide-stage" id="stage-compare" aria-hidden="true">
+      <div style="height:56px;padding:0 16px;background:#FFFFFF;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:#EBF3EE;color:#1B5E3A;font-weight:800;">←</button>
+        <strong style="font-size:15px;">Side-by-Side Compare</strong>
+      </div>
+      <div id="stageCompareMount" style="flex:1;overflow-y:auto;padding:16px;"></div>
+    </div>
+
+    <div class="bg-slide-stage" id="stage-chat" aria-hidden="true">
+      <div style="height:56px;padding:0 16px;background:#FFFFFF;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:#EBF3EE;color:#1B5E3A;font-weight:800;">←</button>
+        <strong style="font-size:15px;">Direct Owner Chat &amp; Visit</strong>
+      </div>
+      <div id="stageChatMount" style="flex:1;overflow-y:auto;padding:16px;"></div>
+    </div>
+
+    <div class="bg-slide-stage" id="stage-tool" aria-hidden="true">
+      <div style="height:56px;padding:0 16px;background:#FFFFFF;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:#EBF3EE;color:#1B5E3A;font-weight:800;">←</button>
+        <strong id="stageToolHeaderTitle" style="font-size:15px;">Bhumi-Go Free Tool</strong>
+      </div>
+      <div id="stageToolMount" style="flex:1;overflow-y:auto;padding:16px;">
+        <div class="bg-empty-box">
+          <div class="bg-empty-icon">🛠️</div>
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Dedicated Tool Stage Active</h3>
+          <p style="font-size:12.5px;color:#52665B;">Batches 8, 9, 10 aur 11 mein is tool ka poora interactive generator &amp; A4 PDF engine yahan load hoga.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEPARATE FIELD AGENT / MODERATOR PANEL STAGE -->
+    <div class="bg-slide-stage" id="stage-agent" aria-hidden="true">
+      <div style="height:58px;padding:0 16px;background:#1B5E3A;color:#FFFFFF;display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.18);color:#FFFFFF;font-weight:800;">←</button>
+        <div>
+          <strong style="font-size:15px;display:block;">Field Agent &amp; Verification Panel</strong>
+          <span style="font-size:10.5px;opacity:0.88;">Property Verification, Site Visits &amp; Broker Reports</span>
+        </div>
+      </div>
+      <div id="stageAgentMount" style="flex:1;overflow-y:auto;padding:16px;"></div>
+    </div>
+
+    <!-- SEPARATE MASTER ADMIN CONSOLE STAGE (5-ATTEMPT EDGE LOCKED) -->
+    <div class="bg-slide-stage" id="stage-admin" aria-hidden="true">
+      <div style="height:58px;padding:0 16px;background:linear-gradient(135deg,#13221B 0%,#1B5E3A 100%);color:#FFFFFF;display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="BhumiRouter.closeTopOverlay()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.16);color:#FFFFFF;font-weight:800;">←</button>
+        <div>
+          <strong style="font-size:15px;display:block;">Master Admin Security Console</strong>
+          <span style="font-size:10.5px;color:#86EFAC;">Cloudflare Edge + Google Direct Login Protected</span>
+        </div>
+      </div>
+      <div id="stageAdminMount" style="flex:1;overflow-y:auto;padding:16px;"></div>
+    </div>
+
   </div>
 
-  <!-- Dedicated Full-Page A4 Print Container -->
-  <div id="bhumigoPrintPosterHost" aria-hidden="true"></div>
+  <!-- 60fps Bottom Sheet / Center Modal (Desktop Auto-Fit) -->
+  <div class="bg-sheet-backdrop" id="bgSheetBackdrop" onclick="BhumiRouter.closeSheet()"></div>
+  <div class="bg-sheet-modal" id="bgSheetModal" role="dialog" aria-modal="true">
+    <div style="width:40px;height:4px;border-radius:9999px;background:#CFE0D6;margin:0 auto 14px;"></div>
+    <div id="bgSheetBody"></div>
+  </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 18) -->
-  <script src="js/security-seo.js"></script>
-  <script src="js/app-batch1.js"></script>
-  <script src="js/auth-batch2.js"></script>
-  <script src="js/features-hub-batch3.js"></script>
-  <script src="js/property-detail-batch4.js"></script>
-  <script src="js/post-wizard-batch5.js"></script>
-  <script src="js/filter-search-batch6.js"></script>
-  <script src="js/landlord-dashboard-batch7.js"></script>
-  <script src="js/saved-compare-batch8.js"></script>
-  <script src="js/messages-visits-batch9.js"></script>
-  <script src="js/qr-poster-batch10.js"></script>
-  <script src="js/land-rates-batch11.js"></script>
-  <script src="js/legal-docs-batch12.js"></script>
-  <script src="js/emi-vastu-batch13.js"></script>
-  <script src="js/community-growth-batch14.js"></script>
-  <script src="js/local-utility-batch15.js"></script>
-  <script src="js/admin-panel-batch16.js"></script>
-  <script src="js/ads-monetization-batch17.js"></script>
-  <script src="js/firebase-pwa-seo-batch18.js"></script>
+  <!-- 60fps Floating Toast -->
+  <div class="bg-toast-pill" id="bgToastPill" role="status" aria-live="polite"></div>
+
+  <!-- Dedicated Full-Page A4 Print Container (Bug-Free Android & Desktop Print) -->
+  <div id="bhumigoPrintRoot" aria-hidden="true"></div>
+
+  <!-- Batch 2 Core Scripts -->
+  <script src="js/security-core.js"></script>
+  <script src="js/router-60fps.js"></script>
+  <script src="js/cloud-auth-engine.js"></script>
 </body>
 </html>
