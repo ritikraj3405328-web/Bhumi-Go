@@ -38,12 +38,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batch 1 + Batch 2 + Batch 3 + Batch 4 + Batch 5 Stylesheets -->
+  <!-- Batches 1 to 6 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
   <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
   <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
+  <link rel="stylesheet" href="css/bhumigo-filter-search.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -133,6 +134,7 @@
              ============================================================ -->
         <section class="page-view active" id="view-home" data-page="home">
 
+          <!-- 1. Search Bar + Smart Autocomplete Popover (Batch 6) -->
           <div class="search-bar-wrapper" id="homeSearchWrapper">
             <div class="search-row-flex">
               <div class="pill-search-box" id="pillSearchBox">
@@ -178,8 +180,12 @@
                   <line x1="9" y1="8" x2="15" y2="8"></line>
                   <line x1="17" y1="16" x2="23" y2="16"></line>
                 </svg>
+                <span class="filter-square-badge hidden" id="afterFilterCountBadge">0</span>
               </button>
             </div>
+
+            <!-- 60fps Smart Search Suggestions Dropdown (Batch 6) -->
+            <div class="search-suggest-dropdown hidden" id="searchSuggestDropdown"></div>
           </div>
 
           <!-- 5 Circular Sage-Green Category Icons -->
@@ -258,11 +264,12 @@
                 </svg>
                 <span id="sortBtnLabel">Sort</span>
               </button>
-              <button type="button" class="pill-btn utility-pill" onclick="BhumiApp.openQuickFilterSheet()">
+              <button type="button" class="pill-btn utility-pill" id="beforeFilterPillBtn" onclick="BhumiApp.openQuickFilterSheet()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
                 <span>Filter</span>
+                <span class="pill-filter-count hidden" id="beforeFilterCountBadge">0</span>
               </button>
             </div>
           </div>
@@ -327,6 +334,9 @@
               </button>
             </div>
           </div>
+
+          <!-- Active Applied Filter Chips Strip (Batch 6) -->
+          <div class="active-filter-chips-bar hidden" id="activeFilterChipsBar"></div>
 
           <!-- Featured Section -->
           <div class="section-header-row">
@@ -527,15 +537,11 @@
           <span class="subpage-badge" id="wizardStepBadge">1 / 3</span>
         </header>
 
-        <!-- 60fps Animated Progress Track -->
         <div class="wizard-progress-track">
           <div class="wizard-progress-fill" id="wizardProgressFill" style="width: 33.33%;"></div>
         </div>
 
-        <!-- Scrollable 3-Step Form Body -->
         <div class="wizard-scroll-body" id="wizardBodyContainer"></div>
-
-        <!-- Fixed Bottom Navigation Controls -->
         <div class="wizard-footer-bar" id="wizardFooterBar"></div>
       </div>
 
@@ -590,12 +596,13 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5 -> Batch 6) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
   <script src="js/features-hub-batch3.js"></script>
   <script src="js/property-detail-batch4.js"></script>
   <script src="js/post-wizard-batch5.js"></script>
+  <script src="js/filter-search-batch6.js"></script>
 </body>
 </html>
