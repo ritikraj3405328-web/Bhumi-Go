@@ -1,0 +1,379 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 6 STYLESHEET
+   - Smart Search Autocomplete & Recent Locality Dropdown
+   - Active Applied Filter Chips Strip & Count Badges
+   - Advance Filter Bottom-Sheet with 60fps Dual-Thumb Budget Slider
+   - Multi-Select Filter Chips, Toggle Switches & Live Result Footer
+   ========================================================================== */
+
+.search-bar-wrapper {
+  position: relative;
+}
+
+/* Filter Button Count Badges */
+.pill-filter-count {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.after-green-filter-btn {
+  position: relative;
+}
+
+.filter-square-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: #13221B;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   1. SMART SEARCH AUTOCOMPLETE DROPDOWN (60FPS POPOVER)
+   ========================================================================== */
+.search-suggest-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pill);
+  border-radius: 18px;
+  padding: 12px 13px;
+  box-shadow: 0 14px 34px rgba(19, 34, 27, 0.14);
+  z-index: 28;
+  animation: pageEnter60fps 0.2s var(--ease-60fps) forwards;
+}
+
+.suggest-group-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.suggest-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.suggest-chips-wrap:last-child {
+  margin-bottom: 0;
+}
+
+.search-loc-chip {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.search-loc-chip:active {
+  transform: scale(0.95);
+  background: var(--bg-sage-hover);
+}
+
+.search-loc-chip.recent-chip {
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   2. ACTIVE FILTER CHIPS BAR ON HOME SCREEN
+   ========================================================================== */
+.active-filter-chips-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin: -4px -16px 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.active-filter-chips-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.applied-chip-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.applied-chip-pill:active {
+  transform: scale(0.94);
+}
+
+.applied-chip-clear-all {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #DC2626;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   3. ADVANCE FILTER BOTTOM-SHEET & DUAL-THUMB BUDGET SLIDER
+   ========================================================================== */
+.adv-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 11px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.adv-filter-header h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.adv-reset-link {
+  font-size: 12px;
+  font-weight: 800;
+  color: #DC2626;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.adv-filter-section {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.adv-filter-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 10px;
+}
+
+.adv-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.adv-sec-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.adv-budget-readout {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--green-primary);
+  background: var(--bg-sage-soft);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+/* Dual-Thumb Range Slider Track */
+.dual-slider-box {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  margin: 4px 0 6px;
+}
+
+.dual-slider-track-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-pill);
+}
+
+.dual-slider-track-fill {
+  position: absolute;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+}
+
+.dual-range-input {
+  position: absolute;
+  width: 100%;
+  height: 6px;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dual-range-input::-webkit-slider-thumb {
+  height: 22px;
+  width: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--green-primary);
+  box-shadow: 0 2px 8px rgba(19, 34, 27, 0.25);
+  pointer-events: auto;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-spring);
+}
+
+.dual-range-input::-webkit-slider-thumb:active {
+  transform: scale(1.18);
+}
+
+.dual-range-input::-moz-range-thumb {
+  height: 22px;
+  width: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--green-primary);
+  box-shadow: 0 2px 8px rgba(19, 34, 27, 0.25);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.budget-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.budget-preset-chip {
+  height: 27px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.budget-preset-chip:active {
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+}
+
+/* Filter Multi-Select Chips */
+.filter-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.adv-chip-btn {
+  height: 33px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: all 0.16s var(--ease-60fps);
+}
+
+.adv-chip-btn.active {
+  background: var(--bg-sage-soft);
+  border-color: var(--green-primary);
+  color: var(--green-primary);
+}
+
+/* Toggle Switches for Direct Owner Only / New Listings */
+.adv-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.adv-toggle-row span strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.adv-toggle-row span small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.adv-switch-input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green-primary);
+  cursor: pointer;
+}
+
+.adv-apply-sticky-bar {
+  position: sticky;
+  bottom: -24px;
+  background: var(--bg-surface);
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 9px;
+}
