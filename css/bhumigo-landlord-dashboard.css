@@ -1,0 +1,343 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 7 STYLESHEET
+   - Landlord Performance KPI Strip (Active, Views, Leads, Add CTA)
+   - 15-Day "Still Available?" Auto-Expiry Check Alert Card
+   - Owner Management Property Cards (Live/Rented Status, Metrics, 4 Actions)
+   - Quick Edit Price/Details Sheet & Lead History Drawer
+   ========================================================================== */
+
+/* ==========================================================================
+   1. LANDLORD PERFORMANCE KPI STRIP
+   ========================================================================== */
+.landlord-kpi-banner {
+  background: linear-gradient(135deg, #1B5E3A 0%, #13452A 100%);
+  color: #FFFFFF;
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  margin-bottom: 13px;
+  box-shadow: 0 8px 22px rgba(27, 94, 58, 0.20);
+}
+
+.landlord-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+}
+
+.landlord-kpi-top h3 {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.landlord-add-mini-btn {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  color: var(--green-primary);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.15s var(--ease-60fps);
+}
+
+.landlord-add-mini-btn:active {
+  transform: scale(0.94);
+}
+
+.landlord-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.l-kpi-cell {
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.l-kpi-val {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.l-kpi-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.88;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   2. 15-DAY "STILL AVAILABLE?" AUTO-EXPIRY CHECK BANNER
+   ========================================================================== */
+.expiry-check-alert-card {
+  background: #FFFBEB;
+  border: 1.5px solid #FCD34D;
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 13px;
+  animation: pageEnter60fps 0.25s var(--ease-60fps) forwards;
+}
+
+.expiry-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.expiry-alert-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #92400E;
+  background: #FDE68A;
+  padding: 2.5px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.expiry-check-alert-card h4 {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #78350F;
+  margin-bottom: 3px;
+}
+
+.expiry-check-alert-card p {
+  font-size: 11.5px;
+  color: #92400E;
+  line-height: 1.38;
+  margin-bottom: 10px;
+}
+
+.expiry-actions-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+
+.expiry-btn-renew {
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.expiry-btn-rented {
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  border: 1px solid #F59E0B;
+  color: #B45309;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   3. OWNER MANAGEMENT PROPERTY CARD
+   ========================================================================== */
+.owner-manage-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 13px;
+  margin-bottom: 13px;
+  box-shadow: var(--shadow-card);
+  transition: opacity 0.2s ease;
+}
+
+.owner-manage-card.is-closed {
+  opacity: 0.78;
+  background: #F4F6F5;
+}
+
+.om-top-flex {
+  display: flex;
+  gap: 11px;
+  margin-bottom: 11px;
+  cursor: pointer;
+}
+
+.om-thumb-box {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 13px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--bg-sage-soft);
+}
+
+.om-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.om-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.om-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.om-status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2.5px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.om-status-pill.live {
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+}
+
+.om-status-pill.closed {
+  background: #E5E7EB;
+  color: #4B5563;
+}
+
+.om-freshness-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.om-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.om-price-loc {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-primary);
+  margin-bottom: 2px;
+}
+
+.om-loc-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Metrics Row: Views | Leads | Saves */
+.om-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg-app);
+  border-radius: 11px;
+  padding: 7px 6px;
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.om-metrics-strip strong {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+/* 4-Button Management Action Grid */
+.om-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.om-action-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.15s var(--ease-60fps), background-color 0.15s ease;
+}
+
+.om-action-btn:active {
+  transform: scale(0.95);
+  background: var(--bg-sage-hover);
+}
+
+.om-action-btn.secondary {
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.om-action-btn.danger {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #DC2626;
+}
+
+/* Lead Contact Card inside Owner Leads Sheet */
+.owner-lead-row-card {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 11px 12px;
+  margin-bottom: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lead-seeker-meta h4 {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.lead-seeker-meta p {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.lead-callback-pill {
+  height: 31px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
