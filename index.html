@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 8 Stylesheets -->
+  <!-- Batches 1 to 9 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="css/bhumigo-filter-search.css" />
   <link rel="stylesheet" href="css/bhumigo-landlord-dashboard.css" />
   <link rel="stylesheet" href="css/bhumigo-saved-compare.css" />
+  <link rel="stylesheet" href="css/bhumigo-messages-visits.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -368,7 +369,7 @@
         </section>
 
         <!-- ============================================================
-             VIEW 2: SAVED PROPERTIES / MY LISTINGS (BATCH 8 COMPARE HUB)
+             VIEW 2: SAVED PROPERTIES / MY LISTINGS
              ============================================================ -->
         <section class="page-view" id="view-saved" data-page="saved">
           <div class="subpage-header">
@@ -383,12 +384,12 @@
         </section>
 
         <!-- ============================================================
-             VIEW 3: MESSAGES & INQUIRIES
+             VIEW 3: MESSAGES & SITE VISIT BOOKINGS (BATCH 9 HUB)
              ============================================================ -->
         <section class="page-view" id="view-messages" data-page="messages">
           <div class="subpage-header">
-            <h2 class="subpage-title">Direct Owner Chats</h2>
-            <span class="subpage-badge">Spam Protected</span>
+            <h2 class="subpage-title">Chats &amp; Site Visits</h2>
+            <span class="subpage-badge" id="messagesHeaderBadge">Direct Owner</span>
           </div>
           <div id="messagesViewBody">
             <div class="empty-state-card">
@@ -397,8 +398,8 @@
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
               </div>
-              <h3>Login to Message Owners Directly</h3>
-              <p>Apne mobile number aur naam se login karein aur bina broker ke seedha ghar malik se baat karein.</p>
+              <h3>Login to Message Owners &amp; Book Visits</h3>
+              <p>Apne mobile number aur naam se login karein aur seedha ghar malik se baat ya site visit schedule karein.</p>
               <button type="button" class="promo-cta-btn" onclick="BhumiAuth.openAuthModal()">Login with Mobile Number</button>
             </div>
           </div>
@@ -478,7 +479,7 @@
       </div>
 
       <!-- ============================================================
-           BOTTOM NAVIGATION BAR (5 TABS)
+           BOTTOM NAVIGATION BAR (5 TABS + UNREAD MESSAGES BADGE)
            ============================================================ -->
       <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
         <button type="button" class="nav-tab active" data-target="home" onclick="BhumiApp.switchTab('home')">
@@ -506,6 +507,7 @@
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
+            <span class="nav-dot-badge hidden" id="messagesNavBadge">0</span>
           </span>
           <span class="nav-label">Messages</span>
         </button>
@@ -532,6 +534,62 @@
           <span class="nav-label">More Features</span>
         </button>
       </nav>
+
+      <!-- ============================================================
+           FULL-SCREEN 60FPS IN-APP CHAT & SITE VISIT STAGE (BATCH 9)
+           ============================================================ -->
+      <div class="chat-thread-stage" id="chatThreadStage" aria-hidden="true">
+        <header class="feature-stage-header">
+          <button type="button" class="stage-back-btn" aria-label="Back to Messages" onclick="BhumiMessages.closeThread()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="stage-title-group">
+            <h2 class="stage-tool-title" id="chatHeaderOwnerName">Direct Owner</h2>
+            <span class="stage-tool-subtitle" id="chatHeaderStatus">✓ Verified • 0% Brokerage</span>
+          </div>
+          <button type="button" class="stage-share-btn" aria-label="Schedule Site Visit" title="Schedule Site Visit" onclick="BhumiMessages.openVisitSchedulerModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </button>
+        </header>
+
+        <!-- Pinned Property Context Bar -->
+        <div class="chat-pinned-prop-bar" id="chatPinnedPropBar"></div>
+
+        <!-- Scrollable Chat Messages & Site Visit Pass Feed -->
+        <div class="chat-messages-scroll" id="chatMessagesFeed"></div>
+
+        <!-- 1-Tap Quick Inquiry Chips -->
+        <div class="chat-quick-chips-strip" id="chatQuickChipsStrip"></div>
+
+        <!-- Bottom Message Composer Bar -->
+        <form class="chat-composer-bar" onsubmit="BhumiMessages.handleSendForm(event)">
+          <button type="button" class="chat-visit-pill-btn" onclick="BhumiMessages.openVisitSchedulerModal()" title="Book Site Visit">
+            📅 Visit
+          </button>
+          <input
+            type="text"
+            id="chatMessageInput"
+            class="chat-text-field"
+            placeholder="Message direct owner..."
+            maxlength="240"
+            autocomplete="off"
+          />
+          <button type="submit" class="chat-send-circle-btn" aria-label="Send Message">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
 
       <!-- ============================================================
            FULL-SCREEN 60FPS SIDE-BY-SIDE COMPARE STAGE (BATCH 8)
@@ -640,7 +698,7 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 8) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 9) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -650,5 +708,6 @@
   <script src="js/filter-search-batch6.js"></script>
   <script src="js/landlord-dashboard-batch7.js"></script>
   <script src="js/saved-compare-batch8.js"></script>
+  <script src="js/messages-visits-batch9.js"></script>
 </body>
 </html>
