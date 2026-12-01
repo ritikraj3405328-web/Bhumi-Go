@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 9 Stylesheets -->
+  <!-- Batches 1 to 10 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="css/bhumigo-landlord-dashboard.css" />
   <link rel="stylesheet" href="css/bhumigo-saved-compare.css" />
   <link rel="stylesheet" href="css/bhumigo-messages-visits.css" />
+  <link rel="stylesheet" href="css/bhumigo-qr-poster.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -384,7 +385,7 @@
         </section>
 
         <!-- ============================================================
-             VIEW 3: MESSAGES & SITE VISIT BOOKINGS (BATCH 9 HUB)
+             VIEW 3: MESSAGES & SITE VISIT BOOKINGS
              ============================================================ -->
         <section class="page-view" id="view-messages" data-page="messages">
           <div class="subpage-header">
@@ -479,7 +480,7 @@
       </div>
 
       <!-- ============================================================
-           BOTTOM NAVIGATION BAR (5 TABS + UNREAD MESSAGES BADGE)
+           BOTTOM NAVIGATION BAR (5 TABS)
            ============================================================ -->
       <nav class="bottom-nav-bar" id="bottomNavBar" aria-label="Primary Navigation">
         <button type="button" class="nav-tab active" data-target="home" onclick="BhumiApp.switchTab('home')">
@@ -560,16 +561,10 @@
           </button>
         </header>
 
-        <!-- Pinned Property Context Bar -->
         <div class="chat-pinned-prop-bar" id="chatPinnedPropBar"></div>
-
-        <!-- Scrollable Chat Messages & Site Visit Pass Feed -->
         <div class="chat-messages-scroll" id="chatMessagesFeed"></div>
-
-        <!-- 1-Tap Quick Inquiry Chips -->
         <div class="chat-quick-chips-strip" id="chatQuickChipsStrip"></div>
 
-        <!-- Bottom Message Composer Bar -->
         <form class="chat-composer-bar" onsubmit="BhumiMessages.handleSendForm(event)">
           <button type="button" class="chat-visit-pill-btn" onclick="BhumiMessages.openVisitSchedulerModal()" title="Book Site Visit">
             📅 Visit
@@ -698,7 +693,10 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 9) -->
+  <!-- Dedicated Full-Page A4 Print Container (Hidden on Screen, Active on Print/Save PDF) -->
+  <div id="bhumigoPrintPosterHost" aria-hidden="true"></div>
+
+  <!-- Core Scripts (Order: Security/SEO -> Batches 1 to 10) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -709,5 +707,6 @@
   <script src="js/landlord-dashboard-batch7.js"></script>
   <script src="js/saved-compare-batch8.js"></script>
   <script src="js/messages-visits-batch9.js"></script>
+  <script src="js/qr-poster-batch10.js"></script>
 </body>
 </html>
