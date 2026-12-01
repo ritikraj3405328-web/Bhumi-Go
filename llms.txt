@@ -1,0 +1,12 @@
+# Bhumi-Go
+> Zero-brokerage Indian real estate and rental platform for rooms, PG, flats, houses, commercial spaces, and plots.
+
+## Core Purpose
+Bhumi-Go connects tenants and property buyers directly with verified property owners without middleman commission.
+
+## Main Features
+- Direct Owner Room, Flat, House, Commercial & Plot Listings (Rent & Buy)
+- Land & Area Unit Converter (Kattha, Dhur, Bigha, Sq.Ft, Gaj)
+- Printable QR TO-LET Gate Poster Generator for Landlords
+- Free Rent Agreement & Police Verification PDF Generator
+- Home Loan EMI, Stamp Duty Calculator & Live Vastu Compass
