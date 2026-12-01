@@ -38,13 +38,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Batches 1 to 6 Stylesheets -->
+  <!-- Batches 1 to 7 Stylesheets -->
   <link rel="stylesheet" href="css/bhumigo-core.css" />
   <link rel="stylesheet" href="css/bhumigo-after-auth.css" />
   <link rel="stylesheet" href="css/bhumigo-features-hub.css" />
   <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
   <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
   <link rel="stylesheet" href="css/bhumigo-filter-search.css" />
+  <link rel="stylesheet" href="css/bhumigo-landlord-dashboard.css" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -134,7 +135,7 @@
              ============================================================ -->
         <section class="page-view active" id="view-home" data-page="home">
 
-          <!-- 1. Search Bar + Smart Autocomplete Popover (Batch 6) -->
+          <!-- Search Bar + Smart Autocomplete Popover -->
           <div class="search-bar-wrapper" id="homeSearchWrapper">
             <div class="search-row-flex">
               <div class="pill-search-box" id="pillSearchBox">
@@ -184,7 +185,6 @@
               </button>
             </div>
 
-            <!-- 60fps Smart Search Suggestions Dropdown (Batch 6) -->
             <div class="search-suggest-dropdown hidden" id="searchSuggestDropdown"></div>
           </div>
 
@@ -335,7 +335,7 @@
             </div>
           </div>
 
-          <!-- Active Applied Filter Chips Strip (Batch 6) -->
+          <!-- Active Applied Filter Chips Strip -->
           <div class="active-filter-chips-bar hidden" id="activeFilterChipsBar"></div>
 
           <!-- Featured Section -->
@@ -367,7 +367,7 @@
         </section>
 
         <!-- ============================================================
-             VIEW 2: SAVED PROPERTIES / MY LISTINGS
+             VIEW 2: SAVED PROPERTIES / MY LISTINGS (BATCH 7 LANDLORD HUB)
              ============================================================ -->
         <section class="page-view" id="view-saved" data-page="saved">
           <div class="subpage-header">
@@ -596,7 +596,7 @@
     </div>
   </div>
 
-  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5 -> Batch 6) -->
+  <!-- Core Scripts (Order: Security/SEO -> Batch 1 -> Batch 2 -> Batch 3 -> Batch 4 -> Batch 5 -> Batch 6 -> Batch 7) -->
   <script src="js/security-seo.js"></script>
   <script src="js/app-batch1.js"></script>
   <script src="js/auth-batch2.js"></script>
@@ -604,5 +604,6 @@
   <script src="js/property-detail-batch4.js"></script>
   <script src="js/post-wizard-batch5.js"></script>
   <script src="js/filter-search-batch6.js"></script>
+  <script src="js/landlord-dashboard-batch7.js"></script>
 </body>
 </html>
