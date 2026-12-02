@@ -1,7 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 — UNCUT)
+ * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v2.1 — UNCUT)
  * - Fetches runtime Firebase config from Cloudflare Pages Function (/api/bootstrap)
+ * - Fixes mobile 5G DOMContentLoaded race condition via readyState auto-boot
  * - Zero hardcoded secrets or personal info in frontend repository
  * - Zero localStorage client data (100% Firebase Auth + Firestore Strict Rules)
  * - 1-Tap Google Direct Login (Popup + Mobile Redirect Fallback)
@@ -18,9 +19,11 @@
   let auth = null;
   let db = null;
   let cloudReady = false;
+  let bootstrapDiagnostic = 'Connecting to Cloudflare Edge...';
   let currentUser = null;
   let pendingPostAuthCallback = null;
   let previewMode = 'rent';
+  let initialized = false;
 
   const authSubscribers = new Set();
 
@@ -50,6 +53,8 @@
 
   const BhumiCloud = {
     async init() {
+      if (initialized) return;
+      initialized = true;
       this.renderAccountView();
       this.syncHomeBeforeAfterUI();
       await this.bootstrapFromCloudflareEdge();
@@ -106,18 +111,24 @@
     async bootstrapFromCloudflareEdge() {
       const statusPill = document.getElementById('cloudConnectionPill');
       try {
-        const res = await fetch('/api/bootstrap', {
+        const res = await fetch(`/api/bootstrap?t=${Date.now()}`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
           cache: 'no-store'
         });
 
-        if (!res.ok) throw new Error('Bootstrap response not ok');
+        if (!res.ok) {
+          throw new Error(`Edge HTTP ${res.status}`);
+        }
+
         const data = await res.json();
 
         if (!data.ok || !data.cloudReady || !data.firebaseConfig) {
           cloudReady = false;
-          if (statusPill) statusPill.textContent = 'Secrets Pending';
+          bootstrapDiagnostic = data.secretPresent
+            ? 'FIREBASE_WEB_CONFIG secret format invalid hai — pure JSON paste karke Redeploy karein.'
+            : 'Cloudflare Production Environment mein FIREBASE_WEB_CONFIG secret save karke Retry Deployment karein.';
+          if (statusPill) statusPill.textContent = 'Edge Secret Pending';
           this.renderAccountView();
           return;
         }
@@ -125,7 +136,9 @@
         await this.initializeFirebaseSDKs(data.firebaseConfig);
       } catch (err) {
         cloudReady = false;
-        if (statusPill) statusPill.textContent = 'Offline / Local Preview';
+        bootstrapDiagnostic =
+          'Cloudflare Pages Function (/api/bootstrap) abhi active nahi hai — Deployments tab se Retry Deployment karein.';
+        if (statusPill) statusPill.textContent = 'Edge Function Pending';
         this.renderAccountView();
       }
     },
@@ -159,10 +172,10 @@
         auth = window.firebase.auth();
         db = window.firebase.firestore();
         cloudReady = true;
+        bootstrapDiagnostic = 'Firebase Cloud & Google Auth Connected';
 
         if (statusPill) statusPill.textContent = 'Firebase Cloud Live ✓';
 
-        // Complete mobile redirect login if returning from Google OAuth screen
         auth.getRedirectResult().catch(() => {});
 
         auth.onAuthStateChanged(async (fbUser) => {
@@ -175,6 +188,7 @@
         });
       } catch (err) {
         cloudReady = false;
+        bootstrapDiagnostic = 'Firebase SDK network load error — 5G connection check karke refresh karein.';
         if (statusPill) statusPill.textContent = 'Cloud Init Error';
         this.renderAccountView();
       }
@@ -192,7 +206,6 @@
         const userSnap = await userRef.get();
         let profileData = userSnap.exists ? userSnap.data() : null;
 
-        // Immediately sign out banned accounts
         if (profileData && profileData.banned === true) {
           await auth.signOut();
           currentUser = null;
@@ -216,7 +229,6 @@
           await userRef.set(profileData);
         }
 
-        // Check Separate Field Agent Role
         let isAgent = false;
         try {
           const agentSnap = await db.collection('agents').doc(uid).get();
@@ -225,7 +237,6 @@
           }
         } catch (e) {}
 
-        // Check Master Admin Role
         let isMasterAdmin = false;
         try {
           const adminSnap = await db.collection('master_admins').doc(uid).get();
@@ -262,7 +273,11 @@
       }
 
       if (!cloudReady || !auth) {
-        window.BhumiRouter.showToast('Cloudflare Secrets mein FIREBASE_WEB_CONFIG add karein');
+        await this.bootstrapFromCloudflareEdge();
+      }
+
+      if (!cloudReady || !auth) {
+        window.BhumiRouter.showToast(bootstrapDiagnostic);
         return;
       }
 
@@ -286,6 +301,10 @@
             err.code === 'auth/operation-not-supported-in-this-environment')
         ) {
           await auth.signInWithRedirect(provider);
+        } else if (err && err.code === 'auth/unauthorized-domain') {
+          window.BhumiRouter.showToast(
+            'Firebase Console > Authentication > Settings > Authorized domains mein bhumi-go.pages.dev add karein'
+          );
         } else if (err && err.code !== 'auth/popup-closed-by-user') {
           window.BhumiRouter.showToast('Google Login failed — please retry');
         }
@@ -306,30 +325,30 @@
       }
 
       window.BhumiRouter.openSheet(`
-        <div style="text-align:center;padding:6px 4px 10px;">
-          <div style="width:56px;height:56px;border-radius:16px;background:#EBF3EE;color:#1B5E3A;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+        <div style="text-align: center; padding: 6px 4px 10px;">
+          <div style="width: 56px; height: 56px; border-radius: 16px; background: #EBF3EE; color: #1B5E3A; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
           </div>
 
-          <h3 style="font-size:18.5px;font-weight:800;color:#13221B;margin-bottom:5px;">
+          <h3 style="font-size: 18.5px; font-weight: 800; color: #13221B; margin-bottom: 5px;">
             Continue with Google
           </h3>
-          <p style="font-size:12.5px;color:#52665B;max-width:320px;margin:0 auto 14px;line-height:1.45;">
+          <p style="font-size: 12.5px; color: #52665B; max-width: 320px; margin: 0 auto 14px; line-height: 1.45;">
             100% Verified Google Direct Login. Ek hi account se aap ghar khoj bhi sakte hain aur apni property free mein post bhi kar sakte hain.
           </p>
 
-          <label for="googleLoginDpdpCheck" style="display:flex;align-items:flex-start;gap:8px;text-align:left;background:#F4F7F5;border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;margin-bottom:14px;cursor:pointer;">
-            <input type="checkbox" id="googleLoginDpdpCheck" checked style="width:16px;height:16px;margin-top:2px;accent-color:#1B5E3A;" />
-            <span style="font-size:11px;color:#52665B;line-height:1.38;">
+          <label for="googleLoginDpdpCheck" style="display: flex; align-items: flex-start; gap: 8px; text-align: left; background: #F4F7F5; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; cursor: pointer;">
+            <input type="checkbox" id="googleLoginDpdpCheck" checked style="width: 16px; height: 16px; margin-top: 2px; accent-color: #1B5E3A;" />
+            <span style="font-size: 11px; color: #52665B; line-height: 1.38;">
               Main Bhumi-Go ki Privacy Policy (DPDP Act) se sahmat hoon. Mera data Firebase encrypted rules mein surakshit rahega.
             </span>
           </label>
 
-          <button type="button" onclick="BhumiCloud.signInWithGoogle()" style="width:100%;height:46px;border-radius:9999px;background:#1B5E3A;color:#FFFFFF;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 18px rgba(27,94,58,0.25);">
+          <button type="button" onclick="BhumiCloud.signInWithGoogle()" style="width: 100%; height: 46px; border-radius: 9999px; background: #1B5E3A; color: #FFFFFF; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 18px rgba(27, 94, 58, 0.25);">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF">
-              <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+              <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z" />
             </svg>
             <span>Sign in with Google (1-Tap)</span>
           </button>
@@ -337,9 +356,6 @@
       `);
     },
 
-    /**
-     * Morphs Home Screen Seamlessly Between "Before Login" & "After Login"
-     */
     syncHomeBeforeAfterUI() {
       const isLoggedIn = Boolean(currentUser);
 
@@ -387,18 +403,18 @@
 
       const itemsHTML = SYSTEM_NOTIFICATIONS.map(
         (n) => `
-        <div style="padding:12px;border-radius:14px;background:${n.unread ? '#EBF3EE' : '#F4F7F5'};border:1px solid var(--border-subtle);margin-bottom:9px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-            <strong style="font-size:13px;color:#13221B;">${BhumiSecurity.sanitize(n.title)}</strong>
-            <span style="font-size:10px;color:#7F9287;">${n.time}</span>
+        <div style="padding: 12px; border-radius: 14px; background: ${n.unread ? '#EBF3EE' : '#F4F7F5'}; border: 1px solid var(--border-subtle); margin-bottom: 9px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+            <strong style="font-size: 13px; color: #13221B;">${BhumiSecurity.sanitize(n.title)}</strong>
+            <span style="font-size: 10px; color: #7F9287;">${n.time}</span>
           </div>
-          <p style="font-size:12px;color:#52665B;line-height:1.4;">${BhumiSecurity.sanitize(n.body)}</p>
+          <p style="font-size: 12px; color: #52665B; line-height: 1.4;">${BhumiSecurity.sanitize(n.body)}</p>
         </div>
       `
       ).join('');
 
       window.BhumiRouter.openSheet(`
-        <h3 style="font-size:17px;font-weight:800;margin-bottom:12px;">Notifications</h3>
+        <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 12px;">Notifications</h3>
         ${itemsHTML}
       `);
     },
@@ -438,9 +454,6 @@
       window.BhumiRouter.showToast('Signed Out Safely');
     },
 
-    /**
-     * Shows/Hides Separate Field Agent & Master Admin Panel Triggers
-     */
     updateRoleNavigationUI() {
       const sideAgent = document.getElementById('sidebarAgentBtn');
       const sideAdmin = document.getElementById('sidebarAdminBtn');
@@ -451,21 +464,21 @@
       if (mobLbl) mobLbl.textContent = currentUser ? 'My Listings' : 'Saved';
     },
 
-    /**
-     * Renders Complete Account, Security & Role Panel Launcher inside #profileViewMount
-     */
     renderAccountView() {
       const mount = document.getElementById('profileViewMount');
       if (!mount) return;
 
       if (!cloudReady) {
         mount.innerHTML = `
-          <div style="background:#FFFFFF;border:1.5px solid #FCD34D;border-radius:20px;padding:22px;box-shadow:var(--shadow-card);max-width:620px;">
-            <span style="display:inline-block;font-size:10.5px;font-weight:800;background:#FEF3C7;color:#92400E;padding:3px 10px;border-radius:9999px;margin-bottom:8px;">CLOUDFLARE PAGES SECRETS REQUIRED</span>
-            <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">Connect Cloudflare Secrets to Activate Google Login</h3>
-            <p style="font-size:12.5px;color:#52665B;line-height:1.5;margin-bottom:10px;">
-              Aapki security policy ke mutabik frontend code mein koi Firebase key ya admin email nahi rakha gaya hai. Cloudflare Dashboard &gt; <strong>Workers &amp; Pages → bhumi-go → Settings → Variables and Secrets</strong> mein <strong>FIREBASE_WEB_CONFIG</strong> add karte hi Google Direct Login aur Firestore live ho jayenge.
+          <div style="background: #FFFFFF; border: 1.5px solid #FCD34D; border-radius: 20px; padding: 22px; box-shadow: var(--shadow-card); max-width: 620px;">
+            <span style="display: inline-block; font-size: 10.5px; font-weight: 800; background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">CLOUDFLARE EDGE STATUS</span>
+            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">Cloudflare Edge Connection Check</h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 12px;">
+              ${BhumiSecurity.sanitize(bootstrapDiagnostic)}
             </p>
+            <button type="button" class="bg-cta-green" onclick="BhumiCloud.bootstrapFromCloudflareEdge()">
+              🔄 Re-Check Edge Connection
+            </button>
           </div>
         `;
         return;
@@ -475,11 +488,11 @@
         mount.innerHTML = `
           <div class="bg-empty-box">
             <div class="bg-empty-icon">BG</div>
-            <h3 style="font-size:18px;font-weight:800;margin-bottom:6px;">Welcome to Bhumi-Go</h3>
-            <p style="font-size:12.5px;color:#52665B;margin-bottom:16px;line-height:1.45;">
+            <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Welcome to Bhumi-Go</h3>
+            <p style="font-size: 12.5px; color: #52665B; margin-bottom: 16px; line-height: 1.45;">
               Tenant, Buyer, Landlord, Field Agent ya Master Admin — apne Google account se 1-tap login karein.
             </p>
-            <button type="button" class="bg-cta-green" style="width:100%;height:44px;font-size:13.5px;" onclick="BhumiCloud.signInWithGoogle()">
+            <button type="button" class="bg-cta-green" style="width: 100%; height: 44px; font-size: 13.5px;" onclick="BhumiCloud.signInWithGoogle()">
               Continue with Google →
             </button>
           </div>
@@ -491,51 +504,48 @@
       const initials = this.getInitials(currentUser.name);
 
       mount.innerHTML = `
-        <div style="max-width:640px;">
-          <div style="background:linear-gradient(135deg,#1B5E3A 0%,#13452A 100%);color:#FFFFFF;border-radius:20px;padding:18px;display:flex;align-items:center;gap:14px;margin-bottom:14px;box-shadow:var(--shadow-card);">
+        <div style="max-width: 640px;">
+          <div style="background: linear-gradient(135deg, #1B5E3A 0%, #13452A 100%); color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; box-shadow: var(--shadow-card);">
             ${
               currentUser.photoURL
-                ? `<img src="${currentUser.photoURL}" alt="" style="width:54px;height:54px;border-radius:50%;border:2px solid #FFFFFF;object-fit:cover;" />`
-                : `<div style="width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;">${initials}</div>`
+                ? `<img src="${currentUser.photoURL}" alt="" style="width: 54px; height: 54px; border-radius: 50%; border: 2px solid #FFFFFF; object-fit: cover;" />`
+                : `<div style="width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800;">${initials}</div>`
             }
-            <div style="min-width:0;flex:1;">
-              <h3 style="font-size:17px;font-weight:800;">${s(currentUser.name)}</h3>
-              <p style="font-size:12px;opacity:0.9;">${s(currentUser.email)}</p>
-              <span style="display:inline-block;margin-top:6px;font-size:10px;font-weight:800;background:rgba(255,255,255,0.18);padding:3px 9px;border-radius:9999px;">
+            <div style="min-width: 0; flex: 1;">
+              <h3 style="font-size: 17px; font-weight: 800;">${s(currentUser.name)}</h3>
+              <p style="font-size: 12px; opacity: 0.9;">${s(currentUser.email)}</p>
+              <span style="display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 800; background: rgba(255,255,255,0.18); padding: 3px 9px; border-radius: 9999px;">
                 ✓ Google Verified • Zero LocalStorage Leak
               </span>
             </div>
           </div>
 
-          <!-- Direct Call & WhatsApp Mobile Number Linking -->
-          <div style="background:#FFFFFF;border:1px solid var(--border-subtle);border-radius:18px;padding:15px;margin-bottom:13px;box-shadow:var(--shadow-sm);">
-            <div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">Direct Call &amp; WhatsApp Number</div>
-            <p style="font-size:11.5px;color:#52665B;margin-bottom:10px;">
+          <div style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 18px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow-sm);">
+            <div style="font-size: 13.5px; font-weight: 800; margin-bottom: 4px;">Direct Call &amp; WhatsApp Number</div>
+            <p style="font-size: 11.5px; color: #52665B; margin-bottom: 10px;">
               Property post karne ya owners se call/WhatsApp par baat karne ke liye apna 10-digit mobile number save karein:
             </p>
-            <div style="display:flex;gap:8px;">
-              <input type="tel" id="profileMobileInput" value="${s(currentUser.mobile || '')}" placeholder="10-digit Mobile Number" maxlength="10" inputmode="numeric" style="flex:1;height:42px;background:#F4F7F5;border:1.5px solid var(--border-pill);border-radius:12px;padding:0 12px;font-weight:700;" />
-              <button type="button" onclick="BhumiCloud.updateMyMobileNumber(document.getElementById('profileMobileInput').value)" style="height:42px;padding:0 18px;border-radius:9999px;background:#1B5E3A;color:#FFFFFF;font-size:12.5px;font-weight:800;">
+            <div style="display: flex; gap: 8px;">
+              <input type="tel" id="profileMobileInput" value="${s(currentUser.mobile || '')}" placeholder="10-digit Mobile Number" maxlength="10" inputmode="numeric" style="flex: 1; height: 42px; background: #F4F7F5; border: 1.5px solid var(--border-pill); border-radius: 12px; padding: 0 12px; font-weight: 700;" />
+              <button type="button" onclick="BhumiCloud.updateMyMobileNumber(document.getElementById('profileMobileInput').value)" style="height: 42px; padding: 0 18px; border-radius: 9999px; background: #1B5E3A; color: #FFFFFF; font-size: 12.5px; font-weight: 800;">
                 Save
               </button>
             </div>
           </div>
 
-          <!-- Separate Field Agent / Moderator Panel Button (Shown Only for Verified Agents) -->
           ${
             currentUser.isAgent
-              ? `<button type="button" onclick="BhumiRouter.openOverlay('agent')" style="width:100%;height:46px;border-radius:14px;background:#EBF3EE;border:1.5px solid #1B5E3A;color:#1B5E3A;font-size:13.5px;font-weight:800;margin-bottom:10px;">
+              ? `<button type="button" onclick="BhumiRouter.openOverlay('agent')" style="width: 100%; height: 46px; border-radius: 14px; background: #EBF3EE; border: 1.5px solid #1B5E3A; color: #1B5E3A; font-size: 13.5px; font-weight: 800; margin-bottom: 10px;">
                   🛡️ Open Field Agent / Moderator Panel →
                 </button>`
               : ''
           }
 
-          <!-- Separate Master Admin Security Gate (5-Attempt Cloudflare Edge Lockout) -->
-          <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width:100%;height:46px;border-radius:14px;background:#13221B;color:#4ADE80;font-size:13.5px;font-weight:800;margin-bottom:12px;">
+          <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 46px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13.5px; font-weight: 800; margin-bottom: 12px;">
             🔐 Master Admin Security Gate →
           </button>
 
-          <button type="button" onclick="BhumiCloud.signOut()" style="width:100%;height:42px;border-radius:9999px;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;font-size:13px;font-weight:800;">
+          <button type="button" onclick="BhumiCloud.signOut()" style="width: 100%; height: 42px; border-radius: 9999px; background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; font-size: 13px; font-weight: 800;">
             Sign Out Account
           </button>
         </div>
@@ -544,5 +554,10 @@
   };
 
   window.BhumiCloud = BhumiCloud;
-  document.addEventListener('DOMContentLoaded', () => BhumiCloud.init());
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiCloud.init());
+  } else {
+    BhumiCloud.init();
+  }
 })(window);
