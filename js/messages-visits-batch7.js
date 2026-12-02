@@ -1,14 +1,11 @@
 /**
  * ============================================================================
- * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v3.2 — UNCUT)
- * - Guarantees Direct In-App Messages Reach Owner's Messages Inbox in Real-Time
- *   (Alongside WhatsApp — both normal In-App Chat & WhatsApp work independently)
- * - Optimistic Instant Room Open + Real-Time Firestore 'chats' Collection Sync
- * - Direct "Start New In-App Chat with Property Owner" Picker Inside Messages Tab
- * - 1-Tap Hinglish & English Quick Inquiry Chips + XSS Sanitization + Rate Limit
- * - Interactive Site Visit Scheduler (In-Person Visit vs Live WhatsApp Video Tour)
- * - Structured Site Visit Pass Card Inside Chat with Owner "✓ Confirm Visit",
- *   "Reschedule" & "Share Pass on WhatsApp" Controls
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v3.4 — UNCUT)
+ * - Fixes 0ms Session Hint Race Condition (Never blocks listener before db is ready)
+ * - Dual Real-Time Firestore Queries (participants array-contains + ownerId == uid)
+ *   so BOTH Tenant/Buyer AND Direct Property Owner receive every message instantly
+ * - Atomic FieldValue.arrayUnion() Message Appending (Zero message overwrites)
+ * - Direct "+ Message Owner" Picker + 1-Tap Quick Inquiry Chips + Site Visit Pass
  * ============================================================================
  */
 
@@ -33,9 +30,11 @@
     'Flexible / Call Before'
   ];
 
-  let allUserThreads = [];
-  let unsubChatsStream = null;
-  let boundUserUid = null;
+  const threadsByIdMap = new Map();
+  let unsubParticipantStream = null;
+  let unsubOwnerStream = null;
+  let activeStreamsUid = null;
+  let retryStreamTimer = null;
   let initialized = false;
 
   let inboxFilter = 'all';
@@ -56,21 +55,24 @@
       this.renderInboxHub();
     },
 
+    getSortedThreads() {
+      return Array.from(threadsByIdMap.values()).sort((a, b) =>
+        String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+      );
+    },
+
     handleAuthSync(user) {
       if (!user) {
-        this.detachChatsStream();
-        allUserThreads = [];
-        boundUserUid = null;
+        this.detachChatsStreams();
+        threadsByIdMap.clear();
+        activeStreamsUid = null;
         activeThreadId = null;
         this.updateNavUnreadBadges();
         this.renderInboxHub();
         return;
       }
 
-      if (boundUserUid !== user.uid) {
-        boundUserUid = user.uid;
-        this.attachChatsRealtimeStream(user.uid);
-      }
+      this.ensureChatsStreamsAttached(user.uid);
       this.renderInboxHub();
     },
 
@@ -79,11 +81,10 @@
         window.BhumiRouter.onTabChange((tabName) => {
           if (tabName === 'messages') {
             const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-            if (currentU && boundUserUid !== currentU.uid) {
-              this.handleAuthSync(currentU);
-            } else {
-              this.renderInboxHub();
+            if (currentU) {
+              this.ensureChatsStreamsAttached(currentU.uid);
             }
+            this.renderInboxHub();
           }
         });
 
@@ -107,10 +108,9 @@
         btn.addEventListener('click', () => {
           const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
           if (currentU) {
-            this.handleAuthSync(currentU);
-          } else {
-            this.renderInboxHub();
+            this.ensureChatsStreamsAttached(currentU.uid);
           }
+          this.renderInboxHub();
         });
       });
 
@@ -126,59 +126,83 @@
       }
     },
 
-    detachChatsStream() {
-      if (typeof unsubChatsStream === 'function') {
-        unsubChatsStream();
-        unsubChatsStream = null;
+    detachChatsStreams() {
+      clearTimeout(retryStreamTimer);
+      if (typeof unsubParticipantStream === 'function') {
+        unsubParticipantStream();
+        unsubParticipantStream = null;
+      }
+      if (typeof unsubOwnerStream === 'function') {
+        unsubOwnerStream();
+        unsubOwnerStream = null;
       }
     },
 
-    attachChatsRealtimeStream(uid) {
-      this.detachChatsStream();
+    /**
+     * Attaches Dual Firestore Streams ONLY when db is ready (fixes 0ms hint race condition)
+     */
+    ensureChatsStreamsAttached(uid) {
+      if (!uid) return;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      if (!db || !uid) return;
 
-      unsubChatsStream = db
+      if (!db) {
+        clearTimeout(retryStreamTimer);
+        retryStreamTimer = setTimeout(() => this.ensureChatsStreamsAttached(uid), 350);
+        return;
+      }
+
+      if (activeStreamsUid === uid && unsubParticipantStream && unsubOwnerStream) {
+        return;
+      }
+
+      this.detachChatsStreams();
+      activeStreamsUid = uid;
+
+      const handleSnapshotUpdate = (snapshot) => {
+        snapshot.forEach((doc) => {
+          threadsByIdMap.set(doc.id, { id: doc.id, ...doc.data() });
+        });
+
+        this.updateNavUnreadBadges();
+
+        if (activeThreadId && window.BhumiRouter && window.BhumiRouter.isOverlayOpen('chat')) {
+          const activeDoc = threadsByIdMap.get(activeThreadId);
+          if (activeDoc) {
+            this.markThreadAsRead(activeDoc);
+            this.renderChatRoomUI(activeDoc);
+          }
+        } else if (window.BhumiRouter && window.BhumiRouter.getActiveTab() === 'messages') {
+          this.renderInboxHub();
+        }
+      };
+
+      // Stream 1: All threads where current user is in participants array
+      unsubParticipantStream = db
         .collection('chats')
         .where('participants', 'array-contains', uid)
-        .onSnapshot(
-          (snapshot) => {
-            const list = [];
-            snapshot.forEach((doc) => {
-              list.push({ id: doc.id, ...doc.data() });
-            });
-            list.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-            allUserThreads = list;
-
-            this.updateNavUnreadBadges();
-
-            if (activeThreadId && window.BhumiRouter && window.BhumiRouter.isOverlayOpen('chat')) {
-              const activeDoc = allUserThreads.find((t) => t.id === activeThreadId);
-              if (activeDoc) {
-                this.markThreadAsRead(activeDoc);
-                this.renderChatRoomUI(activeDoc);
-              }
-            } else if (window.BhumiRouter && window.BhumiRouter.getActiveTab() === 'messages') {
-              this.renderInboxHub();
-            }
-          },
-          (err) => {
-            if (window.BhumiDiagnostics) {
-              window.BhumiDiagnostics.record(
-                'FIRESTORE_CHAT_STREAM',
-                err && err.message ? err.message : 'Chats stream error',
-                err && err.code ? `Code: ${err.code}` : '',
-                'js/messages-visits-batch7.js'
-              );
-            }
+        .onSnapshot(handleSnapshotUpdate, (err) => {
+          if (window.BhumiDiagnostics) {
+            window.BhumiDiagnostics.record(
+              'FIRESTORE_CHAT_STREAM',
+              err && err.message ? err.message : 'Chats participant stream error',
+              err && err.code ? `Code: ${err.code}` : '',
+              'js/messages-visits-batch7.js'
+            );
           }
-        );
+        });
+
+      // Stream 2: All threads where current user is the property ownerId
+      unsubOwnerStream = db
+        .collection('chats')
+        .where('ownerId', '==', uid)
+        .onSnapshot(handleSnapshotUpdate, () => {});
     },
 
     updateNavUnreadBadges() {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const threads = this.getSortedThreads();
       const totalUnread = user
-        ? allUserThreads.reduce((sum, t) => sum + (Number(t.unreadBy?.[user.uid]) || 0), 0)
+        ? threads.reduce((sum, t) => sum + (Number(t.unreadBy?.[user.uid]) || 0), 0)
         : 0;
 
       const sideSpan = document.querySelector('#bgDesktopSidebar .sidebar-nav-btn[data-nav="messages"] span');
@@ -228,9 +252,10 @@
         return;
       }
 
-      const visitsCount = allUserThreads.filter((t) => Boolean(t.activeVisit)).length;
-      const unreadCount = allUserThreads.filter((t) => (Number(t.unreadBy?.[user.uid]) || 0) > 0).length;
-      const asOwnerCount = allUserThreads.filter((t) => t.ownerId === user.uid).length;
+      const threads = this.getSortedThreads();
+      const visitsCount = threads.filter((t) => Boolean(t.activeVisit)).length;
+      const unreadCount = threads.filter((t) => (Number(t.unreadBy?.[user.uid]) || 0) > 0).length;
+      const asOwnerCount = threads.filter((t) => t.ownerId === user.uid).length;
 
       const filterBarHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -240,7 +265,7 @@
               class="msg-filter-chip ${inboxFilter === 'all' ? 'active' : ''}"
               onclick="BhumiMessagesVisits.setInboxFilter('all')"
             >
-              All Chats (${allUserThreads.length})
+              All Chats (${threads.length})
             </button>
             <button
               type="button"
@@ -280,7 +305,7 @@
         </div>
       `;
 
-      if (allUserThreads.length === 0) {
+      if (threads.length === 0) {
         mount.innerHTML = `
           <div class="msg-hub-shell">
             ${filterBarHTML}
@@ -290,7 +315,7 @@
                 Start Your First Direct Owner Chat
               </h3>
               <p style="font-size: 12.5px; color: #52665B; margin-bottom: 15px;">
-                Kisi bhi property owner ko seedha app ke andar message bhejein (WhatsApp ke alawa unke Bhumi-Go Messages inbox mein bhi pahunchega).
+                Kisi bhi property owner ko seedha app ke andar message bhejein (WhatsApp ke alawa unke Bhumi-Go Messages inbox mein bhi real-time pahunchega).
               </p>
               <button
                 type="button"
@@ -305,7 +330,7 @@
         return;
       }
 
-      const filteredThreads = allUserThreads.filter((t) => {
+      const filteredThreads = threads.filter((t) => {
         if (inboxFilter === 'visits') return Boolean(t.activeVisit);
         if (inboxFilter === 'unread') return (Number(t.unreadBy?.[user.uid]) || 0) > 0;
         if (inboxFilter === 'owner') return t.ownerId === user.uid;
@@ -430,7 +455,7 @@
     },
 
     /* ========================================================================
-       2. CREATE OR OPEN FIRESTORE CHAT THREAD (OPTIMISTIC 0ms + CLOUD SYNC)
+       2. CREATE OR OPEN FIRESTORE CHAT THREAD
        ======================================================================== */
     launchThread(threadId, autoBookVisit = false) {
       window.BhumiRouter.openOverlay('chat', { threadId, autoBookVisit });
@@ -447,26 +472,33 @@
         return;
       }
 
-      const prop = window.BhumiHomeFeed ? window.BhumiHomeFeed.getPropertyById(propId) : null;
+      if (!db) {
+        window.BhumiRouter.showToast('Cloud connection ready nahi hai — 1 second baad dobara tap karein');
+        return;
+      }
+
+      let prop = window.BhumiHomeFeed ? window.BhumiHomeFeed.getPropertyById(propId) : null;
+      try {
+        const livePropSnap = await db.collection('properties').doc(propId).get();
+        if (livePropSnap.exists) {
+          prop = { id: livePropSnap.id, ...livePropSnap.data() };
+        }
+      } catch (e) {}
+
       if (!prop) {
         window.BhumiRouter.showToast('Property details nahi milin');
         return;
       }
 
-      if (!db) {
-        window.BhumiRouter.showToast('Cloud connection ready nahi hai — ek second ruk kar dobara tap karein');
-        return;
-      }
-
       const threadId = `TH_${prop.id}_${user.uid}`;
-      let existing = allUserThreads.find((t) => t.id === threadId);
+      let existing = threadsByIdMap.get(threadId) || null;
 
       if (!existing) {
         try {
           const remoteSnap = await db.collection('chats').doc(threadId).get();
           if (remoteSnap.exists) {
             existing = { id: remoteSnap.id, ...remoteSnap.data() };
-            allUserThreads.unshift(existing);
+            threadsByIdMap.set(threadId, existing);
           }
         } catch (e) {}
       }
@@ -517,8 +549,7 @@
         updatedAt: nowISO
       };
 
-      // Optimistically render room immediately so user never waits
-      allUserThreads.unshift(newThreadDoc);
+      threadsByIdMap.set(threadId, newThreadDoc);
       this.launchThread(threadId, autoBookVisit);
 
       try {
@@ -542,14 +573,14 @@
       if (!user) return;
 
       activeThreadId = threadId;
-      let thread = allUserThreads.find((t) => t.id === threadId);
+      let thread = threadsByIdMap.get(threadId) || null;
 
       if (!thread && db) {
         try {
           const snap = await db.collection('chats').doc(threadId).get();
           if (snap.exists) {
             thread = { id: snap.id, ...snap.data() };
-            allUserThreads.unshift(thread);
+            threadsByIdMap.set(threadId, thread);
           }
         } catch (e) {}
       }
@@ -576,6 +607,9 @@
 
       const currentUnread = Number(thread.unreadBy?.[user.uid]) || 0;
       if (currentUnread === 0) return;
+
+      thread.unreadBy = { ...(thread.unreadBy || {}), [user.uid]: 0 };
+      this.updateNavUnreadBadges();
 
       try {
         await db.collection('chats').doc(thread.id).update({
@@ -774,7 +808,7 @@
     },
 
     /* ========================================================================
-       4. SEND NORMAL IN-APP MESSAGE TO FIRESTORE (DELIVERS TO OWNER'S INBOX)
+       4. ATOMIC TWO-WAY MESSAGE SEND (NEVER OVERWRITES OTHER PARTY'S MESSAGES)
        ======================================================================== */
     handleComposerSubmit(e, threadId) {
       e.preventDefault();
@@ -802,7 +836,7 @@
         return;
       }
 
-      const thread = allUserThreads.find((t) => t.id === threadId);
+      const thread = threadsByIdMap.get(threadId);
       if (!thread) return;
 
       const otherUid = thread.ownerId === user.uid ? thread.seekerId : thread.ownerId;
@@ -822,7 +856,6 @@
       const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), msgObj].slice(-80);
       const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
 
-      // Optimistic local UI update so message appears immediately
       thread.messages = nextMessages;
       thread.lastMessage = cleanText;
       thread.lastTimeLabel = timeLabel;
@@ -830,22 +863,37 @@
       this.renderChatRoomUI(thread);
 
       try {
-        await db.collection('chats').doc(threadId).set(
-          {
-            ...thread,
-            messages: nextMessages,
+        const FieldValue = window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue;
+        if (FieldValue && typeof FieldValue.arrayUnion === 'function') {
+          await db.collection('chats').doc(threadId).update({
+            messages: FieldValue.arrayUnion(msgObj),
             lastMessage: cleanText,
             lastTimeLabel: timeLabel,
             updatedAt: nowISO,
-            unreadBy: {
-              ...(thread.unreadBy || {}),
-              [otherUid]: nextUnreadOther,
-              [user.uid]: 0
-            }
-          },
-          { merge: true }
+            [`unreadBy.${otherUid}`]: nextUnreadOther,
+            [`unreadBy.${user.uid}`]: 0
+          });
+        } else {
+          await db.collection('chats').doc(threadId).set(
+            {
+              ...thread,
+              messages: nextMessages,
+              lastMessage: cleanText,
+              lastTimeLabel: timeLabel,
+              updatedAt: nowISO,
+              unreadBy: {
+                ...(thread.unreadBy || {}),
+                [otherUid]: nextUnreadOther,
+                [user.uid]: 0
+              }
+            },
+            { merge: true }
+          );
+        }
+
+        window.BhumiRouter.showToast(
+          `✓ Delivered to ${thread.ownerId === user.uid ? thread.seekerName : thread.ownerName}`
         );
-        window.BhumiRouter.showToast(`✓ Message sent to ${thread.ownerId === user.uid ? thread.seekerName : thread.ownerName}`);
       } catch (err) {
         if (window.BhumiDiagnostics) {
           window.BhumiDiagnostics.record(
@@ -867,7 +915,7 @@
     },
 
     openVisitSchedulerModal(threadId) {
-      const thread = allUserThreads.find((t) => t.id === threadId);
+      const thread = threadsByIdMap.get(threadId);
       if (!thread) return;
 
       if (!visitSchedulerDraft.dateISO) {
@@ -1019,7 +1067,7 @@
     async submitSiteVisitBooking(threadId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      const thread = allUserThreads.find((t) => t.id === threadId);
+      const thread = threadsByIdMap.get(threadId);
       if (!user || !db || !thread) return;
 
       const dateVal =
@@ -1070,24 +1118,37 @@
       this.renderChatRoomUI(thread);
 
       try {
-        await db.collection('chats').doc(threadId).set(
-          {
-            ...thread,
+        const FieldValue = window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue;
+        if (FieldValue && typeof FieldValue.arrayUnion === 'function') {
+          await db.collection('chats').doc(threadId).update({
             activeVisit: visitObj,
-            messages: nextMessages,
+            messages: FieldValue.arrayUnion(visitMessage),
             lastMessage: visitMessage.text,
             lastTimeLabel: timeLabel,
             updatedAt: nowISO,
-            unreadBy: {
-              ...(thread.unreadBy || {}),
-              [otherUid]: nextUnreadOther,
-              [user.uid]: 0
-            }
-          },
-          { merge: true }
-        );
+            [`unreadBy.${otherUid}`]: nextUnreadOther,
+            [`unreadBy.${user.uid}`]: 0
+          });
+        } else {
+          await db.collection('chats').doc(threadId).set(
+            {
+              ...thread,
+              activeVisit: visitObj,
+              messages: nextMessages,
+              lastMessage: visitMessage.text,
+              lastTimeLabel: timeLabel,
+              updatedAt: nowISO,
+              unreadBy: {
+                ...(thread.unreadBy || {}),
+                [otherUid]: nextUnreadOther,
+                [user.uid]: 0
+              }
+            },
+            { merge: true }
+          );
+        }
 
-        window.BhumiRouter.showToast('📅 Site Visit Pass Sent to Owner! ✓');
+        window.BhumiRouter.showToast('📅 Site Visit Pass Sent! ✓');
       } catch (err) {
         window.BhumiRouter.showToast('Visit schedule sync failed — retry karein');
       }
@@ -1096,7 +1157,7 @@
     async confirmVisitByOwner(threadId, visitId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      const thread = allUserThreads.find((t) => t.id === threadId);
+      const thread = threadsByIdMap.get(threadId);
       if (!user || !db || !thread || thread.ownerId !== user.uid) return;
 
       const updatedMessages = (thread.messages || []).map((m) => {
@@ -1129,7 +1190,7 @@
 
     shareVisitPassWhatsApp(threadId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-      const thread = allUserThreads.find((t) => t.id === threadId);
+      const thread = threadsByIdMap.get(threadId);
       if (!user || !thread || !thread.activeVisit) return;
 
       const v = thread.activeVisit;
