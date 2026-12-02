@@ -1,12 +1,12 @@
 /**
  * ============================================================================
- * BHUMI-GO SECURITY, MEDIA ARTWORK & COMPRESSION CORE (BATCH 2 v3.0 — UNCUT)
+ * BHUMI-GO SECURITY, MEDIA & AUTOMATIC ERROR DIAGNOSTIC CORE (v3.1 — UNCUT)
+ * - Global Automatic Error Catcher & Root-Cause Analyzer (404 Assets, JS Runtime,
+ *   Unhandled Promises, Firebase Auth/Firestore & Cloudflare /api/* Errors)
+ * - Floating Live Error Pill + Full Error Inspector Sheet + 1-Tap Copy Report
  * - Strict XSS HTML/Attribute Sanitizer & Safe URL Protocol Validator
  * - Memory-Only Rate Limiter (Zero localStorage footprint)
- * - Anti-IDOR Ownership & Role Permission Checker
- * - DPDP Privacy Phone & Email Masking Utilities
  * - Built-In High-Definition Architectural SVG Artwork Generator (5 Categories)
- * - Global Image Auto-Healer (Replaces any broken/blocked <img> at 60fps)
  * - HTML5 Canvas WebP Auto-Compressor (<= 85KB for Firebase Spark Free Plan)
  * ============================================================================
  */
@@ -16,11 +16,275 @@
 
   const rateBuckets = new Map();
   const artworkCache = new Map();
+  const capturedErrors = [];
+  const MAX_ERROR_LOGS = 25;
 
+  /* ==========================================================================
+     1. AUTOMATIC ERROR ROOT-CAUSE ANALYZER & LIVE INSPECTOR
+     ========================================================================== */
+  function diagnoseRootCause(category, rawMessage, sourceFile) {
+    const msg = String(rawMessage || '').toLowerCase();
+    const src = String(sourceFile || '');
+
+    if (category === 'MISSING_ASSET_404') {
+      return `Yeh file (${src}) GitHub repository mein nahi mili ya iska naam/folder galat hai. GitHub mein check karein ki exact isi naam se file maujood hai.`;
+    }
+    if (msg.includes('permission-denied') || msg.includes('missing or insufficient permissions')) {
+      return 'Firebase Firestore Security Rules ne is read/write ko block kiya hai. Firebase Console > Firestore > Rules mein latest firestore.rules publish karein.';
+    }
+    if (msg.includes('unauthorized-domain')) {
+      return 'Firebase Authentication mein aapka domain allowed nahi hai. Firebase Console > Authentication > Settings > Authorized domains mein bhumi-go.pages.dev add karein.';
+    }
+    if (msg.includes('popup-blocked')) {
+      return 'Mobile browser ne Google Login popup ko block kiya hai. Browser settings mein Pop-ups allow karein ya dobara tap karein.';
+    }
+    if (msg.includes('network') || msg.includes('failed to fetch') || msg.includes('offline')) {
+      return 'Internet / 5G connection weak hai ya Cloudflare/Google server se response nahi mila. Network check karke reload karein.';
+    }
+    if (msg.includes('is not defined') || msg.includes('cannot read properties of null') || msg.includes('cannot read properties of undefined')) {
+      return `Code execution error (${src || 'Script'}): Kisi HTML element ya module ke load hone se pehle function call hua hai.`;
+    }
+    if (msg.includes('syntaxerror') || msg.includes('unexpected token')) {
+      return `Code copy-paste karte waqt ${src || 'file'} mein koi bracket ya character kat gaya hai. Us file ka code dobara poora paste karein.`;
+    }
+    if (category === 'CLOUDFLARE_API_ERROR') {
+      return `Cloudflare Edge Function (${src}) ne error return kiya hai. Cloudflare Dashboard > Settings > Variables and Secrets aur Deployments check karein.`;
+    }
+    return 'Unexpected runtime error pakda gaya hai. Neeche di gayi technical details copy karke chat mein bhejein taaki turant fix kiya ja sake.';
+  }
+
+  const BhumiDiagnostics = {
+    getLogs() {
+      return [...capturedErrors];
+    },
+
+    clearLogs() {
+      capturedErrors.length = 0;
+      const pill = document.getElementById('bgAutoErrorPill');
+      if (pill) pill.remove();
+    },
+
+    record(category, title, detail, source = '', lineInfo = '') {
+      const fingerprint = `${category}::${title}::${source}`;
+      const existing = capturedErrors.find((e) => e.fingerprint === fingerprint);
+      const timeStr = new Date().toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      if (existing) {
+        existing.count += 1;
+        existing.time = timeStr;
+        this.syncFloatingBadge();
+        return;
+      }
+
+      const rootCause = diagnoseRootCause(category, `${title} ${detail}`, source);
+
+      capturedErrors.unshift({
+        id: `ERR_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+        fingerprint,
+        category,
+        title: String(title || 'Application Error'),
+        detail: String(detail || ''),
+        source: String(source || 'Bhumi-Go Runtime'),
+        lineInfo: String(lineInfo || ''),
+        rootCause,
+        time: timeStr,
+        count: 1
+      });
+
+      if (capturedErrors.length > MAX_ERROR_LOGS) {
+        capturedErrors.pop();
+      }
+
+      this.syncFloatingBadge();
+    },
+
+    syncFloatingBadge() {
+      if (capturedErrors.length === 0) return;
+      const attach = () => {
+        if (!document.body) return;
+        let pill = document.getElementById('bgAutoErrorPill');
+        if (!pill) {
+          pill = document.createElement('button');
+          pill.type = 'button';
+          pill.id = 'bgAutoErrorPill';
+          pill.setAttribute('aria-label', 'Inspect Detected Errors');
+          pill.style.cssText =
+            'position:fixed;left:12px;bottom:76px;z-index:130;background:#991B1B;color:#FFFFFF;border:1.5px solid #FCA5A5;border-radius:9999px;padding:7px 13px;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:0 8px 22px rgba(153,27,27,0.35);cursor:pointer;';
+          pill.onclick = () => this.openInspector();
+          document.body.appendChild(pill);
+        }
+        const latest = capturedErrors[0];
+        pill.textContent = `⚠️ ${capturedErrors.length} Error (${latest.category.replace(/_/g, ' ')}) • Tap`;
+      };
+
+      if (document.body) attach();
+      else document.addEventListener('DOMContentLoaded', attach, { once: true });
+    },
+
+    openInspector() {
+      const esc = (v) =>
+        String(v || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+      const cardsHTML = capturedErrors
+        .map(
+          (err, idx) => `
+          <div style="background:#FEF2F2;border:1.5px solid #FECACA;border-radius:16px;padding:13px;margin-bottom:11px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
+              <span style="font-size:10px;font-weight:800;background:#991B1B;color:#FFFFFF;padding:2.5px 8px;border-radius:9999px;">
+                #${idx + 1} • ${esc(err.category)} ${err.count > 1 ? `(×${err.count})` : ''}
+              </span>
+              <span style="font-size:10px;font-weight:700;color:#7F1D1D;">${esc(err.time)}</span>
+            </div>
+
+            <div style="font-size:13.5px;font-weight:800;color:#7F1D1D;margin-bottom:5px;">
+              ${esc(err.title)}
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #FECACA;border-radius:10px;padding:9px 10px;font-size:12px;color:#13221B;line-height:1.45;margin-bottom:7px;">
+              <strong style="color:#1B5E3A;">🔍 Kyon Aaya &amp; Solution:</strong><br/>
+              ${esc(err.rootCause)}
+            </div>
+
+            <div style="font-size:11px;font-family:monospace;color:#4B5563;background:#F9FAFB;padding:7px 9px;border-radius:8px;word-break:break-all;">
+              <strong>File:</strong> ${esc(err.source)} ${err.lineInfo ? `(${esc(err.lineInfo)})` : ''}<br/>
+              ${err.detail ? `<strong>Details:</strong> ${esc(err.detail)}` : ''}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      const modalHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:17px;font-weight:800;color:#991B1B;">⚠️ Automatic Error Diagnostic</h3>
+              <p style="font-size:11.5px;color:#52665B;">Exact root-cause &amp; file location detected automatically</p>
+            </div>
+            <button type="button" onclick="BhumiDiagnostics.clearLogs(); if(window.BhumiRouter) BhumiRouter.closeSheet();" style="font-size:11.5px;font-weight:800;color:#52665B;background:#F4F7F5;padding:6px 11px;border-radius:9999px;">
+              Clear All
+            </button>
+          </div>
+
+          <div style="max-height:54dvh;overflow-y:auto;padding-right:2px;">
+            ${cardsHTML || '<p style="font-size:13px;color:#1B5E3A;font-weight:700;">✓ Zero errors detected!</p>'}
+          </div>
+
+          <button type="button" onclick="BhumiDiagnostics.copyReport()" style="width:100%;height:44px;border-radius:9999px;background:#13221B;color:#4ADE80;font-size:13px;font-weight:800;margin-top:10px;">
+            📋 Copy Full Error Report (Chat Mein Bhejne Ke Liye)
+          </button>
+        </div>
+      `;
+
+      if (window.BhumiRouter && typeof window.BhumiRouter.openSheet === 'function') {
+        window.BhumiRouter.openSheet(modalHTML);
+      } else {
+        alert(capturedErrors.map((e) => `${e.title}\n${e.rootCause}\nFile: ${e.source}`).join('\n\n'));
+      }
+    },
+
+    copyReport() {
+      const reportText = capturedErrors
+        .map(
+          (e, i) =>
+            `[Error #${i + 1}] ${e.category}\nTitle: ${e.title}\nFile: ${e.source} ${e.lineInfo}\nCause: ${e.rootCause}\nDetail: ${e.detail}`
+        )
+        .join('\n\n---\n\n');
+
+      if (navigator.clipboard && reportText) {
+        navigator.clipboard.writeText(reportText);
+        if (window.BhumiRouter) {
+          window.BhumiRouter.showToast('Full Error Report Copied! ✓');
+        }
+      }
+    }
+  };
+
+  // Capture Phase Listener: Catches missing 404 <script> and <link> files + JS Runtime Errors
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (event && event.target && (event.target.tagName === 'SCRIPT' || event.target.tagName === 'LINK')) {
+        const failedUrl = event.target.src || event.target.href || 'Unknown asset';
+        const shortName = failedUrl.replace(window.location.origin, '');
+        BhumiDiagnostics.record(
+          'MISSING_ASSET_404',
+          `File Load Failed: ${shortName}`,
+          `Browser could not load ${failedUrl}`,
+          shortName
+        );
+        return;
+      }
+
+      if (event && event.message) {
+        const src = (event.filename || 'inline').replace(window.location.origin, '');
+        const loc = event.lineno ? `Line ${event.lineno}:${event.colno || 0}` : '';
+        BhumiDiagnostics.record(
+          'JS_RUNTIME_ERROR',
+          event.message,
+          event.error && event.error.stack ? String(event.error.stack).slice(0, 260) : event.message,
+          src,
+          loc
+        );
+      }
+    },
+    true
+  );
+
+  // Catches Unhandled Async / Firebase / Network Promise Rejections
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event && event.reason ? event.reason : 'Unhandled Promise Rejection';
+    const code = reason && reason.code ? ` [${reason.code}]` : '';
+    const msg = reason && reason.message ? reason.message : String(reason);
+    BhumiDiagnostics.record(
+      'ASYNC_CLOUD_ERROR',
+      `Async Error${code}: ${msg}`,
+      reason && reason.stack ? String(reason.stack).slice(0, 260) : msg,
+      'Firebase / Async Promise'
+    );
+  });
+
+  // Non-intrusive Fetch Monitor for /api/* Edge Functions
+  if (typeof window.fetch === 'function') {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function (...args) {
+      const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+      try {
+        const response = await nativeFetch(...args);
+        if (reqUrl.includes('/api/') && !response.ok) {
+          BhumiDiagnostics.record(
+            'CLOUDFLARE_API_ERROR',
+            `Edge API HTTP ${response.status} on ${reqUrl.split('?')[0]}`,
+            `Server responded with status ${response.status} ${response.statusText}`,
+            reqUrl.split('?')[0]
+          );
+        }
+        return response;
+      } catch (err) {
+        if (reqUrl.includes('/api/')) {
+          BhumiDiagnostics.record(
+            'CLOUDFLARE_API_ERROR',
+            `Edge API Unreachable: ${reqUrl.split('?')[0]}`,
+            err && err.message ? err.message : 'Network failure',
+            reqUrl.split('?')[0]
+          );
+        }
+        throw err;
+      }
+    };
+  }
+
+  /* ==========================================================================
+     2. XSS SANITIZER, RATE LIMITER & DPDP PRIVACY UTILITIES
+     ========================================================================== */
   const BhumiSecurity = {
-    /**
-     * Escapes all HTML special characters to block XSS injection
-     */
     sanitize(val) {
       if (val === null || val === undefined) return '';
       return String(val)
@@ -33,17 +297,11 @@
         .trim();
     },
 
-    /**
-     * Cleans search bar & filter strings safely
-     */
     sanitizeQuery(q) {
       if (typeof q !== 'string') return '';
       return q.replace(/[<>"{};`$\\]/g, '').slice(0, 80).trim();
     },
 
-    /**
-     * Validates safe image or HTTPS links (Blocks javascript: and data:text/html)
-     */
     sanitizeUrl(rawUrl) {
       const str = String(rawUrl || '').trim();
       if (/^(https?:\/\/|data:image\/(png|jpeg|webp|svg\+xml);)/i.test(str)) {
@@ -52,9 +310,6 @@
       return '';
     },
 
-    /**
-     * Memory-based rate limiter against rapid click spam & brute-force bots
-     */
     checkRateLimit(bucketKey, maxHits = 6, windowMs = 15000) {
       const now = Date.now();
       const rec = rateBuckets.get(bucketKey) || { count: 0, ts: now };
@@ -68,27 +323,18 @@
       return true;
     },
 
-    /**
-     * Anti-IDOR Guard: Verifies whether current authenticated user can edit/delete a document
-     */
     canModifyDoc(user, docData) {
       if (!user || !docData) return false;
       if (user.isMasterAdmin || user.isAgent) return true;
       return Boolean(user.uid && docData.ownerId && user.uid === docData.ownerId);
     },
 
-    /**
-     * DPDP Act Privacy Masking for Indian Mobile Numbers (9835XXXX12)
-     */
     maskPhone(mobile) {
       const digits = String(mobile || '').replace(/\D/g, '');
       if (digits.length < 10) return '98XXXXXXXX';
       return `${digits.slice(0, 4)}XXXX${digits.slice(8, 10)}`;
     },
 
-    /**
-     * Masks Email Address for public cards (r***@gmail.com)
-     */
     maskEmail(email) {
       const str = String(email || '').trim();
       const atIdx = str.indexOf('@');
@@ -97,12 +343,9 @@
     }
   };
 
-  /**
-   * ==========================================================================
-   * BUILT-IN ARCHITECTURAL SVG ARTWORK & IMAGE AUTO-HEALER
-   * Guarantees zero missing/blank property cards across all mobile/desktop networks
-   * ==========================================================================
-   */
+  /* ==========================================================================
+     3. ARCHITECTURAL SVG ARTWORK GENERATOR & WEBP COMPRESSOR
+     ========================================================================== */
   const BhumiMedia = {
     getArtworkDataUri(category = 'all', subtitle = 'Direct Owner • 0% Brokerage') {
       const cacheKey = `${category}::${subtitle}`;
@@ -115,41 +358,11 @@
         .slice(0, 34);
 
       const themes = {
-        all: {
-          bg1: '#D8ECE1',
-          bg2: '#B8DEC8',
-          accent: '#1B5E3A',
-          dark: '#113A24',
-          label: 'INDEPENDENT HOUSE'
-        },
-        apartment: {
-          bg1: '#DCEEE5',
-          bg2: '#C0E1CF',
-          accent: '#1E6B43',
-          dark: '#13452A',
-          label: 'MODERN APARTMENT'
-        },
-        room: {
-          bg1: '#E3F1E9',
-          bg2: '#C7E4D3',
-          accent: '#237349',
-          dark: '#15472D',
-          label: 'ROOM / STUDENT PG'
-        },
-        plot: {
-          bg1: '#E5F2D9',
-          bg2: '#CBE4B6',
-          accent: '#2B6E2A',
-          dark: '#1A4719',
-          label: 'RESIDENTIAL PLOT'
-        },
-        commercial: {
-          bg1: '#D9EAEF',
-          bg2: '#BBD8E1',
-          accent: '#1B5E52',
-          dark: '#113E36',
-          label: 'COMMERCIAL SPACE'
-        }
+        all: { bg1: '#D8ECE1', bg2: '#B8DEC8', accent: '#1B5E3A', dark: '#113A24', label: 'INDEPENDENT HOUSE' },
+        apartment: { bg1: '#DCEEE5', bg2: '#C0E1CF', accent: '#1E6B43', dark: '#13452A', label: 'MODERN APARTMENT' },
+        room: { bg1: '#E3F1E9', bg2: '#C7E4D3', accent: '#237349', dark: '#15472D', label: 'ROOM / STUDENT PG' },
+        plot: { bg1: '#E5F2D9', bg2: '#CBE4B6', accent: '#2B6E2A', dark: '#1A4719', label: 'RESIDENTIAL PLOT' },
+        commercial: { bg1: '#D9EAEF', bg2: '#BBD8E1', accent: '#1B5E52', dark: '#113E36', label: 'COMMERCIAL SPACE' }
       };
 
       const t = themes[category] || themes.all;
@@ -235,9 +448,6 @@
       return safe || this.getArtworkDataUri(category, subtitle);
     },
 
-    /**
-     * Hydrates all [data-artwork-cat] images and binds global error fallback
-     */
     hydrateAllImages(rootEl = document) {
       rootEl.querySelectorAll('img[data-artwork-cat]').forEach((img) => {
         const cat = img.getAttribute('data-artwork-cat') || 'all';
@@ -252,10 +462,6 @@
       });
     },
 
-    /**
-     * Compresses camera/gallery photos via offscreen Canvas to lightweight WebP/JPEG (<= 85KB)
-     * Strips EXIF GPS location data & protects Firebase Spark 1GB Free Plan storage
-     */
     compressPhotoForSparkFreePlan(file, maxWidth = 840, quality = 0.72) {
       return new Promise((resolve, reject) => {
         if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -298,6 +504,7 @@
     }
   };
 
+  window.BhumiDiagnostics = BhumiDiagnostics;
   window.BhumiSecurity = BhumiSecurity;
   window.BhumiMedia = BhumiMedia;
 
