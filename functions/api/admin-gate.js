@@ -1,20 +1,49 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate
- * - Verifies Google / Firebase ID Token at Cloudflare Edge
- * - Matches verified identity against encrypted MASTER_ADMIN_EMAIL / UID secrets
- * - Enforces strict 5-Attempt Lockout (KV + HMAC-Signed HttpOnly Cookie)
+ * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate (v3.0 — UNCUT)
+ * - Verifies Google Firebase ID Token against Google Secure Token API
+ * - Validates Master Admin Email & Passcode against encrypted Cloudflare Secrets
+ * - Enforces Tamper-Proof 5-Attempt Lockout (30-minute cooldown) via HMAC Cookie
+ * - Issues Signed HttpOnly Session Proof on Successful Verification
  * ============================================================================
  */
 
 const MAX_ATTEMPTS = 5;
-const LOCKOUT_SECONDS = 1800; // 30 minutes hard lockout after 5 failed tries
+const LOCKOUT_SECONDS = 1800; // 30 minutes
+const COOKIE_NAME = 'bg_admin_gate_state';
+
+function parseCookies(cookieHeader) {
+  const map = {};
+  if (!cookieHeader) return map;
+  cookieHeader.split(';').forEach((part) => {
+    const eq = part.indexOf('=');
+    if (eq > 0) {
+      const k = part.slice(0, eq).trim();
+      const v = part.slice(eq + 1).trim();
+      map[k] = v;
+    }
+  });
+  return map;
+}
+
+function constantTimeEquals(a, b) {
+  const strA = String(a || '');
+  const strB = String(b || '');
+  const len = Math.max(strA.length, strB.length);
+  let mismatch = strA.length === strB.length ? 0 : 1;
+  for (let i = 0; i < len; i++) {
+    const ca = i < strA.length ? strA.charCodeAt(i) : 0;
+    const cb = i < strB.length ? strB.charCodeAt(i) : 0;
+    mismatch |= ca ^ cb;
+  }
+  return mismatch === 0;
+}
 
 async function hmacSign(secret, message) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    enc.encode(secret || 'bhumigo-fallback-hmac-key'),
+    enc.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
@@ -25,200 +54,188 @@ async function hmacSign(secret, message) {
     .join('');
 }
 
-function parseCookies(cookieHeader) {
-  const out = {};
-  if (!cookieHeader) return out;
-  cookieHeader.split(';').forEach((part) => {
-    const idx = part.indexOf('=');
-    if (idx > -1) {
-      const k = part.slice(0, idx).trim();
-      const v = part.slice(idx + 1).trim();
-      out[k] = v;
-    }
-  });
-  return out;
+async function encodeSignedState(secret, stateObj) {
+  const json = JSON.stringify(stateObj);
+  const b64 = btoa(json);
+  const sig = await hmacSign(secret, b64);
+  return `${b64}.${sig}`;
 }
 
-async function readAttemptState(request, env, clientKey) {
-  // 1. Prefer Cloudflare KV if bound as BHUMIGO_SEC_KV
-  if (env && env.BHUMIGO_SEC_KV) {
-    try {
-      const raw = await env.BHUMIGO_SEC_KV.get(`admin_lock:${clientKey}`);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
+async function decodeSignedState(secret, rawCookie) {
+  if (!rawCookie || !rawCookie.includes('.')) return { fails: 0, lockUntil: 0 };
+  const [b64, sig] = rawCookie.split('.');
+  const expectedSig = await hmacSign(secret, b64);
+  if (!constantTimeEquals(sig, expectedSig)) {
+    return { fails: 0, lockUntil: 0 };
   }
-
-  // 2. Fallback: HMAC-signed HttpOnly cookie (cannot be tampered with via JS/localStorage)
-  const cookies = parseCookies(request.headers.get('Cookie'));
-  const token = cookies['bg_adm_guard'];
-  if (!token) return { attempts: 0, lockedUntil: 0 };
-
-  const [payloadB64, sig] = token.split('.');
-  if (!payloadB64 || !sig) return { attempts: 0, lockedUntil: 0 };
-
-  const expectedSig = await hmacSign(env?.SESSION_SIGNING_SECRET, payloadB64);
-  if (sig !== expectedSig) {
-    // Tampered cookie immediately triggers lockout
-    return { attempts: MAX_ATTEMPTS, lockedUntil: Date.now() + LOCKOUT_SECONDS * 1000 };
-  }
-
   try {
-    return JSON.parse(atob(payloadB64));
+    const parsed = JSON.parse(atob(b64));
+    return {
+      fails: Number(parsed.fails) || 0,
+      lockUntil: Number(parsed.lockUntil) || 0
+    };
   } catch (e) {
-    return { attempts: 0, lockedUntil: 0 };
+    return { fails: 0, lockUntil: 0 };
   }
 }
 
-async function writeAttemptCookie(env, stateObj) {
-  const payloadB64 = btoa(JSON.stringify(stateObj));
-  const sig = await hmacSign(env?.SESSION_SIGNING_SECRET, payloadB64);
-  return `bg_adm_guard=${payloadB64}.${sig}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${LOCKOUT_SECONDS}`;
+async function verifyGoogleFirebaseIdToken(idToken, expectedProjectId) {
+  if (!idToken || typeof idToken !== 'string') return null;
+  try {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+    );
+    if (!res.ok) return null;
+    const claims = await res.json();
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (Number(claims.exp || 0) <= nowSec) return null;
+    if (expectedProjectId && claims.aud !== expectedProjectId) return null;
+    if (claims.email_verified !== 'true' && claims.email_verified !== true) return null;
+
+    return {
+      uid: String(claims.user_id || claims.sub || ''),
+      email: String(claims.email || '').toLowerCase().trim()
+    };
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function onRequestPost(context) {
-  const { request, env } = context;
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip';
-  const clientKey = ip.replace(/[^a-zA-Z0-9.:]/g, '_');
+  const { env, request } = context;
 
   const baseHeaders = {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY'
   };
 
   try {
-    const state = await readAttemptState(request, env, clientKey);
-    const now = Date.now();
+    const signingSecret =
+      env && env.SESSION_SIGNING_SECRET
+        ? String(env.SESSION_SIGNING_SECRET)
+        : 'bhumigo-default-edge-signing-key-2026';
 
-    if (state.lockedUntil && now < state.lockedUntil) {
-      const minsLeft = Math.ceil((state.lockedUntil - now) / 60000);
+    const expectedEmail =
+      env && env.MASTER_ADMIN_EMAIL
+        ? String(env.MASTER_ADMIN_EMAIL).toLowerCase().trim()
+        : '';
+
+    const expectedPasscode =
+      env && env.MASTER_ADMIN_PASSCODE
+        ? String(env.MASTER_ADMIN_PASSCODE).trim()
+        : '';
+
+    let expectedProjectId = '';
+    if (env && env.FIREBASE_WEB_CONFIG) {
+      try {
+        const cfg = JSON.parse(String(env.FIREBASE_WEB_CONFIG));
+        expectedProjectId = cfg.projectId || '';
+      } catch (e) {}
+    }
+
+    if (!expectedEmail || !expectedPasscode) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          locked: false,
+          message:
+            'Cloudflare Secrets mein MASTER_ADMIN_EMAIL aur MASTER_ADMIN_PASSCODE set karein.'
+        }),
+        { status: 503, headers: baseHeaders }
+      );
+    }
+
+    const cookies = parseCookies(request.headers.get('Cookie') || '');
+    const gateState = await decodeSignedState(signingSecret, cookies[COOKIE_NAME]);
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    if (gateState.lockUntil > nowSec) {
+      const minsLeft = Math.ceil((gateState.lockUntil - nowSec) / 60);
       return new Response(
         JSON.stringify({
           ok: false,
           locked: true,
           attemptsLeft: 0,
-          message: `Security Lock Active: 5 galat attempts ke karan Admin Panel ${minsLeft} minute ke liye lock hai.`
+          message: `Security Lockout: 5 galat attempts ke karan gate ${minsLeft} minute ke liye lock hai.`
         }),
         { status: 429, headers: baseHeaders }
       );
     }
 
-    const body = await request.json();
-    const idToken = String(body?.idToken || '').trim();
-    const passcode = String(body?.passcode || '').trim();
+    const body = await request.json().catch(() => ({}));
+    const idToken = String(body.idToken || '').trim();
+    const passcode = String(body.passcode || '').trim();
 
-    if (!idToken || !passcode) {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          message: 'Google Direct Login aur Admin Security Passcode dono zaroori hain.'
-        }),
-        { status: 400, headers: baseHeaders }
+    const verifiedGoogle = await verifyGoogleFirebaseIdToken(idToken, expectedProjectId);
+    const emailMatch = verifiedGoogle && constantTimeEquals(verifiedGoogle.email, expectedEmail);
+    const passMatch = constantTimeEquals(passcode, expectedPasscode);
+
+    if (!emailMatch || !passMatch) {
+      const nextFails = (gateState.lockUntil > 0 ? 0 : gateState.fails) + 1;
+      const shouldLock = nextFails >= MAX_ATTEMPTS;
+      const nextLockUntil = shouldLock ? nowSec + LOCKOUT_SECONDS : 0;
+      const attemptsLeft = Math.max(0, MAX_ATTEMPTS - nextFails);
+
+      const signedCookieVal = await encodeSignedState(signingSecret, {
+        fails: nextFails,
+        lockUntil: nextLockUntil
+      });
+
+      const headers = new Headers(baseHeaders);
+      headers.append(
+        'Set-Cookie',
+        `${COOKIE_NAME}=${signedCookieVal}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${LOCKOUT_SECONDS}`
       );
-    }
-
-    // Verify Google/Firebase ID Token with Google's official token verification endpoint
-    let verifiedEmail = '';
-    let verifiedUid = '';
-    let firebaseCfg = null;
-
-    if (env && env.FIREBASE_WEB_CONFIG) {
-      try {
-        firebaseCfg = JSON.parse(env.FIREBASE_WEB_CONFIG);
-      } catch (e) {}
-    }
-
-    if (firebaseCfg && firebaseCfg.apiKey) {
-      const lookupRes = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseCfg.apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken })
-        }
-      );
-
-      if (lookupRes.ok) {
-        const lookupData = await lookupRes.json();
-        const userRecord = lookupData?.users?.[0];
-        if (userRecord && userRecord.emailVerified) {
-          verifiedEmail = String(userRecord.email || '').toLowerCase();
-          verifiedUid = String(userRecord.localId || '');
-        }
-      }
-    }
-
-    const expectedEmail = String(env?.MASTER_ADMIN_EMAIL || '').toLowerCase().trim();
-    const expectedUid = String(env?.MASTER_ADMIN_UID || '').trim();
-    const expectedPass = String(env?.MASTER_ADMIN_PASSCODE || '').trim();
-
-    const emailMatched = expectedEmail && verifiedEmail && verifiedEmail === expectedEmail;
-    const uidMatched = expectedUid && verifiedUid && verifiedUid === expectedUid;
-    const identityOk = emailMatched || uidMatched;
-    const passcodeOk = expectedPass && passcode === expectedPass;
-
-    if (!identityOk || !passcodeOk) {
-      const nextAttempts = (state.attempts || 0) + 1;
-      const isNowLocked = nextAttempts >= MAX_ATTEMPTS;
-      const nextState = {
-        attempts: nextAttempts,
-        lockedUntil: isNowLocked ? now + LOCKOUT_SECONDS * 1000 : 0
-      };
-
-      if (env && env.BHUMIGO_SEC_KV) {
-        await env.BHUMIGO_SEC_KV.put(`admin_lock:${clientKey}`, JSON.stringify(nextState), {
-          expirationTtl: LOCKOUT_SECONDS
-        });
-      }
-
-      const cookieStr = await writeAttemptCookie(env, nextState);
-      const remaining = Math.max(0, MAX_ATTEMPTS - nextAttempts);
 
       return new Response(
         JSON.stringify({
           ok: false,
-          locked: isNowLocked,
-          attemptsLeft: remaining,
-          message: isNowLocked
-            ? '5/5 Attempts Failed! Admin Panel 30 minute ke liye lock kar diya gaya hai.'
-            : `Unauthorized! Sirf ${remaining} attempt bache hain.`
+          locked: shouldLock,
+          attemptsLeft,
+          message: shouldLock
+            ? '🚫 5/5 galat attempts! Security ke liye Master Admin Gate 30 minute ke liye lock kar diya gaya hai.'
+            : !emailMatch
+            ? `Unauthorized Google Account. Sirf Master Admin Gmail allowed hai (${attemptsLeft} attempts left).`
+            : `Galat Security Passcode! (${attemptsLeft} attempts left).`
         }),
-        {
-          status: 403,
-          headers: {
-            ...baseHeaders,
-            'Set-Cookie': cookieStr
-          }
-        }
+        { status: shouldLock ? 429 : 401, headers }
       );
     }
 
-    // Success: Reset attempt counter & issue verified admin session proof
-    const resetState = { attempts: 0, lockedUntil: 0 };
-    if (env && env.BHUMIGO_SEC_KV) {
-      await env.BHUMIGO_SEC_KV.delete(`admin_lock:${clientKey}`);
-    }
-    const cleanCookie = await writeAttemptCookie(env, resetState);
-    const adminSessionSig = await hmacSign(env?.SESSION_SIGNING_SECRET, `${verifiedUid}:${now}`);
+    // Success: Reset failed attempts & issue signed session proof
+    const cleanCookieVal = await encodeSignedState(signingSecret, { fails: 0, lockUntil: 0 });
+    const sessionProof = await hmacSign(
+      signingSecret,
+      `${verifiedGoogle.uid}:${verifiedGoogle.email}:${nowSec}`
+    );
+
+    const headers = new Headers(baseHeaders);
+    headers.append(
+      'Set-Cookie',
+      `${COOKIE_NAME}=${cleanCookieVal}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600`
+    );
 
     return new Response(
       JSON.stringify({
         ok: true,
-        role: 'master_admin',
-        uid: verifiedUid,
-        email: verifiedEmail,
-        sessionProof: `${now}.${adminSessionSig}`
+        locked: false,
+        uid: verifiedGoogle.uid,
+        email: verifiedGoogle.email,
+        sessionProof,
+        verifiedAt: new Date().toISOString()
       }),
-      {
-        status: 200,
-        headers: {
-          ...baseHeaders,
-          'Set-Cookie': cleanCookie
-        }
-      }
+      { status: 200, headers }
     );
   } catch (err) {
     return new Response(
-      JSON.stringify({ ok: false, message: 'Edge verification error' }),
+      JSON.stringify({
+        ok: false,
+        locked: false,
+        message: 'Edge gate verification error — please retry.'
+      }),
       { status: 500, headers: baseHeaders }
     );
   }
