@@ -1,15 +1,16 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v3.0 — UNCUT)
+ * BHUMI-GO CLOUD, AUTH, 5-REPORT AUTO-LOCK & 5-SHARE FEATURED ENGINE (v3.2 — UNCUT)
  * - 0ms Instant Session Hydration via Ephemeral Tab sessionStorage (Zero localStorage)
- *   Eliminates Guest-to-User flicker on Home, My Listings, Messages & Profile
  * - Parallel Cloudflare Edge + Firebase SDK Boot (3x Faster Cloud Connection)
- * - Immediate Auth State Replay for all modules (Batches 3–12)
- * - Zero hardcoded secrets or personal info in frontend repository
- * - 1-Tap Google Direct Login (Popup + Mobile Redirect Fallback)
- * - Automatic Before-Login ↔ After-Login Home UI Switcher
- * - In-App Real-Time Notifications Drawer & DPDP Privacy Controls
- * - Role Detection: Member (Seeker + Owner) | Field Agent | Master Admin
+ * - Real-Time Firebase Auto-Block Watchdog:
+ *   If any Owner, Broker, or Agent receives 5 unique reports, their account is
+ *   permanently locked in Firestore (blocked_accounts + users.banned) and immediately
+ *   signed out—they CANNOT unblock themselves (only Master Admin can).
+ * - Viral 5-Share Top Featured Engine:
+ *   When a user shares 5 different listings of other owners on WhatsApp, all of
+ *   their own active listings automatically promote to ★ Top Featured!
+ * - Preserves 100% of Notifications, Mobile Number Save, Before/After UI & Roles
  * ============================================================================
  */
 
@@ -47,7 +48,11 @@
           role: userObj.role || 'member',
           isAgent: Boolean(userObj.isAgent),
           isMasterAdmin: Boolean(userObj.isMasterAdmin),
-          savedIds: Array.isArray(userObj.savedIds) ? userObj.savedIds : []
+          savedIds: Array.isArray(userObj.savedIds) ? userObj.savedIds : [],
+          sharedOtherPropIds: Array.isArray(userObj.sharedOtherPropIds)
+            ? userObj.sharedOtherPropIds
+            : [],
+          viralFeaturedUnlocked: Boolean(userObj.viralFeaturedUnlocked)
         })
       );
     } catch (e) {}
@@ -60,11 +65,12 @@
   let isBootstrapping = true;
   let bootstrapDiagnostic = 'Connecting to Bhumi-Go Secure Cloud...';
 
-  // Restore verified session hint immediately at 0ms so refresh never flashes Guest UI
   let currentUser = readSessionHint();
   let pendingPostAuthCallback = null;
   let previewMode = 'rent';
   let initialized = false;
+  let unsubUserBlockWatch = null;
+  let unsubHardBlockWatch = null;
 
   const authSubscribers = new Set();
 
@@ -77,17 +83,17 @@
       unread: true
     },
     {
-      id: 'verified-owners',
-      title: 'Direct Owner Listings Live',
-      body: 'Rooms, PG, Flats, Commercial Shops aur Plots seedha owners se bina dalal ke book karein.',
-      time: 'Today',
+      id: 'viral-share-reward',
+      title: '🔥 Free Top Featured Offer!',
+      body: 'Doosre owners ki 5 listings WhatsApp par share karein aur apni property ko app ke ★ Top Featured mein bilkul free lagayein!',
+      time: 'Offer Active',
       unread: true
     },
     {
-      id: 'tools-ready',
-      title: '12 Free Property Tools Active',
-      body: 'QR Gate Poster, Kattha Unit Converter, Rent Agreement PDF aur Vastu Compass More Features tab mein upalabdh hain.',
-      time: 'Today',
+      id: 'anti-broker-shield',
+      title: '🛡️ 5-Report Auto-Block Shield',
+      body: 'Agar kisi broker ya fake owner par 5 users report karte hain toh wo Firebase se automatic lock ho jata hai.',
+      time: 'Security',
       unread: false
     }
   ];
@@ -97,7 +103,6 @@
       if (initialized) return;
       initialized = true;
 
-      // Immediately sync UI at 0ms using session hint if user was already logged in
       this.syncHomeBeforeAfterUI();
       this.updateRoleNavigationUI();
       this.renderAccountView();
@@ -105,9 +110,6 @@
       await this.bootstrapFromCloudflareEdge();
     },
 
-    /**
-     * Registers auth state listener AND immediately replays currentUser if already known
-     */
     onAuthStateChange(fn) {
       if (typeof fn !== 'function') return;
       authSubscribers.add(fn);
@@ -160,9 +162,9 @@
       return (parts[0][0] + parts[1][0]).toUpperCase();
     },
 
-    /**
-     * 1. Parallel Fetch: Cloudflare Edge Secrets + Firebase SDK Scripts Simultaneously
-     */
+    /* ========================================================================
+       1. PARALLEL CLOUDFLARE EDGE + FIREBASE SDK BOOT
+       ======================================================================== */
     async bootstrapFromCloudflareEdge() {
       isBootstrapping = true;
       const statusPill = document.getElementById('cloudConnectionPill');
@@ -273,6 +275,7 @@
 
         auth.onAuthStateChanged(async (fbUser) => {
           if (!fbUser) {
+            this.detachBlockWatchers();
             currentUser = null;
             isBootstrapping = false;
             this.notifyAuthSubscribers();
@@ -290,9 +293,76 @@
       }
     },
 
-    /**
-     * 2. Parallel Firestore Hydration (User Doc + Agent Role + Master Admin Role in 1 Round-Trip)
-     */
+    /* ========================================================================
+       2. 5-REPORT PERMANENT LOCK WATCHDOG & USER HYDRATION
+       ======================================================================== */
+    detachBlockWatchers() {
+      if (typeof unsubUserBlockWatch === 'function') {
+        unsubUserBlockWatch();
+        unsubUserBlockWatch = null;
+      }
+      if (typeof unsubHardBlockWatch === 'function') {
+        unsubHardBlockWatch();
+        unsubHardBlockWatch = null;
+      }
+    },
+
+    async enforcePermanentBlockLockout(reasonText = '') {
+      this.detachBlockWatchers();
+      if (auth) {
+        try {
+          await auth.signOut();
+        } catch (e) {}
+      }
+      currentUser = null;
+      writeSessionHint(null);
+      isBootstrapping = false;
+      this.notifyAuthSubscribers();
+
+      const msg =
+        reasonText ||
+        '🚫 5 Verified Users ki Broker/Spam Report ke baad aapka account Firebase se permanently lock kar diya gaya hai.';
+      window.BhumiRouter.openSheet(`
+        <div style="text-align:center;padding:10px 6px;">
+          <div style="width:58px;height:58px;border-radius:50%;background:#FEE2E2;color:#B91C1C;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">🚫</div>
+          <h3 style="font-size:18px;font-weight:800;color:#991B1B;margin-bottom:6px;">Account Permanently Locked</h3>
+          <p style="font-size:12.5px;color:#52665B;line-height:1.5;margin-bottom:16px;">${BhumiSecurity.sanitize(msg)}</p>
+          <button type="button" class="bg-cta-green" style="width:100%;height:42px;background:#991B1B;" onclick="BhumiRouter.closeSheet()">Close</button>
+        </div>
+      `);
+    },
+
+    attachRealtimeBlockWatchers(uid) {
+      this.detachBlockWatchers();
+      if (!db || !uid) return;
+
+      // Watch users/{uid} for banned == true
+      unsubUserBlockWatch = db
+        .collection('users')
+        .doc(uid)
+        .onSnapshot(
+          (snap) => {
+            if (snap.exists && snap.data()?.banned === true) {
+              this.enforcePermanentBlockLockout();
+            }
+          },
+          () => {}
+        );
+
+      // Watch blocked_accounts/{uid} for blocked == true (5-report threshold)
+      unsubHardBlockWatch = db
+        .collection('blocked_accounts')
+        .doc(uid)
+        .onSnapshot(
+          (snap) => {
+            if (snap.exists && snap.data()?.blocked === true) {
+              this.enforcePermanentBlockLockout();
+            }
+          },
+          () => {}
+        );
+    },
+
     async hydrateVerifiedUserProfile(fbUser) {
       if (!db || !fbUser) return;
 
@@ -300,20 +370,27 @@
         const uid = fbUser.uid;
         const userRef = db.collection('users').doc(uid);
 
-        const [userSnap, agentSnap, adminSnap] = await Promise.all([
+        const [userSnap, hardBlockSnap, agentSnap, adminSnap] = await Promise.all([
           userRef.get(),
+          db.collection('blocked_accounts').doc(uid).get().catch(() => null),
           db.collection('agents').doc(uid).get().catch(() => null),
           db.collection('master_admins').doc(uid).get().catch(() => null)
         ]);
 
         let profileData = userSnap && userSnap.exists ? userSnap.data() : null;
+        const isHardBlocked = Boolean(
+          (profileData && profileData.banned === true) ||
+            (hardBlockSnap && hardBlockSnap.exists && hardBlockSnap.data()?.blocked === true)
+        );
 
-        if (profileData && profileData.banned === true) {
-          await auth.signOut();
-          currentUser = null;
-          isBootstrapping = false;
-          this.notifyAuthSubscribers();
-          window.BhumiRouter.showToast('🚫 Aapka account policy violation ke karan block kiya gaya hai.');
+        // Enforce permanent lock even if user tries re-logging in with Google
+        if (isHardBlocked) {
+          if (profileData && profileData.banned !== true) {
+            try {
+              await userRef.update({ banned: true });
+            } catch (e) {}
+          }
+          await this.enforcePermanentBlockLockout();
           return;
         }
 
@@ -327,6 +404,8 @@
             role: 'member',
             dpdpConsent: true,
             banned: false,
+            sharedOtherPropIds: [],
+            viralFeaturedUnlocked: false,
             createdAt: new Date().toISOString()
           };
           await userRef.set(profileData);
@@ -338,9 +417,20 @@
         currentUser = {
           ...profileData,
           photoURL: BhumiSecurity.sanitizeUrl(fbUser.photoURL || profileData.photoURL || ''),
+          sharedOtherPropIds: Array.isArray(profileData.sharedOtherPropIds)
+            ? profileData.sharedOtherPropIds
+            : [],
+          viralFeaturedUnlocked: Boolean(profileData.viralFeaturedUnlocked),
           isAgent,
           isMasterAdmin
         };
+
+        this.attachRealtimeBlockWatchers(uid);
+
+        // If user already unlocked 5-share reward, ensure any newly posted properties also get Top Featured
+        if (currentUser.viralFeaturedUnlocked) {
+          this.promoteUserOwnListingsToTopFeatured(uid).catch(() => {});
+        }
 
         isBootstrapping = false;
         this.notifyAuthSubscribers();
@@ -357,9 +447,97 @@
       }
     },
 
-    /**
-     * 3. 1-Tap Google Direct Login (Popup + Automatic Mobile Redirect Fallback)
-     */
+    /* ========================================================================
+       3. VIRAL 5-SHARE REWARD ENGINE (SHARE 5 OTHERS' LISTINGS -> TOP FEATURED)
+       ======================================================================== */
+    getViralShareProgress() {
+      const list =
+        currentUser && Array.isArray(currentUser.sharedOtherPropIds)
+          ? currentUser.sharedOtherPropIds
+          : [];
+      return {
+        count: list.length,
+        target: 5,
+        unlocked: Boolean(currentUser && currentUser.viralFeaturedUnlocked) || list.length >= 5,
+        sharedIds: list
+      };
+    },
+
+    async recordOtherListingShare(propId, propOwnerId) {
+      if (!currentUser || !db || !propId) return;
+
+      // Sharing your own property does NOT count — must be another owner's property
+      if (propOwnerId && propOwnerId === currentUser.uid) {
+        window.BhumiRouter.showToast('Doosre owners ki 5 properties share karne par Top Featured unlock hota hai!');
+        return;
+      }
+
+      const prevList = Array.isArray(currentUser.sharedOtherPropIds)
+        ? [...currentUser.sharedOtherPropIds]
+        : [];
+
+      if (prevList.includes(propId)) {
+        const doneCount = prevList.length;
+        window.BhumiRouter.showToast(
+          doneCount >= 5
+            ? '★ Aapki listing pehle se Top Featured mein live hai!'
+            : `Yeh property pehle share ho chuki hai (${doneCount}/5 unique shared)`
+        );
+        return;
+      }
+
+      const nextList = [...prevList, propId];
+      const justUnlocked = nextList.length >= 5;
+
+      currentUser.sharedOtherPropIds = nextList;
+      if (justUnlocked) {
+        currentUser.viralFeaturedUnlocked = true;
+      }
+      this.notifyAuthSubscribers();
+
+      try {
+        await db.collection('users').doc(currentUser.uid).update({
+          sharedOtherPropIds: nextList,
+          viralFeaturedUnlocked: justUnlocked || Boolean(currentUser.viralFeaturedUnlocked)
+        });
+
+        if (justUnlocked) {
+          await this.promoteUserOwnListingsToTopFeatured(currentUser.uid);
+          window.BhumiRouter.showToast('🎉 5/5 Shares Complete! Aapki apni listing ★ Top Featured mein live ho gayi hai!');
+        } else {
+          const left = 5 - nextList.length;
+          window.BhumiRouter.showToast(`🔥 Share ${nextList.length}/5 Done! ${left} aur share karein -> Top Featured Free!`);
+        }
+      } catch (err) {}
+    },
+
+    async promoteUserOwnListingsToTopFeatured(uid) {
+      if (!db || !uid) return;
+      try {
+        const snap = await db.collection('properties').where('ownerId', '==', uid).get();
+        if (snap.empty) return;
+        const updates = [];
+        snap.forEach((doc) => {
+          const d = doc.data() || {};
+          if (!d.featuredPinned || !d.viralFeatured) {
+            updates.push(
+              db.collection('properties').doc(doc.id).update({
+                featuredPinned: true,
+                viralFeatured: true,
+                viralFeaturedAt: new Date().toISOString()
+              })
+            );
+          }
+        });
+        if (updates.length > 0) {
+          await Promise.all(updates);
+        }
+      } catch (e) {}
+    },
+
+    /* ========================================================================
+       4. 1-TAP GOOGLE DIRECT LOGIN & UI SYNC
+       ======================================================================== */
     async signInWithGoogle(afterLoginCallback = null) {
       if (typeof afterLoginCallback === 'function') {
         pendingPostAuthCallback = afterLoginCallback;
@@ -456,6 +634,7 @@
 
     syncHomeBeforeAfterUI() {
       const isLoggedIn = Boolean(currentUser);
+      document.documentElement.classList.toggle('bg-has-session', isLoggedIn);
 
       const guestHeader = document.getElementById('homeGuestHeader');
       const userHeader = document.getElementById('homeUserHeader');
@@ -543,6 +722,7 @@
     },
 
     async signOut() {
+      this.detachBlockWatchers();
       if (auth) {
         await auth.signOut();
       }
@@ -611,6 +791,7 @@
 
       const s = BhumiSecurity.sanitize;
       const initials = this.getInitials(currentUser.name);
+      const shareProg = this.getViralShareProgress();
 
       mount.innerHTML = `
         <div style="max-width: 640px;">
@@ -624,9 +805,23 @@
               <h3 style="font-size: 17px; font-weight: 800;">${s(currentUser.name)}</h3>
               <p style="font-size: 12px; opacity: 0.9;">${s(currentUser.email)}</p>
               <span style="display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 800; background: rgba(255,255,255,0.18); padding: 3px 9px; border-radius: 9999px;">
-                ✓ Google Verified • Zero LocalStorage Leak
+                ✓ Google Verified • 5-Report Shield Active
               </span>
             </div>
+          </div>
+
+          <div style="background: #EBF3EE; border: 1.5px solid #BFE0CE; border-radius: 18px; padding: 14px 15px; margin-bottom: 13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong style="font-size: 13.5px; color: #13221B;">★ Viral Top Featured Reward</strong>
+              <span class="bg-zero-pill">${shareProg.unlocked ? '✓ UNLOCKED' : `${Math.min(5, shareProg.count)} / 5 Shared`}</span>
+            </div>
+            <p style="font-size: 12px; color: #52665B; line-height: 1.4;">
+              ${
+                shareProg.unlocked
+                  ? 'Badhai ho! Aapki apni active listings ab Home Screen ke ★ Top Featured mein dikh rahi hain.'
+                  : 'Doosre owners ki 5 listings WhatsApp par share karein aur apni property ko Home Screen ke ★ Top Featured mein bilkul free lagayein!'
+              }
+            </p>
           </div>
 
           <div style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 18px; padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow-sm);">
