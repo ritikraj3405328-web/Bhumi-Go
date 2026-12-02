@@ -1,8 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/bootstrap (v2.1 — UNCUT)
+ * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/bootstrap (v3.0 — UNCUT)
  * - Reads encrypted Cloudflare Secrets at runtime (Zero secrets in GitHub repo)
- * - Smart Parser: Accepts both strict JSON {"apiKey":"..."} AND raw JS snippet
+ * - Flexible Parser: Supports both strict JSON {"apiKey":"..."} & JS object literals
  * - Returns safe public Firebase Web Config + Edge Security Nonce + Server Time
  * - Never exposes MASTER_ADMIN_EMAIL, MASTER_ADMIN_UID, or Admin Passcode
  * ============================================================================
@@ -13,7 +13,6 @@ function parseFlexibleFirebaseConfig(rawSecret) {
 
   let cleaned = rawSecret.trim();
 
-  // Strip optional JS variable declaration (e.g. "const firebaseConfig = { ... };")
   const firstBrace = cleaned.indexOf('{');
   const lastBrace = cleaned.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace > firstBrace) {
@@ -28,7 +27,7 @@ function parseFlexibleFirebaseConfig(rawSecret) {
     }
   } catch (e) {}
 
-  // Attempt 2: Convert JS object literal keys (apiKey: "...") into valid JSON
+  // Attempt 2: Convert unquoted JS object keys into valid JSON
   try {
     const jsonified = cleaned
       .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
@@ -77,7 +76,7 @@ export async function onRequestGet(context) {
     const payload = {
       ok: true,
       appName: 'Bhumi-Go',
-      version: '2.1.0-secure',
+      version: '3.0.0-secure',
       serverTimestamp: new Date().toISOString(),
       region: country,
       rayId: cfRay,
