@@ -1,12 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v3.6 — UNCUT)
- * - Fixed ISO/IEC 18004 Format Bit Order (14 - i & i < 7) so Google Lens & Every
- *   Phone Camera Immediately Decodes the Scannable App URL on Gate Posters
- * - Eliminates Vertical Layout Jump ("Jhatka") When Switching Tool Categories
- * - Re-Hydrates Active Tool on Page Refresh (#more/tool/...)
- * - 3 High-Contrast Gate Themes + Anti-Spam Phone Shield + 1240x1754px HD PNG Export
- *   + Clean Android/Desktop A4 Print/PDF via BhumiRouter.printDocumentHTML()
+ * BHUMI-GO MORE FEATURES HUB & 10-DESIGN QR GATE POSTER ENGINE (BATCH 8 v3.7 — UNCUT)
+ * - 10 Distinct QR Poster Designs with Different Emojis, Background Colors,
+ *   Gradients & Card Frame Styles
+ * - Owner-Only Property Filter: Shows ONLY the logged-in user's own posted
+ *   properties/rooms so they never have to hunt through dummy sample listings
+ * - Multi-Line Word-Wrapped & Auto-Fitted 1240x1754 HD PNG Export (Zero text
+ *   cut-off mid-word and zero border overflow)
+ * - ISO/IEC 18004 Byte-Mode QR Code Matrix Generator (Versions 1 to 10, ECC-M)
  * ============================================================================
  */
 
@@ -21,7 +22,7 @@
       category: 'growth',
       tag: 'Viral Owner Tool',
       title: 'Printable QR "TO-LET" Gate Poster',
-      desc: 'Apne gate par lagane ke liye 1-click A4 QR poster banayein.'
+      desc: '10 designs & emojis ke sath gate par lagane wala A4 QR poster banayein.'
     },
     {
       id: 'unit-converter',
@@ -99,6 +100,142 @@
       tag: 'Smart Guide',
       title: 'Visit Checklist & Token Slip',
       desc: 'Ghar inspection list aur advance token acknowledgement slip.'
+    }
+  ];
+
+  /* ==========================================================================
+     10 DISTINCT QR POSTER DESIGNS (EMOJIS, COLORS, GRADIENTS & FRAME STYLES)
+     ========================================================================== */
+  const QR_POSTER_DESIGNS = [
+    {
+      id: 'forest_classic',
+      name: 'Forest Classic',
+      styleTag: 'Ribbon Style',
+      emoji: '🏡',
+      primary: '#1B5E3A',
+      headerGrad1: '#1B5E3A',
+      headerGrad2: '#13452A',
+      soft: '#EBF3EE',
+      cardBg: '#FFFFFF',
+      dark: '#13221B',
+      layoutClass: ''
+    },
+    {
+      id: 'royal_gold',
+      name: 'Royal Emerald',
+      styleTag: 'Arch Card',
+      emoji: '👑',
+      primary: '#B45309',
+      headerGrad1: '#13221B',
+      headerGrad2: '#1B5E3A',
+      soft: '#FEF3C7',
+      cardBg: '#FFFBEB',
+      dark: '#13221B',
+      layoutClass: 'style-badge-arch'
+    },
+    {
+      id: 'crimson_alert',
+      name: 'Crimson Alert',
+      styleTag: 'Framed Top',
+      emoji: '🚨',
+      primary: '#B91C1C',
+      headerGrad1: '#DC2626',
+      headerGrad2: '#991B1B',
+      soft: '#FEF2F2',
+      cardBg: '#FFFFFF',
+      dark: '#7F1D1D',
+      layoutClass: 'style-framed-top'
+    },
+    {
+      id: 'ocean_blue',
+      name: 'Ocean Royal',
+      styleTag: 'Arch Card',
+      emoji: '🌊',
+      primary: '#1D4ED8',
+      headerGrad1: '#2563EB',
+      headerGrad2: '#1E3A8A',
+      soft: '#EFF6FF',
+      cardBg: '#F8FAFC',
+      dark: '#1E3A8A',
+      layoutClass: 'style-badge-arch'
+    },
+    {
+      id: 'student_pg',
+      name: 'Student PG Teal',
+      styleTag: 'Ribbon Style',
+      emoji: '🎓',
+      primary: '#0F766E',
+      headerGrad1: '#0D9488',
+      headerGrad2: '#115E59',
+      soft: '#F0FDFA',
+      cardBg: '#FFFFFF',
+      dark: '#134E4A',
+      layoutClass: ''
+    },
+    {
+      id: 'sunset_amber',
+      name: 'Warm Sunset',
+      styleTag: 'Framed Top',
+      emoji: '☀️',
+      primary: '#C2410C',
+      headerGrad1: '#EA580C',
+      headerGrad2: '#9A3412',
+      soft: '#FFF7ED',
+      cardBg: '#FFFBF5',
+      dark: '#7C2D12',
+      layoutClass: 'style-framed-top'
+    },
+    {
+      id: 'luxury_plum',
+      name: 'Luxury Villa',
+      styleTag: 'Arch Card',
+      emoji: '💎',
+      primary: '#6D28D9',
+      headerGrad1: '#7C3AED',
+      headerGrad2: '#4C1D95',
+      soft: '#F5F3FF',
+      cardBg: '#FAF5FF',
+      dark: '#4C1D95',
+      layoutClass: 'style-badge-arch'
+    },
+    {
+      id: 'plot_olive',
+      name: 'Plot & Land',
+      styleTag: 'Ribbon Style',
+      emoji: '🗺️',
+      primary: '#3F6212',
+      headerGrad1: '#4D7C0F',
+      headerGrad2: '#365314',
+      soft: '#F7FEE7',
+      cardBg: '#FFFFFF',
+      dark: '#1A2E05',
+      layoutClass: ''
+    },
+    {
+      id: 'shop_cyan',
+      name: 'Shop & Office',
+      styleTag: 'Framed Top',
+      emoji: '🏪',
+      primary: '#0369A1',
+      headerGrad1: '#0284C7',
+      headerGrad2: '#0C4A6E',
+      soft: '#F0F9FF',
+      cardBg: '#FFFFFF',
+      dark: '#0C4A6E',
+      layoutClass: 'style-framed-top'
+    },
+    {
+      id: 'mono_inksaver',
+      name: 'B&W Ink-Saver',
+      styleTag: 'Print Saver',
+      emoji: '🖨️',
+      primary: '#111827',
+      headerGrad1: '#1F2937',
+      headerGrad2: '#111827',
+      soft: '#F3F4F6',
+      cardBg: '#FFFFFF',
+      dark: '#111827',
+      layoutClass: ''
     }
   ];
 
@@ -343,7 +480,6 @@
         goingUp = !goingUp;
       }
 
-      // ISO/IEC 18004 Exact Format Info Placement (MSB Bit 14 First, Split 7 + 8 on Secondary)
       const fmtBits = 0x5412;
       const fmtCoords = [
         [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
@@ -382,25 +518,75 @@
   })();
 
   /* ==========================================================================
-     MORE FEATURES HUB + QR GATE POSTER CONTROLLER
+     MORE FEATURES HUB + 10-DESIGN QR GATE POSTER CONTROLLER
      ========================================================================== */
   let hubSearchText = '';
   let hubActiveCat = 'all';
   let activeToolId = 'qr-tolet';
   let hubInitialized = false;
+  let lastHydratedUserUid = '';
 
   let posterDraft = {
-    selectedPropId: 'BG-101',
-    theme: 'forest',
+    selectedPropId: '',
+    designId: 'forest_classic',
     headline: 'TO-LET',
-    subHeadline: 'Modern 3BHK Independent Floor with Balcony',
-    priceBadge: '₹14,500 / Month',
+    subHeadline: 'Direct Owner Property Available',
+    priceBadge: '₹0 Brokerage',
     highlights: '24x7 Water Supply • Separate Sub-Meter • 0% Brokerage',
-    locationText: 'Boring Road, Patna',
-    ownerName: 'Rajesh Verma',
-    ownerMobile: '9835241890',
+    locationText: 'Patna, Bihar',
+    ownerName: 'Direct Owner',
+    ownerMobile: '',
     hidePhoneOnGate: true
   };
+
+  function getDesignSpec(designId) {
+    return QR_POSTER_DESIGNS.find((d) => d.id === designId) || QR_POSTER_DESIGNS[0];
+  }
+
+  /**
+   * Canvas Text Helper 1: Word-wraps text cleanly across lines (NEVER chops mid-word)
+   */
+  function drawWrappedLines(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
+    const words = String(text || '').trim().split(/\s+/);
+    if (!words.length || !words[0]) return startY;
+
+    const lines = [];
+    let currentLine = words[0];
+
+    for (let i = 1; i < words.length; i++) {
+      const testLine = `${currentLine} ${words[i]}`;
+      if (ctx.measureText(testLine).width <= maxWidth) {
+        currentLine = testLine;
+      } else {
+        lines.push(currentLine);
+        currentLine = words[i];
+      }
+    }
+    lines.push(currentLine);
+
+    const finalLines = lines.slice(0, maxLines);
+    let y = startY;
+    for (let i = 0; i < finalLines.length; i++) {
+      ctx.fillText(finalLines[i], centerX, y);
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  /**
+   * Canvas Text Helper 2: Auto-shrinks font size until single line fits inside maxWidth
+   */
+  function drawAutoFitLine(ctx, text, centerX, y, maxWidth, startPx, minPx, weight = '900') {
+    let fontSize = startPx;
+    const str = String(text || '');
+    while (fontSize > minPx) {
+      ctx.font = `${weight} ${fontSize}px sans-serif`;
+      if (ctx.measureText(str).width <= maxWidth) break;
+      fontSize -= 2;
+    }
+    ctx.font = `${weight} ${fontSize}px sans-serif`;
+    ctx.fillText(str, centerX, y);
+  }
 
   const BhumiToolsHub = {
     init() {
@@ -410,6 +596,14 @@
       this.registerQrPosterTool();
       this.upgradeMoreFeaturesHubDOM();
       this.bindRouterStageEvents();
+
+      if (window.BhumiCloud && typeof window.BhumiCloud.onAuthStateChange === 'function') {
+        window.BhumiCloud.onAuthStateChange(() => {
+          if (activeToolId === 'qr-tolet' && document.getElementById('activeToolWorkspaceMount')) {
+            this.renderQrPosterWorkspace(document.getElementById('activeToolWorkspaceMount'));
+          }
+        });
+      }
 
       if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('tool')) {
         const top = window.BhumiRouter.getTopOverlay();
@@ -442,7 +636,6 @@
       const moreGrid = document.getElementById('moreFeaturesMount');
       if (!moreGrid) return;
 
-      // Prevent vertical "jhatka" layout jump when filtering from 12 cards down to 2 cards
       moreGrid.style.minHeight = '420px';
       moreGrid.style.alignContent = 'start';
 
@@ -477,13 +670,13 @@
           <div class="hub-spotlight-banner" onclick="BhumiToolsHub.launchToolDirect('qr-tolet')">
             <div style="min-width: 0; flex: 1;">
               <span style="display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; background: rgba(255,255,255,0.2); padding: 3px 9px; border-radius: 9999px; margin-bottom: 5px;">
-                ★ MOST POPULAR FOR PROPERTY OWNERS
+                ★ 10 DESIGN TEMPLATES &amp; EMOJIS
               </span>
               <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 3px;">
                 Printable QR "TO-LET" Gate Poster
               </h3>
               <p style="font-size: 12px; opacity: 0.9;">
-                Apne gate par chipkane ke liye 1-click A4 QR poster banayein.
+                Sirf apni posted property ke liye 10 colorful QR poster designs banayein.
               </p>
             </div>
             <div style="width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; color: #1B5E3A; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -620,17 +813,6 @@
         renderFn(workspace);
       } else if (retryAttempt < 6) {
         setTimeout(() => this.openToolStage(meta.id, retryAttempt + 1), 150);
-      } else if (workspace) {
-        workspace.innerHTML = `
-          <div class="bg-empty-box">
-            <div class="bg-empty-icon">🛠️</div>
-            <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 6px;">${meta.title}</h3>
-            <p style="font-size: 12.5px; color: #52665B; margin-bottom: 12px;">${meta.desc}</p>
-            <button type="button" class="bg-cta-green" onclick="BhumiToolsHub.openToolStage('${meta.id}', 0)">
-              🔄 Reload Tool
-            </button>
-          </div>
-        `;
       }
     },
 
@@ -638,22 +820,35 @@
       this.launchToolDirect(toolId);
     },
 
+    /* ========================================================================
+       TOOL #1: 10-DESIGN QR GATE POSTER (ONLY USER'S OWN POSTED PROPERTIES)
+       ======================================================================== */
     registerQrPosterTool() {
       window.BhumiToolsRegistry['qr-tolet'] = (workspaceEl) => {
         this.renderQrPosterWorkspace(workspaceEl);
       };
     },
 
-    getAllAvailableProperties() {
-      if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function') {
-        return window.BhumiHomeFeed.getAllProperties();
-      }
-      return [];
+    getOwnerExclusiveProperties() {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const all =
+        window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function'
+          ? window.BhumiHomeFeed.getAllProperties()
+          : [];
+
+      if (!user) return [];
+      return all.filter((p) => p.ownerId === user.uid);
     },
 
     applyPropertyToPoster(propId, rerender = true) {
-      const all = this.getAllAvailableProperties();
-      const prop = all.find((p) => p.id === propId) || all[0];
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const all =
+        window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function'
+          ? window.BhumiHomeFeed.getAllProperties()
+          : [];
+      const ownProps = this.getOwnerExclusiveProperties();
+      const sourcePool = ownProps.length > 0 ? ownProps : all;
+      const prop = sourcePool.find((p) => p.id === propId) || sourcePool[0];
       if (!prop) return;
 
       posterDraft.selectedPropId = prop.id;
@@ -669,8 +864,8 @@
       posterDraft.priceBadge = `${prop.priceText}${prop.priceUnit || ''}`;
       posterDraft.highlights = `${(prop.amenities || []).slice(0, 3).join(' • ')} • 0% Brokerage`;
       posterDraft.locationText = prop.location;
-      posterDraft.ownerName = prop.ownerName || 'Direct Owner';
-      posterDraft.ownerMobile = prop.ownerMobile || '';
+      posterDraft.ownerName = prop.ownerName || (user ? user.name : 'Direct Owner');
+      posterDraft.ownerMobile = prop.ownerMobile || (user ? user.mobile : '');
 
       if (rerender) {
         const ws = document.getElementById('activeToolWorkspaceMount');
@@ -688,82 +883,111 @@
 
     renderQrPosterWorkspace(workspaceEl) {
       if (!workspaceEl) return;
-      const allProps = this.getAllAvailableProperties();
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const ownProps = this.getOwnerExclusiveProperties();
+      const s = window.BhumiSecurity.sanitize;
 
-      if (user && allProps.length > 0 && posterDraft.selectedPropId === 'BG-101') {
-        const ownProp = allProps.find((p) => p.ownerId === user.uid);
-        if (ownProp) {
-          this.applyPropertyToPoster(ownProp.id, false);
+      // Auto-select the user's own posted property as soon as auth/feed is ready
+      if (user && ownProps.length > 0) {
+        const stillBelongsToUser = ownProps.some((p) => p.id === posterDraft.selectedPropId);
+        if (!stillBelongsToUser || lastHydratedUserUid !== user.uid) {
+          lastHydratedUserUid = user.uid;
+          this.applyPropertyToPoster(ownProps[0].id, false);
         }
+      } else if (!posterDraft.selectedPropId) {
+        this.applyPropertyToPoster('BG-101', false);
       }
 
-      const s = window.BhumiSecurity.sanitize;
-      const propOptionsHTML = allProps
-        .map(
-          (p) => `
-          <option value="${s(p.id)}" ${p.id === posterDraft.selectedPropId ? 'selected' : ''}>
-            ${s(p.id)} — ${s(p.title)} (${s(p.priceText)})
-          </option>
-        `
-        )
-        .join('');
+      // Build Owner-Only Property Selector (NO dummy BG-101..BG-110 clutter for logged-in owners!)
+      let ownerPropertySectionHTML = '';
+      if (!user) {
+        ownerPropertySectionHTML = `
+          <div style="background:#F4F7F5;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:#52665B;">Apni posted property ka QR poster banane ke liye Google se login karein:</span>
+            <button type="button" class="bg-cta-green" style="height:32px;font-size:11.5px;" onclick="BhumiCloud.openGoogleLoginSheet()">Login →</button>
+          </div>
+        `;
+      } else if (ownProps.length === 0) {
+        ownerPropertySectionHTML = `
+          <div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:14px;padding:12px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="min-width:0;flex:1;">
+              <strong style="display:block;font-size:12.5px;color:#78350F;">Aapne abhi koi property post nahi ki hai</strong>
+              <span style="font-size:11px;color:#92400E;">Neeche sample preview dikh raha hai — apni property post karte hi yahan sirf aapki listing dikhegi!</span>
+            </div>
+            <button type="button" class="bg-cta-green" style="height:32px;font-size:11.5px;" onclick="BhumiPostWizard.launchNewProperty()">+ Post Property</button>
+          </div>
+        `;
+      } else {
+        ownerPropertySectionHTML = `
+          <div class="wiz-field-group" style="margin-bottom: 12px;">
+            <label class="wiz-label">Aapki Posted Properties (${ownProps.length}) — Poster Ke Liye Chunein</label>
+            <div class="qr-own-props-list">
+              ${ownProps
+                .map((p) => {
+                  const isSel = p.id === posterDraft.selectedPropId;
+                  return `
+                    <button
+                      type="button"
+                      class="qr-own-prop-option ${isSel ? 'active' : ''}"
+                      onclick="BhumiToolsHub.applyPropertyToPoster('${s(p.id)}', true)"
+                    >
+                      <div style="min-width:0;flex:1;">
+                        <strong style="display:block;font-size:13px;color:#13221B;">${s(p.title)}</strong>
+                        <span style="font-size:11px;color:#52665B;">${s(p.id)} • ${s(p.priceText)}${s(p.priceUnit || '')} • 📍 ${s(p.location)}</span>
+                      </div>
+                      <span class="qr-own-prop-radio">${isSel ? '✓' : ''}</span>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Build 10 Distinct QR Poster Design Tiles
+      const tenDesignsHTML = QR_POSTER_DESIGNS.map((d) => {
+        const isActive = posterDraft.designId === d.id;
+        return `
+          <button
+            type="button"
+            class="qr-design-tile ${isActive ? 'active' : ''}"
+            style="${isActive ? `border-color:${d.primary};background:${d.soft};` : ''}"
+            onclick="BhumiToolsHub.setPosterDesign('${d.id}')"
+          >
+            <span
+              class="qr-design-swatch"
+              style="background: linear-gradient(135deg, ${d.headerGrad1} 0%, ${d.headerGrad2} 100%);"
+            >
+              ${d.emoji}
+            </span>
+            <span class="qr-design-name">${d.name}</span>
+            <span class="qr-design-style-tag">${d.styleTag}</span>
+          </button>
+        `;
+      }).join('');
 
       const headlineChips = ['TO-LET', 'ROOM AVAILABLE', 'FLAT FOR RENT', 'PLOT FOR SALE', 'SHOP FOR RENT'];
       const scanUrl = this.getScannablePropertyUrl();
 
       workspaceEl.innerHTML = `
         <div class="tool-hero-banner">
-          <span class="tool-hero-badge">VIRAL OWNER GROWTH TOOL • ISO SCANNABLE QR</span>
+          <span class="tool-hero-badge">10 COLORFUL GATE DESIGNS • ISO SCANNABLE QR</span>
           <h3>Printable QR "TO-LET" Gate Poster</h3>
-          <p>Apne gate par chipkane ke liye A4 QR poster banayein. Phone camera ya Google Lens se QR scan karte hi seedha aapka Bhumi-Go app/page khulega!</p>
+          <p>Apne ghar, room ya plot ke gate par chipkane ke liye 10 alag-alag Emoji aur Color Designs mein se chunein. Scan karte hi seedha Bhumi-Go app khulega!</p>
         </div>
 
         <div class="tool-work-card">
           <div class="tool-card-heading">
-            <span>1. Auto-Fill Property &amp; Gate Theme</span>
+            <span>1. Your Property &amp; 10 Poster Designs</span>
             <span class="bg-zero-pill">${s(posterDraft.selectedPropId)}</span>
           </div>
 
-          <div class="wiz-field-group">
-            <label class="wiz-label" for="qrPropertyPicker">Select Your Listed Property</label>
-            <select
-              id="qrPropertyPicker"
-              class="tool-select"
-              onchange="BhumiToolsHub.applyPropertyToPoster(this.value, true)"
-            >
-              ${propOptionsHTML}
-            </select>
-          </div>
+          ${ownerPropertySectionHTML}
 
-          <label class="wiz-label">Poster Color Theme</label>
-          <div class="qr-theme-selector-grid">
-            <button
-              type="button"
-              class="qr-theme-card-btn ${posterDraft.theme === 'forest' ? 'active' : ''}"
-              onclick="BhumiToolsHub.setPosterTheme('forest')"
-            >
-              <span class="qr-swatch-circle" style="background: #1B5E3A;"></span>
-              <span>Forest Green</span>
-            </button>
-
-            <button
-              type="button"
-              class="qr-theme-card-btn ${posterDraft.theme === 'crimson' ? 'active' : ''}"
-              onclick="BhumiToolsHub.setPosterTheme('crimson')"
-            >
-              <span class="qr-swatch-circle" style="background: #B91C1C;"></span>
-              <span>Crimson Alert</span>
-            </button>
-
-            <button
-              type="button"
-              class="qr-theme-card-btn ${posterDraft.theme === 'mono' ? 'active' : ''}"
-              onclick="BhumiToolsHub.setPosterTheme('mono')"
-            >
-              <span class="qr-swatch-circle" style="background: #111827;"></span>
-              <span>B&amp;W Ink-Saver</span>
-            </button>
+          <label class="wiz-label">Choose Poster Design &amp; Emoji Theme (10 Designs)</label>
+          <div class="qr-designs-grid-10">
+            ${tenDesignsHTML}
           </div>
 
           <div class="wiz-field-group">
@@ -863,22 +1087,9 @@
     },
 
     buildA4GatePosterMarkup() {
-      const themeClass =
-        posterDraft.theme === 'crimson'
-          ? 'theme-crimson'
-          : posterDraft.theme === 'mono'
-          ? 'theme-mono'
-          : '';
-
-      const qrHex =
-        posterDraft.theme === 'crimson'
-          ? '#7F1D1D'
-          : posterDraft.theme === 'mono'
-          ? '#111827'
-          : '#13221B';
-
+      const d = getDesignSpec(posterDraft.designId);
       const targetUrl = this.getScannablePropertyUrl();
-      const qrSvgMarkup = IsoQrEngine.toSVG(targetUrl, qrHex);
+      const qrSvgMarkup = IsoQrEngine.toSVG(targetUrl, d.dark);
       const s = window.BhumiSecurity.sanitize;
 
       const ownerFooterText =
@@ -886,10 +1097,13 @@
           ? `Direct Owner: ${s(posterDraft.ownerName)} • 📞 +91 ${s(posterDraft.ownerMobile)}`
           : `Direct Owner: ${s(posterDraft.ownerName)} • Scan QR Above to Open App & Unlock Contact`;
 
+      const cssVars = `--poster-primary:${d.primary};--poster-soft:${d.soft};--poster-card-bg:${d.cardBg};--poster-header-bg:linear-gradient(135deg, ${d.headerGrad1} 0%, ${d.headerGrad2} 100%);`;
+
       return `
-        <div class="a4-gate-poster-card ${themeClass}">
+        <div class="a4-gate-poster-card ${d.layoutClass}" style="${cssVars}">
           <div class="poster-ribbon-top">
             <span class="poster-broker-pill">DIRECT OWNER • 0% BROKERAGE</span>
+            <div class="poster-emoji-badge">${d.emoji}</div>
             <div class="poster-main-headline">${s(posterDraft.headline || 'TO-LET')}</div>
             <div class="poster-sub-title">${s(posterDraft.subHeadline)}</div>
           </div>
@@ -903,7 +1117,7 @@
 
             <div class="poster-qr-box">
               ${qrSvgMarkup}
-              <span class="poster-scan-caption">📱 Scan QR to Open Bhumi-Go App &amp; Contact Owner</span>
+              <span class="poster-scan-caption">📱 Scan QR to Open App &amp; Contact</span>
             </div>
 
             <div class="poster-owner-line">
@@ -925,8 +1139,8 @@
       }
     },
 
-    setPosterTheme(theme) {
-      posterDraft.theme = theme;
+    setPosterDesign(designId) {
+      posterDraft.designId = designId;
       const ws = document.getElementById('activeToolWorkspaceMount');
       if (ws) this.renderQrPosterWorkspace(ws);
     },
@@ -956,9 +1170,14 @@
       }
     },
 
+    /**
+     * Generates Crisp 1240x1754 HD PNG Poster with Word-Wrapped Title & Auto-Fitted Caption
+     * (Fixes mid-word slicing & fixes "SCAN QR..." crossing the green QR border)
+     */
     downloadHighResPosterPNG() {
       window.BhumiRouter.showToast('Generating HD 1240×1754 A4 Poster...');
 
+      const d = getDesignSpec(posterDraft.designId);
       const W = 1240;
       const H = 1754;
       const canvas = document.createElement('canvas');
@@ -966,69 +1185,109 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      const colors =
-        posterDraft.theme === 'crimson'
-          ? { primary: '#B91C1C', soft: '#FEF2F2', dark: '#7F1D1D' }
-          : posterDraft.theme === 'mono'
-          ? { primary: '#111827', soft: '#F3F4F6', dark: '#111827' }
-          : { primary: '#1B5E3A', soft: '#EBF3EE', dark: '#13221B' };
-
-      ctx.fillStyle = '#FFFFFF';
+      // Outer Card Background & Thick Border
+      ctx.fillStyle = d.cardBg;
       ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = colors.primary;
+      ctx.strokeStyle = d.primary;
       ctx.lineWidth = 24;
       ctx.strokeRect(24, 24, W - 48, H - 48);
 
-      ctx.fillStyle = colors.primary;
-      ctx.fillRect(24, 24, W - 48, 430);
+      // Header Gradient Block
+      const hdrGrad = ctx.createLinearGradient(0, 24, W, 480);
+      hdrGrad.addColorStop(0, d.headerGrad1);
+      hdrGrad.addColorStop(1, d.headerGrad2);
+      ctx.fillStyle = hdrGrad;
+
+      if (d.layoutClass === 'style-framed-top') {
+        ctx.beginPath();
+        ctx.roundRect(54, 54, W - 108, 430, 36);
+        ctx.fill();
+      } else {
+        ctx.fillRect(24, 24, W - 48, 460);
+      }
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.fillText('DIRECT OWNER • 0% BROKERAGE', W / 2, 105);
 
+      // Top Pill + Emoji
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = 'bold 27px sans-serif';
+      ctx.fillText(`${d.emoji}  DIRECT OWNER • 0% BROKERAGE  ${d.emoji}`, W / 2, 108);
+
+      // Auto-Fitted Headline (Never overflows width)
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 130px sans-serif';
-      ctx.fillText((posterDraft.headline || 'TO-LET').toUpperCase(), W / 2, 265);
+      drawAutoFitLine(
+        ctx,
+        (posterDraft.headline || 'TO-LET').toUpperCase(),
+        W / 2,
+        245,
+        W - 160,
+        122,
+        72,
+        '900'
+      );
 
-      ctx.font = 'bold 42px sans-serif';
-      ctx.fillText((posterDraft.subHeadline || '').slice(0, 44), W / 2, 365);
+      // Word-Wrapped Property Title (2 clean lines, NEVER cuts mid-word!)
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.font = 'bold 38px sans-serif';
+      drawWrappedLines(ctx, posterDraft.subHeadline || '', W / 2, 325, W - 160, 48, 2);
 
-      ctx.fillStyle = colors.soft;
+      // Rent / Price Pill
+      ctx.fillStyle = d.soft;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - 330, 505, 660, 108, 54);
+      ctx.roundRect(W / 2 - 350, 520, 700, 104, 52);
       ctx.fill();
-      ctx.strokeStyle = colors.primary;
+      ctx.strokeStyle = d.primary;
       ctx.lineWidth = 5;
       ctx.stroke();
 
-      ctx.fillStyle = colors.primary;
-      ctx.font = '900 56px sans-serif';
-      ctx.fillText(posterDraft.priceBadge || '', W / 2, 578);
+      ctx.fillStyle = d.primary;
+      drawAutoFitLine(ctx, posterDraft.priceBadge || '', W / 2, 590, 640, 54, 34, '900');
 
+      // Word-Wrapped Highlights & Location (2 lines max, zero cut-off)
       ctx.fillStyle = '#1F2937';
-      ctx.font = 'bold 33px sans-serif';
-      ctx.fillText((posterDraft.highlights || '').slice(0, 56), W / 2, 685);
+      ctx.font = 'bold 30px sans-serif';
+      const afterHighY = drawWrappedLines(
+        ctx,
+        posterDraft.highlights || '',
+        W / 2,
+        680,
+        W - 150,
+        40,
+        2
+      );
 
       ctx.fillStyle = '#4B5563';
-      ctx.font = 'bold 35px sans-serif';
-      ctx.fillText(`Location: ${posterDraft.locationText || ''}`, W / 2, 745);
+      drawAutoFitLine(
+        ctx,
+        `📍 ${posterDraft.locationText || ''}`,
+        W / 2,
+        Math.max(765, afterHighY + 12),
+        W - 150,
+        34,
+        24,
+        'bold'
+      );
 
+      // ISO Scannable QR Box (Wide enough so caption NEVER touches border!)
       const { size, modules } = IsoQrEngine.buildMatrix(this.getScannablePropertyUrl());
-      const targetBox = 560;
+      const targetBox = 510;
       const cell = Math.floor(targetBox / (size + 8));
       const qrDim = cell * (size + 8);
+      const boxWidth = Math.max(qrDim + 120, 660);
+      const boxHeight = qrDim + 135;
+      const boxX = Math.floor((W - boxWidth) / 2);
       const qrX = Math.floor((W - qrDim) / 2);
-      const qrY = 805;
-
-      ctx.strokeStyle = colors.primary;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(qrX - 24, qrY - 24, qrDim + 48, qrDim + 115);
+      const qrY = 825;
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(qrX, qrY, qrDim, qrDim);
-      ctx.fillStyle = colors.dark;
+      ctx.beginPath();
+      ctx.roundRect(boxX, qrY - 24, boxWidth, boxHeight, 28);
+      ctx.fill();
+      ctx.strokeStyle = d.primary;
+      ctx.lineWidth = 6;
+      ctx.stroke();
 
+      ctx.fillStyle = d.dark;
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           if (modules[r][c] === 1) {
@@ -1037,24 +1296,33 @@
         }
       }
 
-      ctx.fillStyle = colors.primary;
-      ctx.font = '900 30px sans-serif';
-      ctx.fillText('SCAN QR TO OPEN BHUMI-GO APP & CONTACT', W / 2, qrY + qrDim + 54);
+      // Caption strictly auto-fitted inside boxWidth - 48px
+      ctx.fillStyle = d.primary;
+      drawAutoFitLine(
+        ctx,
+        '📱 SCAN QR TO OPEN APP & CONTACT',
+        W / 2,
+        qrY + qrDim + 64,
+        boxWidth - 48,
+        28,
+        20,
+        '900'
+      );
 
+      // Owner Footer (Auto-fitted inside poster width)
       ctx.fillStyle = '#111827';
-      ctx.font = 'bold 36px sans-serif';
       const footerLine =
         !posterDraft.hidePhoneOnGate && posterDraft.ownerMobile
-          ? `Owner: ${posterDraft.ownerName} • +91 ${posterDraft.ownerMobile}`
-          : `Direct Owner: ${posterDraft.ownerName} • Scan QR Above to Open App`;
-      ctx.fillText(footerLine, W / 2, 1565);
+          ? `Direct Owner: ${posterDraft.ownerName} • +91 ${posterDraft.ownerMobile}`
+          : `Direct Owner: ${posterDraft.ownerName} • Scan QR Above to Unlock Contact`;
+      drawAutoFitLine(ctx, footerLine, W / 2, 1565, W - 130, 33, 22, 'bold');
 
       ctx.fillStyle = '#6B7280';
-      ctx.font = 'bold 28px sans-serif';
+      ctx.font = 'bold 27px sans-serif';
       ctx.fillText(`bhumi-go.pages.dev • Listing ID: ${posterDraft.selectedPropId}`, W / 2, 1655);
 
       const link = document.createElement('a');
-      link.download = `BhumiGo-TOLET-${posterDraft.selectedPropId}.png`;
+      link.download = `BhumiGo-${d.id}-${posterDraft.selectedPropId}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
       window.BhumiRouter.showToast('HD Gate Poster Saved to Gallery! ✓');
