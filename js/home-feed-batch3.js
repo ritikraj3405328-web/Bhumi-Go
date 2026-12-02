@@ -1,11 +1,12 @@
 /**
  * ============================================================================
- * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & VIRAL 5-SHARE ENGINE (v3.2 — UNCUT)
+ * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & VERIFIED 5-SHARE ENGINE (v3.3 — UNCUT)
  * - Real-Time Firebase Firestore Sync (properties + platform_config) with Zero localStorage
  * - Verified Indian Inventory (10 Properties across Houses, Flats, Rooms/PG, Plots, Shops)
  *   with Real HD Property Photography + Automatic SVG Artwork Fallback
- * - Viral 5-Share Top Featured Progress Bar & 1-Tap Card WhatsApp Share Reward:
- *   Sharing 5 listings of other owners promotes user's own listings to ★ Top Featured
+ * - Anti-Cheat WhatsApp Share Verification:
+ *   Tracks real app-switch to WhatsApp + minimum 5-second send dwell time before
+ *   crediting a share toward the 5-Share ★ Top Featured Reward
  * - Filters out 5-Report Auto-Suspended / Blocked Listings in Real-Time
  * - Smart Locality / Listing ID Autocomplete + Session Recent Searches
  * - 60fps Dual-Thumb Budget Range Slider + Multi-Criteria Filter Sheet with Live Count
@@ -504,6 +505,10 @@
   let compareSelectionIds = [];
   let sessionRecentSearches = [];
 
+  // Anti-cheat WhatsApp share session tracker (requires real app switch + >= 5s send time)
+  let pendingWhatsAppShare = null;
+  let shareVisibilityListenerBound = false;
+
   let feedFilter = {
     mode: 'rent',
     category: 'all',
@@ -529,12 +534,48 @@
       feedInitialized = true;
       this.upgradeHomeMarkup();
       this.bindSearchAndCategoryEvents();
+      this.bindWhatsAppReturnVerifier();
       this.bindCloudListeners();
       this.renderAllHomeSections();
     },
 
     /* ========================================================================
-       3. UPGRADE HOME SCREEN CONTAINERS (VIRAL SHARE BAR + CAROUSEL + COMPARE)
+       3. ANTI-CHEAT WHATSAPP SHARE VERIFICATION (APP SWITCH + >= 5 SEC DWELL)
+       ======================================================================== */
+    bindWhatsAppReturnVerifier() {
+      if (shareVisibilityListenerBound) return;
+      shareVisibilityListenerBound = true;
+
+      document.addEventListener('visibilitychange', async () => {
+        if (!pendingWhatsAppShare) return;
+
+        if (document.hidden) {
+          // User actually switched out of browser into WhatsApp
+          pendingWhatsAppShare.leftAppAt = Date.now();
+          return;
+        }
+
+        // User returned back to Bhumi-Go
+        const attempt = pendingWhatsAppShare;
+        pendingWhatsAppShare = null;
+
+        const awayDurationMs = attempt.leftAppAt ? Date.now() - attempt.leftAppAt : 0;
+
+        if (awayDurationMs < 5000) {
+          window.BhumiRouter.showToast(
+            '⚠️ Share cancel hua — WhatsApp par kisi ko send karke wapas aayein (min 5 sec)'
+          );
+          return;
+        }
+
+        if (window.BhumiCloud && typeof window.BhumiCloud.recordOtherListingShare === 'function') {
+          await window.BhumiCloud.recordOtherListingShare(attempt.propId, attempt.ownerId);
+        }
+      });
+    },
+
+    /* ========================================================================
+       4. UPGRADE HOME SCREEN CONTAINERS (VIRAL SHARE BAR + CAROUSEL + COMPARE)
        ======================================================================== */
     upgradeHomeMarkup() {
       const homeRoute = document.getElementById('route-home');
@@ -620,7 +661,7 @@
     },
 
     /* ========================================================================
-       4. REAL-TIME FIRESTORE & AUTH SYNC (ZERO LOCALSTORAGE)
+       5. REAL-TIME FIRESTORE & AUTH SYNC (ZERO LOCALSTORAGE)
        ======================================================================== */
     bindCloudListeners() {
       if (!window.BhumiCloud) return;
@@ -754,6 +795,8 @@
       }
 
       const countShown = Math.min(5, prog.count || 0);
+      const nextStepNum = Math.min(5, countShown + 1);
+
       mount.innerHTML = `
         <div style="background:#FFFFFF;border:1.5px solid #CFE0D6;border-radius:16px;padding:10px 13px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--shadow-sm);">
           <div style="min-width:0;flex:1;">
@@ -762,7 +805,7 @@
               <span class="bg-zero-pill">${countShown}/5 Shared</span>
             </div>
             <span style="display:block;font-size:11px;color:#52665B;line-height:1.35;">
-              Doosre owners ki 5 listings WhatsApp par share karein → Aapki listing Top Featured mein dikhegi!
+              Doosre owners ki 5 listings WhatsApp par send karein → Aapki listing Top Featured mein dikhegi!
             </span>
           </div>
           <button
@@ -771,7 +814,7 @@
             style="height:32px;padding:0 12px;font-size:11px;flex-shrink:0;"
             onclick="BhumiHomeFeed.quickShareNextUnshared()"
           >
-            📤 Share (1/5)
+            📤 Share (${nextStepNum}/5)
           </button>
         </div>
       `;
@@ -802,11 +845,26 @@
         return;
       }
 
+      if (prop.ownerId && prop.ownerId === user.uid) {
+        window.BhumiRouter.showToast('Doosre owners ki 5 properties share karne par Top Featured unlock hota hai!');
+        return;
+      }
+
+      const prog = window.BhumiCloud.getViralShareProgress();
+      if (prog.sharedIds.includes(prop.id)) {
+        window.BhumiRouter.showToast(
+          prog.unlocked
+            ? '★ Aapka Top Featured pehle se unlock hai!'
+            : `Yeh property pehle hi share ho chuki hai (${prog.count}/5) — doosri property share karein`
+        );
+        return;
+      }
+
       const origin =
         window.location.origin && window.location.origin.startsWith('http')
           ? `${window.location.origin}${window.location.pathname}`
           : 'https://bhumi-go.pages.dev/';
-      const shareUrl = `${origin}#home/detail/${encodeURIComponent(prop.id)}`;
+      const shareUrl = `${origin}#home/detail/${encodeURIComponent(prop.id)}?ref=${encodeURIComponent(user.uid)}`;
       const msg = encodeURIComponent(
         `🏡 *${prop.title}* (${prop.statusLabel})\n` +
         `💰 Price: ${prop.priceText}${prop.priceUnit || ''} (0% Brokerage)\n` +
@@ -815,16 +873,20 @@
         `👉 Photos & Direct Contact: ${shareUrl}`
       );
 
-      // Record share in Firestore for the 5-Share Top Featured unlock
-      if (window.BhumiCloud && typeof window.BhumiCloud.recordOtherListingShare === 'function') {
-        await window.BhumiCloud.recordOtherListingShare(prop.id, prop.ownerId);
-      }
+      // Arm return-verification tracker; credit happens ONLY after real WhatsApp switch + >= 5s send time
+      pendingWhatsAppShare = {
+        propId: prop.id,
+        ownerId: prop.ownerId,
+        openedAt: Date.now(),
+        leftAppAt: 0
+      };
 
+      window.BhumiRouter.showToast('WhatsApp khul raha hai — kisi contact/group ko send karke wapas aayein...');
       window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener');
     },
 
     /* ========================================================================
-       5. UNIFIED PROPERTY INVENTORY & FILTERING ENGINE
+       6. UNIFIED PROPERTY INVENTORY & FILTERING ENGINE
        ======================================================================== */
     getAllProperties() {
       const map = new Map();
@@ -910,7 +972,7 @@
     },
 
     /* ========================================================================
-       6. BIND TOP BAR CONTROLS (SEARCH, CATEGORIES, MODE PILLS, SORT, FILTER)
+       7. BIND TOP BAR CONTROLS (SEARCH, CATEGORIES, MODE PILLS, SORT, FILTER)
        ======================================================================== */
     bindSearchAndCategoryEvents() {
       const searchInput = document.getElementById('globalSearchInput');
@@ -1106,7 +1168,7 @@
     },
 
     /* ========================================================================
-       7. RENDER HOME SECTIONS (VIRAL REWARD + FEATURED CAROUSEL + FEED)
+       8. RENDER HOME SECTIONS (VIRAL REWARD + FEATURED CAROUSEL + FEED)
        ======================================================================== */
     renderAllHomeSections() {
       this.renderViralShareRewardBar();
@@ -1265,7 +1327,7 @@
     },
 
     /* ========================================================================
-       8. CLOUD-SYNCED HEART FAVORITES (FIRESTORE ONLY — ZERO LOCALSTORAGE)
+       9. CLOUD-SYNCED HEART FAVORITES & COMPARE BAR
        ======================================================================== */
     async toggleCloudSave(propId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
@@ -1304,9 +1366,6 @@
       return Array.from(userSavedIds);
     },
 
-    /* ========================================================================
-       9. FLOATING 2-SLOT COMPARE SELECTION BAR
-       ======================================================================== */
     toggleCompareSlot(propId) {
       const idx = compareSelectionIds.indexOf(propId);
       if (idx !== -1) {
