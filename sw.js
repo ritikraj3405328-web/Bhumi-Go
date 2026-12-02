@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO SERVICE WORKER v2.0 (ALL 12 BATCHES SYNCED)
+ * BHUMI-GO SERVICE WORKER v2.2 (ALL 12 BATCHES SYNCED — UNCUT)
+ * - Strictly caches ONLY same-origin app assets (never intercepts Firebase/Google)
  * - Network-First HTML navigation (never serves stale white screen)
- * - Stale-While-Revalidate for v2.0 CSS & JS assets
- * - Bypasses Cloudflare /api/* endpoints and Firebase / Google Auth streams
+ * - Stale-While-Revalidate for v2.2 CSS & JS assets
  * ============================================================================
  */
 
-const CACHE_NAME = 'bhumigo-v2-complete';
+const CACHE_NAME = 'bhumigo-v2-2-complete';
 
 const STATIC_ASSETS = [
   './',
@@ -68,12 +68,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('googlesyndication.com')
-  ) {
+  // Never intercept Cloudflare Edge APIs or external Firebase/Google CDN scripts
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
 
