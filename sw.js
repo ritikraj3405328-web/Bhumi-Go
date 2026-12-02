@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO SERVICE WORKER v2.2 (ALL 12 BATCHES SYNCED — UNCUT)
- * - Strictly caches ONLY same-origin app assets (never intercepts Firebase/Google)
- * - Network-First HTML navigation (never serves stale white screen)
- * - Stale-While-Revalidate for v2.2 CSS & JS assets
+ * BHUMI-GO SERVICE WORKER v2.4 (NETWORK-FIRST FOR ALL APP ASSETS — UNCUT)
+ * - Deletes all stale v2.0/v2.2 caches immediately on activation
+ * - Network-First for HTML, CSS & JS so GitHub updates appear immediately
+ * - Strictly bypasses Cloudflare /api/* endpoints and external Firebase/Google CDNs
  * ============================================================================
  */
 
-const CACHE_NAME = 'bhumigo-v2-2-complete';
+const CACHE_NAME = 'bhumigo-v2-4-network-first';
 
 const STATIC_ASSETS = [
   './',
@@ -73,31 +73,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
+  // Network-First for all same-origin HTML, CSS & JS files (offline fallback to cache)
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const freshFetch = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || freshFetch;
-    })
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });
