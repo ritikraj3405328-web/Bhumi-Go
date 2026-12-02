@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * BHUMI-GO COMMUNITY GROWTH & LOCAL UTILITY TOOLS ENGINE (BATCH 11 — UNCUT)
- * - Registers 4 High-Engagement Tools inside window.BhumiToolsRegistry:
+ * BHUMI-GO COMMUNITY GROWTH & LOCAL UTILITY TOOLS ENGINE (BATCH 11 v2.3 — UNCUT)
+ * - Registers 4 High-Engagement Tools inside window.BhumiToolsRegistry immediately on load:
  *   1. 'post-requirement': Reverse-Search Demand Board (Firestore 'requirements' Sync)
  *      Tenants/Buyers post budget & locality; Landlords click "Offer My Property →"
  *   2. 'roommate-finder': Roommate & Flatmate Finder (Firestore 'roommates' Sync)
@@ -222,6 +222,7 @@
   let cloudVendors = [];
   let unsubReqs = null;
   let unsubRms = null;
+  let moduleInitialized = false;
 
   let reqFilterState = { mode: 'all', query: '' };
   let rmFilterState = { gender: 'all', query: '' };
@@ -234,8 +235,8 @@
   };
 
   let checklistToolState = {
-    subTab: 'checklist', // 'checklist' | 'token'
-    mode: 'room', // 'room' | 'plot'
+    subTab: 'checklist',
+    mode: 'room',
     checkedSet: new Set(),
     tokenDraft: {
       slipNo: `BG-TKN-${Math.floor(1000 + Math.random() * 8999)}`,
@@ -253,6 +254,8 @@
 
   const BhumiCommunityLocal = {
     init() {
+      if (moduleInitialized) return;
+      moduleInitialized = true;
       this.registerAllFourTools();
       this.bindCloudSync();
     },
@@ -330,10 +333,18 @@
           .catch(() => {});
       };
 
-      if (window.BhumiCloud) {
-        window.BhumiCloud.onAuthStateChange(() => attachStreams());
+      if (window.BhumiCloud && typeof window.BhumiCloud.onAuthStateChange === 'function') {
+        window.BhumiCloud.onAuthStateChange(() => {
+          attachStreams();
+          if (document.getElementById('b11DemandGridMount')) {
+            this.renderDemandBoardCards();
+          }
+          if (document.getElementById('b11RoommateGridMount')) {
+            this.renderRoommateCards();
+          }
+        });
       }
-      setTimeout(attachStreams, 1100);
+      setTimeout(attachStreams, 500);
     },
 
     getUnifiedRequirements() {
@@ -638,7 +649,7 @@
       const reqId = `REQ_${Date.now()}_${user.uid.slice(0, 5)}`;
       const reqDoc = {
         id: reqId,
-        userId: user.uid, // Matches firestore.rules: request.resource.data.userId == request.auth.uid
+        userId: user.uid,
         seekerName: user.name,
         seekerMobile: mobile,
         mode,
@@ -1041,7 +1052,7 @@
       const rmId = `RM_${Date.now()}_${user.uid.slice(0, 5)}`;
       const rmDoc = {
         id: rmId,
-        userId: user.uid, // Matches firestore.rules: request.resource.data.userId == request.auth.uid
+        userId: user.uid,
         posterName: user.name,
         posterMobile: mobile,
         postType,
@@ -1593,6 +1604,15 @@
       const tot = Number(d.agreedTotal) || 0;
       const bal = Math.max(0, tot - tok);
 
+      const fmtDate = (iso) => {
+        if (!iso) return '';
+        return new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+      };
+
       return `
         <div class="legal-a4-sheet">
           <div class="token-slip-frame">
@@ -1607,13 +1627,13 @@
             <div class="hra-amount-banner">Token Paid: ₹${tok.toLocaleString('en-IN')}/-</div>
 
             <p style="font-size: 12px; color: #111827; line-height: 1.6; margin: 7px 0 11px;">
-              Received sum of <b>₹${tok.toLocaleString('en-IN')}/-</b> via <b>${s(d.paymentMode)}</b> on <b>${formatIndianDate(d.dateISO)}</b> from Mr./Ms. <b>${s(d.payerName)}</b> as token advance towards <b>${s(d.propertyDesc)}</b>.
+              Received sum of <b>₹${tok.toLocaleString('en-IN')}/-</b> via <b>${s(d.paymentMode)}</b> on <b>${fmtDate(d.dateISO)}</b> from Mr./Ms. <b>${s(d.payerName)}</b> as token advance towards <b>${s(d.propertyDesc)}</b>.
             </p>
 
             <table class="legal-data-table">
               <tr><th>Agreed Monthly Rent / Price</th><td>₹${tot.toLocaleString('en-IN')}/-</td></tr>
               <tr><th>Token Advance Received</th><td><b>₹${tok.toLocaleString('en-IN')}/-</b></td></tr>
-              <tr><th>Balance Payable at Possession</th><td>₹${bal.toLocaleString('en-IN')}/- (By ${formatIndianDate(d.possessionDate)})</td></tr>
+              <tr><th>Balance Payable at Possession</th><td>₹${bal.toLocaleString('en-IN')}/- (By ${fmtDate(d.possessionDate)})</td></tr>
             </table>
 
             <div class="legal-signatures-grid">
@@ -1651,7 +1671,7 @@
         `• Owner: ${d.ownerName} | Payer: ${d.payerName}\n` +
         `• Token Paid: ₹${tok.toLocaleString('en-IN')}/- (${d.paymentMode})\n` +
         `• Agreed Rent/Price: ₹${tot.toLocaleString('en-IN')}/-\n` +
-        `• Possession/Agreement By: ${formatIndianDate(d.possessionDate)}`;
+        `• Possession/Agreement By: ${d.possessionDate}`;
 
       if (navigator.share) {
         navigator.share({ title: 'Token Confirmation Slip — Bhumi-Go', text }).catch(() => {});
@@ -1663,5 +1683,5 @@
   };
 
   window.BhumiCommunityLocal = BhumiCommunityLocal;
-  document.addEventListener('DOMContentLoaded', () => BhumiCommunityLocal.init());
+  BhumiCommunityLocal.init();
 })(window);
