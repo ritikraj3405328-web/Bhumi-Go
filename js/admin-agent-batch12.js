@@ -1,7 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO SEPARATE MASTER ADMIN & FIELD AGENT CONSOLES (BATCH 12 — UNCUT)
+ * BHUMI-GO SEPARATE MASTER ADMIN & FIELD AGENT CONSOLES (BATCH 12 v2.3 — UNCUT)
  * 1. Master Admin Security Gate & Full Platform Console (#stageAdminMount):
+ *    - Initializes immediately on load (fixes 5G DOMContentLoaded race condition)
  *    - Requires Google Direct Login + Cloudflare Edge Function (/api/admin-gate)
  *      Passcode Verification with Hard 5-Attempt Lockout
  *    - Zero hardcoded admin email, UID, or passcode in frontend code
@@ -29,10 +30,9 @@
   let adminAttemptsLeft = 5;
   let isVerifyingGate = false;
 
-  let activeMasterTab = 'overview'; // 'overview' | 'listings' | 'users' | 'agents' | 'ads' | 'logs'
-  let activeAgentTab = 'verify'; // 'verify' | 'reports' | 'visits'
+  let activeMasterTab = 'overview';
+  let activeAgentTab = 'verify';
 
-  // Real-time Firestore collections for Master Admin & Field Agent
   let cloudUsersList = [];
   let cloudAgentsList = [];
   let cloudBrokerReports = [];
@@ -51,7 +51,7 @@
       home_middle: {
         id: 'home_middle',
         label: 'Home Screen (Below Featured Carousel)',
-        mode: 'off', // 'off' | 'adsense' | 'custom'
+        mode: 'off',
         adsenseSlotId: '',
         bannerTitle: 'Shifting Home? Book Mini-Truck @ ₹699',
         bannerTagline: 'Verified Local Packers & Movers • Fast Delivery',
@@ -93,9 +93,12 @@
   let listingFilterMode = 'all';
   let userSearchText = '';
   let streamsAttached = false;
+  let consoleInitialized = false;
 
   const BhumiAdminAndAgent = {
     init() {
+      if (consoleInitialized) return;
+      consoleInitialized = true;
       this.bindRouterStages();
       this.bindAuthEvents();
     },
@@ -128,10 +131,10 @@
           this.attachConsoleFirestoreStreams(user);
         }
 
-        if (window.BhumiRouter.isOverlayOpen('admin')) {
+        if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('admin')) {
           this.renderMasterAdminStage();
         }
-        if (window.BhumiRouter.isOverlayOpen('agent')) {
+        if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('agent')) {
           this.renderFieldAgentStage();
         }
       });
@@ -143,7 +146,6 @@
       if (!db || !user) return;
       streamsAttached = true;
 
-      // 1. All Properties (including suspended/expired for moderation)
       db.collection('properties')
         .limit(150)
         .onSnapshot(
@@ -156,7 +158,6 @@
           () => {}
         );
 
-      // 2. Broker Reports
       db.collection('broker_reports')
         .limit(80)
         .onSnapshot(
@@ -170,7 +171,6 @@
           () => {}
         );
 
-      // 3. Users Directory (Allowed for Agent & Master Admin per firestore.rules)
       db.collection('users')
         .limit(150)
         .onSnapshot(
@@ -183,7 +183,6 @@
           () => {}
         );
 
-      // 4. Platform Config (Moderation & Monetization)
       db.collection('platform_config').onSnapshot(
         (snap) => {
           snap.forEach((doc) => {
@@ -211,7 +210,6 @@
         () => {}
       );
 
-      // 5. Master-Admin-Only Collections (Agents, Leads & Audit Logs)
       if (user.isMasterAdmin || masterAdminUnlocked) {
         db.collection('agents')
           .limit(50)
@@ -423,13 +421,11 @@
           return;
         }
 
-        // Edge Verified! Unlock Master Admin Session
         masterAdminUnlocked = true;
         adminSessionProof = data.sessionProof || '';
         adminGateErrorMsg = '';
         adminAttemptsLeft = 5;
 
-        // Ensure master_admins/{uid} doc exists in Firestore for strict rules enforcement
         if (db) {
           try {
             await db.collection('master_admins').doc(user.uid).set(
@@ -1137,7 +1133,7 @@
         await this.writeAuditLog(
           currentlyActive ? 'PAUSE_AGENT' : 'ACTIVATE_AGENT',
           uid,
-          `Toggled agent active status`
+          'Toggled agent active status'
         );
         window.BhumiRouter.showToast('Agent Status Updated ✓');
       } catch (err) {
@@ -1632,5 +1628,5 @@
   };
 
   window.BhumiAdminAndAgent = BhumiAdminAndAgent;
-  document.addEventListener('DOMContentLoaded', () => BhumiAdminAndAgent.init());
+  BhumiAdminAndAgent.init();
 })(window);
