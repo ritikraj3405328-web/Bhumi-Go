@@ -1,110 +1,122 @@
 /* ==========================================================================
-   BHUMI-GO BATCH 4 STYLESHEET (100% UNCUT)
-   - Full-Screen 60fps Property Detail Screen (#stage-detail)
-   - Mobile Single-Column & Laptop/Desktop 2-Column Auto-Fit Layout
-   - Swipeable Multi-Photo HD Gallery + Slide Arrows + Dot Indicators
-   - Full-Screen Photo Lightbox Viewer
-   - Owner Phone Number Privacy Shield (Masked 9835XXXX12 -> Google Unlock)
-   - Rent/Deposit Financial Strip, 6-Box Specs Grid, Amenities & Landmarks
-   - Instant Monthly EMI / Rent Affordability Preview Card
-   - Anti-Broker Flag Bar & Fixed Bottom Direct Call + WhatsApp + Visit Bar
+   BHUMI-GO PROPERTY DETAIL & QR VISITOR UNLOCK STYLESHEET (v3.4 — UNCUT)
+   - Fixes Bottom Sticky Lead Footer Cut-Off Across Mobile, Laptop & Desktop
+   - Responsive Multi-Photo Swipe Gallery & Fullscreen Lightbox
+   - QR Code Visitor Contact Unlock Card (Privacy-Safe Lead Capture)
+   - Specifications Matrix, Amenities, Landmarks, Direct Owner & Status Card
    ========================================================================== */
 
-.detail-responsive-shell {
-  max-width: 1120px;
+.detail-page-shell {
+  width: 100%;
+  max-width: 780px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-@media (min-width: 960px) {
-  .detail-responsive-shell {
-    grid-template-columns: 1.25fr 0.85fr;
-    align-items: start;
-    gap: 22px;
-  }
-
-  .detail-sticky-sidebar {
-    position: sticky;
-    top: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-}
-
-.detail-left-column,
-.detail-sticky-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
+  padding-bottom: 120px;
 }
 
 /* ==========================================================================
-   1. SWIPEABLE MULTI-PHOTO GALLERY & CONTROLS
+   1. HEADER ACTION PILLS & MULTI-PHOTO GALLERY
    ========================================================================== */
+.detail-status-card-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.detail-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.detail-icon-circle.is-saved {
+  background: #FEE2E2;
+  border-color: #FECACA;
+  color: #DC2626;
+}
+
 .detail-gallery-box {
   position: relative;
   width: 100%;
-  height: 256px;
-  border-radius: 20px;
+  height: 235px;
+  border-radius: 22px;
   overflow: hidden;
-  background: var(--bg-sage-soft);
-  border: 1px solid var(--border-subtle);
+  background: #DCE8E1;
   box-shadow: var(--shadow-card);
 }
 
 @media (min-width: 768px) {
   .detail-gallery-box {
-    height: 360px;
+    height: 330px;
   }
 }
 
-.detail-gallery-scroller {
+.detail-gallery-track {
   display: flex;
   width: 100%;
   height: 100%;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
-.detail-gallery-scroller::-webkit-scrollbar {
+.detail-gallery-track::-webkit-scrollbar {
   display: none;
 }
 
-.detail-gallery-frame {
+.detail-gallery-slide {
   flex: 0 0 100%;
   width: 100%;
   height: 100%;
   scroll-snap-align: start;
-  position: relative;
   cursor: zoom-in;
 }
 
-.detail-gallery-frame img {
+.detail-gallery-slide img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
-.detail-gallery-shade {
+.detail-gallery-badges {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(19, 34, 27, 0.28) 0%,
-    rgba(19, 34, 27, 0) 32%,
-    rgba(19, 34, 27, 0) 68%,
-    rgba(19, 34, 27, 0.55) 100%
-  );
-  pointer-events: none;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  z-index: 4;
 }
 
-.gallery-arrow-btn {
+.detail-photo-counter {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(19, 34, 27, 0.78);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  z-index: 4;
+}
+
+.detail-gallery-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -112,88 +124,28 @@
   height: 34px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
-  color: var(--text-primary);
-  font-size: 14px;
+  color: #13221B;
+  font-size: 20px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-  z-index: 5;
-  transition: transform 0.16s var(--ease-gpu);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  z-index: 4;
 }
 
-.gallery-arrow-btn.prev {
+.detail-gallery-arrow.prev {
   left: 10px;
 }
 
-.gallery-arrow-btn.next {
+.detail-gallery-arrow.next {
   right: 10px;
 }
 
-.gallery-arrow-btn:active {
-  transform: translateY(-50%) scale(0.9);
-}
-
-.gallery-bottom-hud {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.gallery-id-badge {
-  background: rgba(27, 94, 58, 0.92);
-  color: #FFFFFF;
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-}
-
-.gallery-dots-cluster {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(19, 34, 27, 0.65);
-  backdrop-filter: blur(4px);
-  padding: 5px 9px;
-  border-radius: var(--radius-pill);
-}
-
-.gallery-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
-  transition: width 0.2s var(--ease-gpu), background-color 0.2s ease;
-}
-
-.gallery-dot.active {
-  width: 16px;
-  border-radius: 9999px;
-  background: #4ADE80;
-}
-
-.gallery-counter-pill {
-  background: rgba(19, 34, 27, 0.78);
-  color: #FFFFFF;
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-}
-
 /* ==========================================================================
-   2. DETAIL CONTENT CARDS, FINANCIAL STRIP & SPECIFICATIONS GRID
+   2. DETAIL CARDS, PRICE HEADER & SPECIFICATIONS MATRIX
    ========================================================================== */
-.detail-surface-card {
+.detail-info-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 20px;
@@ -201,170 +153,218 @@
   box-shadow: var(--shadow-card);
 }
 
-.detail-price-top {
+.detail-price-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 6px;
 }
 
-.detail-hero-price {
-  font-size: 23px;
+.detail-big-price {
+  font-size: 24px;
   font-weight: 800;
   color: var(--text-primary);
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.detail-hero-price small {
+.detail-big-price small {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.detail-badges-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.detail-headline-h1 {
-  font-size: 17px;
+.detail-main-h1 {
+  font-size: 17.5px;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.32;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
-.detail-address-line {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.detail-loc-sub {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 13px;
+  margin-bottom: 12px;
 }
 
-.detail-money-grid {
+.detail-deposit-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
-.money-stat-cell {
+.detail-dep-box {
   background: var(--bg-page);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 9px 10px;
+  border-radius: 13px;
+  padding: 10px 12px;
 }
 
-.money-stat-cell span {
+.detail-dep-box span {
   display: block;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   color: var(--text-muted);
+  margin-bottom: 2px;
 }
 
-.money-stat-cell strong {
-  display: block;
-  font-size: 12px;
+.detail-dep-box strong {
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--text-primary);
-  margin-top: 2px;
 }
 
-.detail-card-title {
+.detail-sec-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 14px;
   font-weight: 800;
   color: var(--text-primary);
   margin-bottom: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
-.detail-overview-grid {
+.detail-specs-matrix {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 9px;
 }
 
-@media (min-width: 600px) {
-  .detail-overview-grid {
+@media (min-width: 680px) {
+  .detail-specs-matrix {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-.overview-item-box {
+.detail-spec-tile {
   background: var(--bg-page);
   border: 1px solid var(--border-subtle);
-  border-radius: 13px;
+  border-radius: 14px;
   padding: 10px 11px;
   display: flex;
   align-items: center;
   gap: 9px;
 }
 
-.overview-item-icon {
-  width: 32px;
-  height: 32px;
+.detail-spec-ic {
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   background: var(--bg-sage-soft);
-  color: var(--green-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 16px;
   flex-shrink: 0;
 }
 
-.overview-item-meta span {
+.detail-spec-tile span {
   display: block;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-muted);
 }
 
-.overview-item-meta strong {
-  font-size: 12px;
+.detail-spec-tile strong {
+  display: block;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--text-primary);
 }
 
-/* ==========================================================================
-   3. DIRECT OWNER CARD & PHONE NUMBER PRIVACY SHIELD
-   ========================================================================== */
-.owner-shield-card {
-  background: linear-gradient(135deg, #F2F9F5 0%, #E5F1EA 100%);
-  border: 1.5px solid #C6DFD1;
-  border-radius: 20px;
-  padding: 15px;
-  box-shadow: var(--shadow-card);
+.detail-desc-para {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
 }
 
-.owner-profile-row {
+.detail-amenities-flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.detail-amenity-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green-primary);
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+}
+
+.detail-landmarks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.detail-landmark-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  background: var(--bg-page);
+  border-radius: 11px;
+  padding: 8px 12px;
+  font-size: 12px;
 }
 
-.owner-left-cluster {
+/* ==========================================================================
+   3. QR CODE VISITOR CONTACT UNLOCK CARD & DIRECT OWNER CARD
+   ========================================================================== */
+.qr-visitor-unlock-card {
+  background: linear-gradient(135deg, #EBF3EE 0%, #DFECE4 100%);
+  border: 1.5px solid var(--green-primary);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.qr-unlock-inputs-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+@media (min-width: 560px) {
+  .qr-unlock-inputs-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.qr-unlock-field {
+  width: 100%;
+  height: 42px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-pill);
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.detail-owner-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-pill);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.detail-owner-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 11px;
+  margin-bottom: 13px;
 }
 
-.owner-circle-initials {
+.detail-owner-avatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -376,194 +376,77 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(27, 94, 58, 0.22);
-}
-
-.owner-phone-lock-strip {
-  background: #FFFFFF;
-  border: 1px solid var(--border-pill);
-  border-radius: 13px;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.owner-number-text {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: 0.03em;
-}
-
-.unlock-number-pill {
-  height: 31px;
-  padding: 0 13px;
-  border-radius: var(--radius-pill);
-  background: var(--green-primary);
-  color: #FFFFFF;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: transform 0.16s var(--ease-gpu);
-}
-
-.unlock-number-pill:active {
-  transform: scale(0.94);
-}
-
-/* ==========================================================================
-   4. AMENITIES, LANDMARKS, QUICK TOOLS & ANTI-BROKER REPORT
-   ========================================================================== */
-.detail-amenities-flex {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.detail-amenity-tag {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--text-primary);
-  background: var(--bg-sage-soft);
-  border: 1px solid var(--border-pill);
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.detail-landmark-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.detail-landmark-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
 }
 
 .detail-quick-tools-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
 }
 
 .detail-mini-tool-btn {
-  height: 38px;
-  padding: 0 10px;
-  border-radius: 12px;
-  background: var(--bg-sage-soft);
-  border: 1px solid var(--border-pill);
-  color: var(--green-primary);
-  font-size: 11.5px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  transition: transform 0.15s var(--ease-gpu);
-}
-
-.detail-mini-tool-btn:active {
-  transform: scale(0.95);
-}
-
-.detail-broker-alert-box {
-  background: #FFFBEB;
-  border: 1px solid #FDE68A;
-  border-radius: 15px;
-  padding: 12px 13px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.detail-report-flag-btn {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  background: #FFFFFF;
-  border: 1px solid #F59E0B;
-  color: #B45309;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
   font-size: 11px;
   font-weight: 800;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   white-space: nowrap;
 }
 
+.detail-report-link {
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
 /* ==========================================================================
-   5. STICKY BOTTOM DIRECT CALL, WHATSAPP & BOOK VISIT BAR
+   4. FIXED BOTTOM STICKY LEAD FOOTER (ZERO CUT-OFF ON MOBILE, LAPTOP & DESKTOP)
    ========================================================================== */
-.detail-sticky-leadbar {
-  position: sticky;
-  bottom: 0;
+.detail-sticky-lead-footer {
+  position: fixed;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.97);
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border-subtle);
-  padding: 10px 16px env(safe-area-inset-bottom, 10px);
-  box-shadow: 0 -4px 20px rgba(19, 34, 27, 0.06);
-  z-index: 20;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -6px 20px rgba(19, 34, 27, 0.08);
+  z-index: 65;
 }
 
-.detail-leadbar-inner {
-  max-width: 1120px;
+.detail-lead-inner {
+  width: 100%;
+  max-width: 780px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 1.15fr auto;
-  gap: 9px;
-  align-items: center;
-}
-
-.btn-direct-call {
-  height: 44px;
-  border-radius: var(--radius-pill);
-  background: var(--green-primary);
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 800;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-shadow: 0 4px 12px rgba(27, 94, 58, 0.24);
-  transition: transform 0.16s var(--ease-gpu);
+  gap: 8px;
 }
 
+.btn-direct-call,
+.btn-book-visit,
 .btn-direct-whatsapp {
-  height: 44px;
+  height: 42px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
-  background: #16A34A;
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
-  transition: transform 0.16s var(--ease-gpu);
-}
-
-.btn-book-visit-pill {
-  height: 44px;
-  padding: 0 15px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-sage-soft);
-  border: 1.5px solid var(--green-primary);
-  color: var(--green-primary);
   font-size: 12.5px;
   font-weight: 800;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -572,7 +455,91 @@
 }
 
 .btn-direct-call:active,
-.btn-direct-whatsapp:active,
-.btn-book-visit-pill:active {
+.btn-book-visit:active,
+.btn-direct-whatsapp:active {
   transform: scale(0.95);
+}
+
+.btn-direct-call {
+  background: var(--bg-sage-soft);
+  border: 1.5px solid var(--border-pill);
+  color: var(--green-primary);
+}
+
+.btn-book-visit {
+  background: #13221B;
+  color: #FFFFFF;
+}
+
+.btn-direct-whatsapp {
+  background: #16A34A;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+}
+
+/* ==========================================================================
+   5. FULLSCREEN PHOTO LIGHTBOX & STATUS CARD PREVIEW
+   ========================================================================== */
+.detail-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 18, 14, 0.96);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+  z-index: 110;
+}
+
+.detail-lightbox-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.lightbox-top-bar {
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lightbox-img-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.lightbox-img-wrap img {
+  max-height: 82dvh;
+  max-width: 100%;
+  border-radius: 14px;
+  object-fit: contain;
+}
+
+.status-card-preview-frame {
+  background: linear-gradient(135deg, #13221B 0%, #1B5E3A 100%);
+  color: #FFFFFF;
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 13px;
+}
+
+.sc-badge-pill {
+  display: inline-block;
+  background: #4ADE80;
+  color: #113A24;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 8px;
 }
