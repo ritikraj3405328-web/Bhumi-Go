@@ -1,56 +1,54 @@
 /**
  * ============================================================================
- * BHUMI-GO BATCH 11 — SEO TRAFFIC TOOLS #2:
- * 1. Regional Land & Area Unit Converter (Kattha, Dhur, Bigha, Gaj, Sq.Ft + Valuation)
- * 2. Colony-Wise Live Rent & Plot Rate Checker + Direct Listing Jump
- * - Injects Google FAQPage Rich Snippet Schema for High Organic SEO Ranking
- * - Plugs directly into Batch 3's window.BhumiFeatureModules registry
+ * BHUMI-GO SEO TRAFFIC TOOLS: LAND UNIT CONVERTER & COLONY RATES (BATCH 9 — UNCUT)
+ * - Registers inside window.BhumiToolsRegistry:
+ *   1. 'unit-converter': State-Wise Land & Area Unit Converter + Plot Price Estimator
+ *      (Bihar Patna/Central, North Bihar/Mithila, UP/Jharkhand, West Bengal, Delhi NCR)
+ *      Calculates 8 units simultaneously: Sq.Ft, Kattha, Dhur, Dhurki, Bigha, Gaj, Decimal, Acre
+ *   2. 'area-rates': Colony-Wise Live Rent & Plot Rate Directory
+ *      (Boring Road, Kankarbagh, Bailey Road, Rajendra Nagar, Patliputra, Ashiana, Kumhrar, Saguna)
+ *      Includes 1-tap "View Direct Owner Properties in [Colony] →" lead conversion
+ * - Injects Google FAQPage Rich Snippet Schema dynamically for top organic search ranking
  * ============================================================================
  */
 
 (function (window) {
   'use strict';
 
-  /* ==========================================================================
-     REGIONAL INDIAN LAND MEASUREMENT STANDARDS (1 KATTHA IN SQ.FT)
-     ========================================================================== */
   const REGIONAL_STANDARDS = {
     bihar_central: {
       id: 'bihar_central',
       label: 'Bihar (Patna / Central)',
       katthaSqFt: 1361.25,
-      note: '1 Bigha = 20 Kattha • 1 Kattha = 20 Dhur = 1,361.25 Sq.Ft'
+      formulaNote: '5.5 Hath Lagga • 1 Bigha = 20 Kattha • 1 Kattha = 20 Dhur = 1,361.25 Sq.Ft'
     },
     mithila_north: {
       id: 'mithila_north',
       label: 'North Bihar (Mithila)',
       katthaSqFt: 1742.4,
-      note: '6.5 Hath Lagga • 1 Kattha = 1,742.4 Sq.Ft (4 Decimal)'
+      formulaNote: '6.5 Hath Lagga • 1 Kattha = 1,742.4 Sq.Ft (4 Decimal / Dismil)'
     },
     up_jharkhand: {
       id: 'up_jharkhand',
       label: 'UP / Jharkhand',
       katthaSqFt: 1361.25,
-      note: 'Standard Pakka Bigha = 27,225 Sq.Ft • 1 Kattha = 1,361.25 Sq.Ft'
+      formulaNote: 'Pakka Bigha = 27,225 Sq.Ft • 1 Biswa / Kattha = 1,361.25 Sq.Ft'
     },
     west_bengal: {
       id: 'west_bengal',
       label: 'West Bengal / Assam',
       katthaSqFt: 720,
-      note: '1 Bigha = 20 Kattha • 1 Kattha = 720 Sq.Ft (16 Chittak)'
+      formulaNote: '1 Bigha = 20 Kattha • 1 Kattha = 720 Sq.Ft (16 Chittak)'
     },
     delhi_ncr: {
       id: 'delhi_ncr',
       label: 'Delhi / Haryana / Punjab',
       katthaSqFt: 900,
-      note: '1 Gaj = 9 Sq.Ft • 100 Gaj = 900 Sq.Ft • 1 Acre = 4,840 Gaj'
+      formulaNote: '1 Sq. Gaj = 9 Sq.Ft • 100 Gaj = 900 Sq.Ft • 1 Acre = 4,840 Gaj'
     }
   };
 
-  /* ==========================================================================
-     COLONY-WISE LIVE RENT & PLOT RATE DIRECTORY (HIGH-INTENT LOCAL SEO)
-     ========================================================================== */
-  const COLONY_RATES_DATA = [
+  const COLONY_MARKET_INDEX = [
     {
       colony: 'Boring Road & S.K. Puri',
       zone: 'Central Patna • Prime Residential & Coaching Hub',
@@ -59,8 +57,7 @@
       rent2Bhk: '₹12,000 – ₹18,500/mo',
       rent3Bhk: '₹18,000 – ₹28,000/mo',
       plotRateKattha: '₹1.45 Cr – ₹2.30 Cr / Kattha',
-      searchKeyword: 'Boring Road',
-      demandTag: 'High Student & Family Demand'
+      searchKeyword: 'Boring Road'
     },
     {
       colony: 'Kankarbagh Main & Colony',
@@ -70,8 +67,7 @@
       rent2Bhk: '₹9,500 – ₹15,000/mo',
       rent3Bhk: '₹14,500 – ₹22,000/mo',
       plotRateKattha: '₹95 Lakh – ₹1.60 Cr / Kattha',
-      searchKeyword: 'Kankarbagh',
-      demandTag: 'Top Family Rental Hub'
+      searchKeyword: 'Kankarbagh'
     },
     {
       colony: 'Bailey Road & Danapur',
@@ -81,19 +77,17 @@
       rent2Bhk: '₹9,000 – ₹14,500/mo',
       rent3Bhk: '₹13,500 – ₹21,000/mo',
       plotRateKattha: '₹42 Lakh – ₹85 Lakh / Kattha',
-      searchKeyword: 'Bailey Road',
-      demandTag: 'Fastest Growing Plot Zone'
+      searchKeyword: 'Bailey Road'
     },
     {
       colony: 'Rajendra Nagar & Bazar Samiti',
-      zone: 'East-Central Patna • Coaching & Hostel Hub',
+      zone: 'East-Central Patna • Student & UPSC/BPSC Hub',
       growth: '+6.8% YoY',
       roomPgRent: '₹3,000 – ₹5,500/mo',
       rent2Bhk: '₹8,500 – ₹13,500/mo',
       rent3Bhk: '₹13,000 – ₹19,000/mo',
       plotRateKattha: '₹80 Lakh – ₹1.35 Cr / Kattha',
-      searchKeyword: 'Rajendra Nagar',
-      demandTag: '#1 Student PG & Room Zone'
+      searchKeyword: 'Rajendra Nagar'
     },
     {
       colony: 'Patliputra Colony & Kurji',
@@ -103,8 +97,7 @@
       rent2Bhk: '₹11,000 – ₹16,500/mo',
       rent3Bhk: '₹16,500 – ₹26,000/mo',
       plotRateKattha: '₹1.10 Cr – ₹1.85 Cr / Kattha',
-      searchKeyword: 'Patliputra',
-      demandTag: 'Premium Villas & Flats'
+      searchKeyword: 'Patliputra'
     },
     {
       colony: 'Ashiana Digha Road & Rajeev Nagar',
@@ -114,8 +107,7 @@
       rent2Bhk: '₹8,500 – ₹13,000/mo',
       rent3Bhk: '₹12,500 – ₹18,500/mo',
       plotRateKattha: '₹55 Lakh – ₹95 Lakh / Kattha',
-      searchKeyword: 'Ashiana',
-      demandTag: 'Commercial + Family Mix'
+      searchKeyword: 'Ashiana'
     },
     {
       colony: 'Kumhrar & Agamkuan',
@@ -125,163 +117,193 @@
       rent2Bhk: '₹7,000 – ₹11,500/mo',
       rent3Bhk: '₹10,500 – ₹16,000/mo',
       plotRateKattha: '₹45 Lakh – ₹78 Lakh / Kattha',
-      searchKeyword: 'Kumhrar',
-      demandTag: 'Budget Family & Plot Zone'
+      searchKeyword: 'Kumhrar'
+    },
+    {
+      colony: 'Saguna More & Gola Road',
+      zone: 'West Patna • Modern Gated Societies & Plots',
+      growth: '+10.8% YoY',
+      roomPgRent: '₹3,500 – ₹5,800/mo',
+      rent2Bhk: '₹9,500 – ₹15,500/mo',
+      rent3Bhk: '₹14,000 – ₹22,500/mo',
+      plotRateKattha: '₹50 Lakh – ₹92 Lakh / Kattha',
+      searchKeyword: 'Gola Road'
     }
   ];
 
-  let ucState = {
-    region: 'bihar_central',
-    inputVal: 1,
-    inputUnit: 'kattha',
-    ratePerUnit: 4500000,
+  let converterState = {
+    regionId: 'bihar_central',
+    areaVal: 1,
+    areaUnit: 'kattha',
+    marketRate: 4500000,
     rateBasis: 'kattha' // 'kattha' | 'sqft' | 'gaj'
   };
 
-  let rateFilter = {
-    query: '',
-    category: 'all' // 'all' | 'rental' | 'plots'
+  let colonyFilterState = {
+    searchText: '',
+    tabMode: 'all' // 'all' | 'rental' | 'plots'
   };
 
   const BhumiLandRates = {
     init() {
-      this.registerModules();
+      this.registerTools();
     },
 
-    registerModules() {
-      window.BhumiFeatureModules = window.BhumiFeatureModules || {};
+    registerTools() {
+      window.BhumiToolsRegistry = window.BhumiToolsRegistry || {};
 
-      // 1. Register Full Regional Land Unit Converter + Valuation Tool
-      window.BhumiFeatureModules['unit-converter'] = (containerEl) => {
-        this.renderUnitConverterWorkspace(containerEl);
+      window.BhumiToolsRegistry['unit-converter'] = (workspaceEl) => {
+        this.renderUnitConverterTool(workspaceEl);
       };
 
-      // 2. Register Colony-Wise Live Rent & Plot Rate Checker
-      window.BhumiFeatureModules['area-rates'] = (containerEl) => {
-        this.renderAreaRatesWorkspace(containerEl);
+      window.BhumiToolsRegistry['area-rates'] = (workspaceEl) => {
+        this.renderColonyRatesTool(workspaceEl);
       };
     },
 
-    /* ======================================================================
+    /* ========================================================================
        TOOL 1: REGIONAL LAND UNIT CONVERTER + PLOT VALUATION ESTIMATOR
-       ====================================================================== */
-    renderUnitConverterWorkspace(containerEl) {
-      if (!containerEl) return;
-      const std = REGIONAL_STANDARDS[ucState.region] || REGIONAL_STANDARDS.bihar_central;
+       ======================================================================== */
+    renderUnitConverterTool(workspaceEl) {
+      if (!workspaceEl) return;
+      const std = REGIONAL_STANDARDS[converterState.regionId] || REGIONAL_STANDARDS.bihar_central;
 
-      const regionPillsHTML = Object.values(REGIONAL_STANDARDS)
+      const regionButtonsHTML = Object.values(REGIONAL_STANDARDS)
         .map(
           (r) => `
-          <button type="button" class="region-pill-btn ${ucState.region === r.id ? 'active' : ''}" onclick="BhumiLandRates.setRegion('${r.id}')">
+          <button
+            type="button"
+            class="region-std-pill ${converterState.regionId === r.id ? 'active' : ''}"
+            onclick="BhumiLandRates.selectRegionStandard('${r.id}')"
+          >
             ${r.label}
           </button>
         `
         )
         .join('');
 
-      containerEl.innerHTML = `
+      workspaceEl.innerHTML = `
         <div class="tool-hero-banner">
-          <span class="tool-hero-badge">GOOGLE SEO #1 TOOL • ALL-INDIA STANDARDS</span>
+          <span class="tool-hero-badge">GOOGLE SEO #1 UTILITY • ALL-INDIA STANDARDS</span>
           <h3>Land &amp; Area Unit Converter</h3>
-          <p>Apna state/region chunein aur Kattha, Dhur, Bigha, Gaj, Decimal aur Sq.Ft ke beech turant calculation aur plot valuation dekhein.</p>
+          <p>Apna state ya regional measurement standard chunein aur Kattha, Dhur, Bigha, Gaj, Decimal aur Sq.Ft ke beech live conversion aur plot price dekhein.</p>
         </div>
 
-        <!-- 1. Regional Standard & Input Converter -->
+        <!-- 1. State Standard & 8-Unit Live Matrix -->
         <div class="tool-work-card">
           <div class="tool-card-heading">
-            <span>1. Select State / Local Standard</span>
+            <span>1. Select State / Local Lagga Standard</span>
           </div>
 
-          <div class="region-standard-strip">${regionPillsHTML}</div>
+          <div class="region-standards-strip">${regionButtonsHTML}</div>
 
-          <div class="standard-note-bar">
-            <span>📏 ${std.note}</span>
+          <div class="region-formula-callout">
+            📏 ${std.formulaNote}
           </div>
 
           <div class="tool-grid-2">
             <div>
-              <label class="auth-field-label" for="b11AreaVal">Enter Land Area</label>
+              <label class="wiz-label" for="b9AreaInput">Enter Land / Plot Area</label>
               <input
                 type="number"
-                id="b11AreaVal"
+                id="b9AreaInput"
                 class="tool-number-input"
-                value="${ucState.inputVal}"
+                value="${converterState.areaVal}"
                 min="0"
                 step="any"
-                oninput="BhumiLandRates.handleConverterInput()"
+                oninput="BhumiLandRates.onAreaInputChange()"
               />
             </div>
+
             <div>
-              <label class="auth-field-label" for="b11AreaUnit">Select Unit</label>
-              <select id="b11AreaUnit" class="tool-select" onchange="BhumiLandRates.handleConverterInput()">
-                <option value="kattha" ${ucState.inputUnit === 'kattha' ? 'selected' : ''}>Kattha</option>
-                <option value="sqft" ${ucState.inputUnit === 'sqft' ? 'selected' : ''}>Square Feet (Sq.Ft)</option>
-                <option value="dhur" ${ucState.inputUnit === 'dhur' ? 'selected' : ''}>Dhur</option>
-                <option value="bigha" ${ucState.inputUnit === 'bigha' ? 'selected' : ''}>Bigha (20 Kattha)</option>
-                <option value="gaj" ${ucState.inputUnit === 'gaj' ? 'selected' : ''}>Square Gaj / Yard</option>
-                <option value="decimal" ${ucState.inputUnit === 'decimal' ? 'selected' : ''}>Decimal / Dismil</option>
-                <option value="acre" ${ucState.inputUnit === 'acre' ? 'selected' : ''}>Acre (43,560 Sq.Ft)</option>
+              <label class="wiz-label" for="b9UnitSelect">Select Input Unit</label>
+              <select
+                id="b9UnitSelect"
+                class="tool-select"
+                onchange="BhumiLandRates.onAreaInputChange()"
+              >
+                <option value="kattha" ${converterState.areaUnit === 'kattha' ? 'selected' : ''}>Kattha</option>
+                <option value="sqft" ${converterState.areaUnit === 'sqft' ? 'selected' : ''}>Square Feet (Sq.Ft)</option>
+                <option value="dhur" ${converterState.areaUnit === 'dhur' ? 'selected' : ''}>Dhur</option>
+                <option value="bigha" ${converterState.areaUnit === 'bigha' ? 'selected' : ''}>Bigha (20 Kattha)</option>
+                <option value="gaj" ${converterState.areaUnit === 'gaj' ? 'selected' : ''}>Square Gaj / Yard</option>
+                <option value="decimal" ${converterState.areaUnit === 'decimal' ? 'selected' : ''}>Decimal / Dismil</option>
+                <option value="acre" ${converterState.areaUnit === 'acre' ? 'selected' : ''}>Acre (43,560 Sq.Ft)</option>
               </select>
             </div>
           </div>
 
-          <!-- 8-Unit Live Output Grid -->
-          <div class="unit-matrix-8" id="b11UnitMatrixGrid"></div>
+          <div class="unit-matrix-grid-8" id="b9EightUnitsGrid"></div>
         </div>
 
-        <!-- 2. Plot Valuation & Rate Calculator -->
+        <!-- 2. Plot Price & Valuation Estimator -->
         <div class="tool-work-card">
           <div class="tool-card-heading">
-            <span>2. Plot Total Price Estimator</span>
-            <span class="subpage-badge">Instant Value</span>
+            <span>2. Plot Total Valuation Estimator</span>
+            <span class="bg-zero-pill">Instant Price</span>
           </div>
 
           <div class="tool-grid-2">
             <div>
-              <label class="auth-field-label" for="b11RateInput">Market Rate (₹)</label>
+              <label class="wiz-label" for="b9RateValue">Land Market Rate (₹)</label>
               <input
                 type="number"
-                id="b11RateInput"
+                id="b9RateValue"
                 class="tool-number-input"
-                value="${ucState.ratePerUnit}"
+                value="${converterState.marketRate}"
                 min="0"
                 step="1000"
-                oninput="BhumiLandRates.handleValuationInput()"
+                oninput="BhumiLandRates.onRateInputChange()"
               />
             </div>
+
             <div>
-              <label class="auth-field-label" for="b11RateBasis">Rate Per Unit</label>
-              <select id="b11RateBasis" class="tool-select" onchange="BhumiLandRates.handleValuationInput()">
-                <option value="kattha" ${ucState.rateBasis === 'kattha' ? 'selected' : ''}>Per Kattha</option>
-                <option value="sqft" ${ucState.rateBasis === 'sqft' ? 'selected' : ''}>Per Sq.Ft</option>
-                <option value="gaj" ${ucState.rateBasis === 'gaj' ? 'selected' : ''}>Per Gaj / Yard</option>
+              <label class="wiz-label" for="b9RateBasis">Rate Basis</label>
+              <select
+                id="b9RateBasis"
+                class="tool-select"
+                onchange="BhumiLandRates.onRateInputChange()"
+              >
+                <option value="kattha" ${converterState.rateBasis === 'kattha' ? 'selected' : ''}>Per Kattha</option>
+                <option value="sqft" ${converterState.rateBasis === 'sqft' ? 'selected' : ''}>Per Sq.Ft</option>
+                <option value="gaj" ${converterState.rateBasis === 'gaj' ? 'selected' : ''}>Per Square Gaj</option>
               </select>
             </div>
           </div>
 
-          <div class="valuation-summary-banner" id="b11ValuationBanner"></div>
+          <div class="plot-valuation-hero" id="b9ValuationHeroBox"></div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;">
-            <button type="button" class="promo-cta-btn full-w" onclick="BhumiLandRates.shareCalculationWhatsApp()">
-              Share on WhatsApp
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px;">
+            <button
+              type="button"
+              class="bg-cta-green"
+              style="width: 100%; height: 42px;"
+              onclick="BhumiLandRates.shareLandCalculationWhatsApp()"
+            >
+              💬 Share on WhatsApp
             </button>
-            <button type="button" class="wiz-prev-btn" style="width:100%;height:42px;" onclick="BhumiLandRates.jumpToPlotsFeed()">
+            <button
+              type="button"
+              class="wiz-btn-secondary"
+              style="width: 100%; height: 42px;"
+              onclick="BhumiLandRates.jumpToDirectPlotsFeed()"
+            >
               Browse Plots →
             </button>
           </div>
         </div>
 
-        <!-- SEO FAQ Guide -->
+        <!-- SEO Rich FAQ Guide -->
         <div class="tool-seo-guide-box">
           <h4>Land Measurement FAQ (Patna, Bihar, UP &amp; India)</h4>
           <p>
-            <strong>1 Kattha mein kitna Square Feet hota hai?</strong><br/>
-            Patna aur Central Bihar ke standard (5.5 Hath Lagga) ke hisab se <strong>1 Kattha = 1,361.25 Sq.Ft</strong> (20 Dhur) hota hai. North Bihar/Mithila mein 1 Kattha = 1,742.4 Sq.Ft aur West Bengal mein 720 Sq.Ft hota hai.
+            <strong>1 Kattha mein kitna Square Feet hota hai?</strong><br />
+            Patna aur Central Bihar ke standard (5.5 Hath Lagga) ke hisab se <strong>1 Kattha = 1,361.25 Sq.Ft</strong> (20 Dhur) hota hai. North Bihar / Mithila mein 1 Kattha = 1,742.4 Sq.Ft aur West Bengal mein 1 Kattha = 720 Sq.Ft hota hai.
           </p>
         </div>
       `;
 
-      this.recalculateAllLandMetrics();
+      this.recomputeUnitAndPriceOutputs();
       this.injectFAQSchema([
         {
           q: '1 Kattha mein kitna Square Feet hota hai?',
@@ -294,30 +316,30 @@
       ]);
     },
 
-    setRegion(regionKey) {
-      ucState.region = regionKey;
-      const bodyEl = document.getElementById('featureStageBody');
-      if (bodyEl) this.renderUnitConverterWorkspace(bodyEl);
+    selectRegionStandard(regionId) {
+      converterState.regionId = regionId;
+      const ws = document.getElementById('activeToolWorkspaceMount');
+      if (ws) this.renderUnitConverterTool(ws);
     },
 
-    handleConverterInput() {
-      const valEl = document.getElementById('b11AreaVal');
-      const unitEl = document.getElementById('b11AreaUnit');
-      ucState.inputVal = parseFloat(valEl?.value) || 0;
-      ucState.inputUnit = unitEl?.value || 'kattha';
-      this.recalculateAllLandMetrics();
+    onAreaInputChange() {
+      const valEl = document.getElementById('b9AreaInput');
+      const unitEl = document.getElementById('b9UnitSelect');
+      converterState.areaVal = parseFloat(valEl?.value) || 0;
+      converterState.areaUnit = unitEl?.value || 'kattha';
+      this.recomputeUnitAndPriceOutputs();
     },
 
-    handleValuationInput() {
-      const rateEl = document.getElementById('b11RateInput');
-      const basisEl = document.getElementById('b11RateBasis');
-      ucState.ratePerUnit = parseFloat(rateEl?.value) || 0;
-      ucState.rateBasis = basisEl?.value || 'kattha';
-      this.recalculateAllLandMetrics();
+    onRateInputChange() {
+      const rateEl = document.getElementById('b9RateValue');
+      const basisEl = document.getElementById('b9RateBasis');
+      converterState.marketRate = parseFloat(rateEl?.value) || 0;
+      converterState.rateBasis = basisEl?.value || 'kattha';
+      this.recomputeUnitAndPriceOutputs();
     },
 
-    getSqFtPerUnitMap() {
-      const std = REGIONAL_STANDARDS[ucState.region] || REGIONAL_STANDARDS.bihar_central;
+    getSqFtFactors() {
+      const std = REGIONAL_STANDARDS[converterState.regionId] || REGIONAL_STANDARDS.bihar_central;
       const kattha = std.katthaSqFt;
       return {
         sqft: 1,
@@ -331,19 +353,19 @@
       };
     },
 
-    formatCleanNumber(n) {
+    formatNumberClean(n) {
       if (!isFinite(n) || n <= 0) return '0';
       if (n >= 1000) return n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
       if (n >= 10) return n.toFixed(2).replace(/\.?0+$/, '');
       return n.toFixed(4).replace(/\.?0+$/, '');
     },
 
-    recalculateAllLandMetrics() {
-      const factors = this.getSqFtPerUnitMap();
-      const totalSqFt = ucState.inputVal * (factors[ucState.inputUnit] || 1);
+    recomputeUnitAndPriceOutputs() {
+      const factors = this.getSqFtFactors();
+      const totalSqFt = converterState.areaVal * (factors[converterState.areaUnit] || 1);
 
-      const matrixGrid = document.getElementById('b11UnitMatrixGrid');
-      if (matrixGrid) {
+      const gridEl = document.getElementById('b9EightUnitsGrid');
+      if (gridEl) {
         const tiles = [
           { key: 'sqft', name: 'Square Feet (Sq.Ft)', val: totalSqFt / factors.sqft },
           { key: 'kattha', name: 'Kattha', val: totalSqFt / factors.kattha },
@@ -355,211 +377,241 @@
           { key: 'acre', name: 'Acre', val: totalSqFt / factors.acre }
         ];
 
-        matrixGrid.innerHTML = tiles
+        gridEl.innerHTML = tiles
           .map(
             (t) => `
-            <div class="unit-tile-card ${t.key === ucState.inputUnit ? 'highlight' : ''}">
-              <div class="unit-tile-val">${this.formatCleanNumber(t.val)}</div>
-              <div class="unit-tile-name">${t.name}</div>
+            <div class="unit-metric-tile ${t.key === converterState.areaUnit ? 'is-source' : ''}">
+              <div class="unit-metric-num">${this.formatNumberClean(t.val)}</div>
+              <div class="unit-metric-lbl">${t.name}</div>
             </div>
           `
           )
           .join('');
       }
 
-      // Compute Valuation
-      const valBanner = document.getElementById('b11ValuationBanner');
-      if (valBanner) {
-        const basisSqFt = factors[ucState.rateBasis] || factors.kattha;
-        const perSqFtPrice = basisSqFt > 0 ? ucState.ratePerUnit / basisSqFt : 0;
-        const totalValue = totalSqFt * perSqFtPrice;
+      const heroBox = document.getElementById('b9ValuationHeroBox');
+      if (heroBox) {
+        const basisSqFt = factors[converterState.rateBasis] || factors.kattha;
+        const perSqFtRate = basisSqFt > 0 ? converterState.marketRate / basisSqFt : 0;
+        const totalCost = totalSqFt * perSqFtRate;
 
-        let formattedTotal = `₹${Math.round(totalValue).toLocaleString('en-IN')}`;
-        if (totalValue >= 10000000) {
-          formattedTotal = `₹${(totalValue / 10000000).toFixed(2).replace(/\.?0+$/, '')} Cr`;
-        } else if (totalValue >= 100000) {
-          formattedTotal = `₹${(totalValue / 100000).toFixed(2).replace(/\.?0+$/, '')} Lakh`;
+        let formattedPrice = `₹${Math.round(totalCost).toLocaleString('en-IN')}`;
+        if (totalCost >= 10000000) {
+          formattedPrice = `₹${(totalCost / 10000000).toFixed(2).replace(/\.?0+$/, '')} Cr`;
+        } else if (totalCost >= 100000) {
+          formattedPrice = `₹${(totalCost / 100000).toFixed(2).replace(/\.?0+$/, '')} Lakh`;
         }
 
-        valBanner.innerHTML = `
-          <div class="val-sum-left">
-            <span>Estimated Total Land Value</span>
-            <strong>${formattedTotal}</strong>
+        heroBox.innerHTML = `
+          <div class="plot-val-left">
+            <span>Estimated Total Plot / Land Value</span>
+            <strong>${formattedPrice}</strong>
           </div>
-          <div class="val-sum-right">
+          <div class="plot-val-right">
             <div>Effective Rate</div>
-            <div>₹${Math.round(perSqFtPrice).toLocaleString('en-IN')} / sq.ft</div>
+            <div>₹${Math.round(perSqFtRate).toLocaleString('en-IN')} / sq.ft</div>
           </div>
         `;
       }
     },
 
-    shareCalculationWhatsApp() {
-      const factors = this.getSqFtPerUnitMap();
-      const totalSqFt = ucState.inputVal * (factors[ucState.inputUnit] || 1);
-      const std = REGIONAL_STANDARDS[ucState.region];
+    shareLandCalculationWhatsApp() {
+      const factors = this.getSqFtFactors();
+      const totalSqFt = converterState.areaVal * (factors[converterState.areaUnit] || 1);
+      const std = REGIONAL_STANDARDS[converterState.regionId];
       const text =
         `📐 *Bhumi-Go Land Area Calculation*\n` +
         `• Standard: ${std.label}\n` +
-        `• Input: ${ucState.inputVal} ${ucState.inputUnit.toUpperCase()}\n` +
-        `• Total Sq.Ft: ${this.formatCleanNumber(totalSqFt)} sq.ft\n` +
-        `• Kattha: ${this.formatCleanNumber(totalSqFt / factors.kattha)} | Dhur: ${this.formatCleanNumber(totalSqFt / factors.dhur)} | Gaj: ${this.formatCleanNumber(totalSqFt / factors.gaj)}\n` +
-        `👉 Calculate free on Bhumi-Go: ${window.location.origin}${window.location.pathname}?tool=unit-converter`;
+        `• Input Area: ${converterState.areaVal} ${converterState.areaUnit.toUpperCase()}\n` +
+        `• Total Sq.Ft: ${this.formatNumberClean(totalSqFt)} sq.ft\n` +
+        `• Kattha: ${this.formatNumberClean(totalSqFt / factors.kattha)} | Dhur: ${this.formatNumberClean(totalSqFt / factors.dhur)} | Gaj: ${this.formatNumberClean(totalSqFt / factors.gaj)}\n` +
+        `👉 Calculate free on Bhumi-Go: ${window.location.origin}${window.location.pathname}#more/tool/unit-converter`;
 
       if (navigator.share) {
         navigator.share({ title: 'Bhumi-Go Land Area Calculation', text }).catch(() => {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text);
-        window.BhumiApp.showToast('Land calculation copied for WhatsApp!');
+        window.BhumiRouter.showToast('Land calculation copied for WhatsApp! ✓');
       }
     },
 
-    jumpToPlotsFeed() {
-      if (window.BhumiFeaturesHub) window.BhumiFeaturesHub.closeTool();
-      if (window.BhumiApp) {
-        window.BhumiApp.switchTab('home');
-        window.BhumiApp.selectMode('buy');
-        const plotTab = document.querySelector('#categoryRow .cat-item[data-category="plot"]');
-        window.BhumiApp.selectCategory('plot', plotTab);
+    jumpToDirectPlotsFeed() {
+      window.BhumiRouter.navigateTab('home');
+      if (window.BhumiHomeFeed) {
+        window.BhumiHomeFeed.switchMode('buy');
+        const plotCatBtn = document.querySelector('.bg-cat-grid .cat-item-btn[data-cat="plot"]');
+        if (plotCatBtn) plotCatBtn.click();
       }
     },
 
-    /* ======================================================================
+    /* ========================================================================
        TOOL 2: COLONY-WISE LIVE RENT & PLOT RATE CHECKER
-       ====================================================================== */
-    renderAreaRatesWorkspace(containerEl) {
-      if (!containerEl) return;
+       ======================================================================== */
+    renderColonyRatesTool(workspaceEl) {
+      if (!workspaceEl) return;
+      const s = window.BhumiSecurity.sanitize;
 
-      containerEl.innerHTML = `
+      workspaceEl.innerHTML = `
         <div class="tool-hero-banner">
-          <span class="tool-hero-badge">2026 LOCAL MARKET INDEX • ZERO BROKERAGE</span>
+          <span class="tool-hero-badge">2026 LOCAL MARKET BENCHMARK • ZERO BROKERAGE</span>
           <h3>Colony-Wise Live Rent &amp; Plot Rates</h3>
-          <p>Ghar kiraye par lene ya plot kharidne se pehle apne mohalle ka sahi average market rate aur yearly growth check karein.</p>
+          <p>Ghar kiraye par lene ya plot kharidne se pehle apne mohalle ka average market rent, plot rate aur yearly growth check karein.</p>
         </div>
 
-        <div class="hub-search-box" style="margin-bottom:10px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <div class="hub-search-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52665B" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
           <input
             type="text"
-            id="b11ColonySearchInput"
-            placeholder="Search Boring Road, Kankarbagh, Bailey Road..."
-            value="${window.BhumiSecurity.sanitize(rateFilter.query)}"
-            oninput="BhumiLandRates.handleColonySearch(this.value)"
+            placeholder="Search Boring Road, Kankarbagh, Bailey Road, Kumhrar..."
+            value="${s(colonyFilterState.searchText)}"
+            oninput="BhumiLandRates.onColonySearch(this.value)"
           />
         </div>
 
-        <div class="hub-filter-strip" style="margin-bottom:13px;">
-          <button type="button" class="hub-cat-pill ${rateFilter.category === 'all' ? 'active' : ''}" onclick="BhumiLandRates.setRateFilterCat('all', this)">All Colonies</button>
-          <button type="button" class="hub-cat-pill ${rateFilter.category === 'rental' ? 'active' : ''}" onclick="BhumiLandRates.setRateFilterCat('rental', this)">Room &amp; Flat Rent</button>
-          <button type="button" class="hub-cat-pill ${rateFilter.category === 'plots' ? 'active' : ''}" onclick="BhumiLandRates.setRateFilterCat('plots', this)">Plot / Land Rates</button>
+        <div class="hub-cats-strip">
+          <button
+            type="button"
+            class="hub-cat-chip ${colonyFilterState.tabMode === 'all' ? 'active' : ''}"
+            onclick="BhumiLandRates.setColonyTabMode('all', this)"
+          >
+            All Colonies (${COLONY_MARKET_INDEX.length})
+          </button>
+          <button
+            type="button"
+            class="hub-cat-chip ${colonyFilterState.tabMode === 'rental' ? 'active' : ''}"
+            onclick="BhumiLandRates.setColonyTabMode('rental', this)"
+          >
+            Room &amp; Flat Rent
+          </button>
+          <button
+            type="button"
+            class="hub-cat-chip ${colonyFilterState.tabMode === 'plots' ? 'active' : ''}"
+            onclick="BhumiLandRates.setColonyTabMode('plots', this)"
+          >
+            Plot / Land Rates
+          </button>
         </div>
 
-        <div id="b11ColonyCardsContainer"></div>
+        <div id="b9ColonyCardsGrid"></div>
       `;
 
-      this.renderFilteredColonyCards();
+      this.renderColonyDirectoryCards();
     },
 
-    handleColonySearch(val) {
-      rateFilter.query = window.BhumiSecurity.sanitizeQuery(val).toLowerCase();
-      this.renderFilteredColonyCards();
+    onColonySearch(rawVal) {
+      colonyFilterState.searchText = window.BhumiSecurity.sanitizeQuery(rawVal).toLowerCase();
+      this.renderColonyDirectoryCards();
     },
 
-    setRateFilterCat(cat, btnEl) {
-      rateFilter.category = cat;
-      document.querySelectorAll('#featureStageBody .hub-cat-pill').forEach((p) => p.classList.remove('active'));
+    setColonyTabMode(modeKey, btnEl) {
+      colonyFilterState.tabMode = modeKey;
+      document.querySelectorAll('#activeToolWorkspaceMount .hub-cat-chip').forEach((c) => {
+        c.classList.remove('active');
+      });
       if (btnEl) btnEl.classList.add('active');
-      this.renderFilteredColonyCards();
+      this.renderColonyDirectoryCards();
     },
 
-    renderFilteredColonyCards() {
-      const mount = document.getElementById('b11ColonyCardsContainer');
+    renderColonyDirectoryCards() {
+      const mount = document.getElementById('b9ColonyCardsGrid');
       if (!mount) return;
 
-      const list = COLONY_RATES_DATA.filter((item) => {
-        if (!rateFilter.query) return true;
+      const filtered = COLONY_MARKET_INDEX.filter((c) => {
+        if (!colonyFilterState.searchText) return true;
         return (
-          item.colony.toLowerCase().includes(rateFilter.query) ||
-          item.zone.toLowerCase().includes(rateFilter.query)
+          c.colony.toLowerCase().includes(colonyFilterState.searchText) ||
+          c.zone.toLowerCase().includes(colonyFilterState.searchText)
         );
       });
 
-      if (list.length === 0) {
+      if (filtered.length === 0) {
         mount.innerHTML = `
-          <div class="empty-state-card">
-            <h3>Colony Not Found</h3>
-            <p>Doosra mohalla ya area name search karein.</p>
+          <div class="bg-empty-box">
+            <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 5px;">Colony Not Found</h3>
+            <p style="font-size: 12.5px; color: #52665B;">Doosra mohalla ya area name search karein.</p>
           </div>
         `;
         return;
       }
 
-      mount.innerHTML = list
-        .map((c) => {
-          const showRent = rateFilter.category === 'all' || rateFilter.category === 'rental';
-          const showPlot = rateFilter.category === 'all' || rateFilter.category === 'plots';
+      const showRent = colonyFilterState.tabMode === 'all' || colonyFilterState.tabMode === 'rental';
+      const showPlot = colonyFilterState.tabMode === 'all' || colonyFilterState.tabMode === 'plots';
 
-          return `
-            <article class="colony-rate-card">
-              <div class="colony-card-top">
-                <div class="colony-name-block">
-                  <h4>${c.colony}</h4>
-                  <span>${c.zone}</span>
-                </div>
-                <span class="colony-trend-badge">📈 ${c.growth}</span>
+      const cardsHTML = filtered
+        .map(
+          (c) => `
+          <article class="colony-market-card">
+            <div class="colony-head-flex">
+              <div>
+                <h4>${c.colony}</h4>
+                <span>${c.zone}</span>
               </div>
+              <span class="colony-yoy-pill">📈 ${c.growth}</span>
+            </div>
 
-              <div class="colony-rates-grid">
-                ${
-                  showRent
-                    ? `
-                  <div class="c-rate-cell"><span>Room / Student PG</span><strong>${c.roomPgRent}</strong></div>
-                  <div class="c-rate-cell"><span>2BHK Family Flat</span><strong>${c.rent2Bhk}</strong></div>
-                  <div class="c-rate-cell"><span>3BHK Independent</span><strong>${c.rent3Bhk}</strong></div>
-                `
-                    : ''
-                }
-                ${
-                  showPlot
-                    ? `
-                  <div class="c-rate-cell" style="${!showRent ? 'grid-column:1 / -1;' : ''}">
-                    <span>Residential Plot Rate</span>
-                    <strong style="color:#1B5E3A;">${c.plotRateKattha}</strong>
+            <div class="colony-benchmarks-grid">
+              ${
+                showRent
+                  ? `
+                  <div class="colony-bench-tile">
+                    <span>Room / Student PG</span>
+                    <strong>${c.roomPgRent}</strong>
+                  </div>
+                  <div class="colony-bench-tile">
+                    <span>2BHK Family Flat</span>
+                    <strong>${c.rent2Bhk}</strong>
+                  </div>
+                  <div class="colony-bench-tile">
+                    <span>3BHK Independent</span>
+                    <strong>${c.rent3Bhk}</strong>
                   </div>
                 `
-                    : ''
-                }
-              </div>
+                  : ''
+              }
+              ${
+                showPlot
+                  ? `
+                  <div class="colony-bench-tile" style="${!showRent ? 'grid-column: 1 / -1;' : ''}">
+                    <span>Residential Plot Rate</span>
+                    <strong style="color: #1B5E3A;">${c.plotRateKattha}</strong>
+                  </div>
+                `
+                  : ''
+              }
+            </div>
 
-              <button type="button" class="colony-explore-btn" onclick="BhumiLandRates.exploreColonyListings('${c.searchKeyword}')">
-                View Direct Owner Properties in ${c.searchKeyword} →
-              </button>
-            </article>
-          `;
-        })
+            <button
+              type="button"
+              class="colony-jump-cta"
+              onclick="BhumiLandRates.exploreDirectOwnerColony('${c.searchKeyword}')"
+            >
+              View Direct Owner Properties in ${c.searchKeyword} →
+            </button>
+          </article>
+        `
+        )
         .join('');
+
+      mount.innerHTML = `<div class="colony-rates-grid-wrap">${cardsHTML}</div>`;
     },
 
-    exploreColonyListings(keyword) {
-      if (window.BhumiFeaturesHub) window.BhumiFeaturesHub.closeTool();
-      if (window.BhumiApp) {
-        window.BhumiApp.switchTab('home');
-        if (window.BhumiFilterEngine) {
-          window.BhumiFilterEngine.applySearchSuggestion(keyword);
-        }
+    exploreDirectOwnerColony(keyword) {
+      window.BhumiRouter.navigateTab('home');
+      if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.applySearchKeyword === 'function') {
+        window.BhumiHomeFeed.applySearchKeyword(keyword);
       }
     },
 
-    injectFAQSchema(faqList) {
+    injectFAQSchema(faqItems) {
       const schemaEl = document.getElementById('bhumigo-schema');
       if (!schemaEl) return;
       schemaEl.textContent = JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: faqList.map((item) => ({
+        mainEntity: faqItems.map((item) => ({
           '@type': 'Question',
           name: item.q,
           acceptedAnswer: {
