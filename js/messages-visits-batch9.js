@@ -1,15 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v2.4 — UNCUT)
- * - Immediate readyState Boot + Direct Tab Navigation Sync
- * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection)
- * - Strict Security Rules Compliant (participants array-contains auth.uid)
- * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner
- * - Connects Seamlessly to Batch 4 Property Detail "📅 Book Visit" & "💬 Chat"
- * - 1-Tap Hinglish & English Quick Inquiry Chips + XSS Sanitization + Rate Limit
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v2.5 — UNCUT)
+ * - Listens to BhumiCloud.onAuthStateChange, 'bhumigo:auth' event, Router tab
+ *   switches, and direct Messages nav clicks so logged-in inbox renders immediately.
+ * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection).
+ * - Strict Security Rules Compliant (participants array-contains auth.uid).
+ * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner.
  * - Interactive Site Visit Scheduler (In-Person Visit vs Live WhatsApp Video Tour)
- * - Structured Site Visit Pass Card Inside Chat with Owner "✓ Confirm Visit",
- *   "Reschedule" & "Share Pass on WhatsApp" Controls
+ *   & Structured Site Visit Pass Card with Owner Confirmation Controls.
  * ============================================================================
  */
 
@@ -55,7 +53,13 @@
       initialized = true;
       this.injectChatTriggerIntoDetailPage();
       this.bindRouterAndCloudEvents();
-      this.renderInboxHub();
+
+      const liveUser = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (liveUser) {
+        this.handleAuthSync(liveUser);
+      } else {
+        this.renderInboxHub();
+      }
     },
 
     /* ========================================================================
@@ -107,11 +111,7 @@
         window.BhumiRouter.onTabChange((tabName) => {
           if (tabName === 'messages') {
             const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-            if (currentU && boundUserUid !== currentU.uid) {
-              this.handleAuthSync(currentU);
-            } else {
-              this.renderInboxHub();
-            }
+            this.handleAuthSync(currentU);
           }
         });
 
@@ -131,27 +131,21 @@
         });
       }
 
-      // Direct nav button listener so tapping Messages always refreshes live state
       document.querySelectorAll('[data-nav="messages"]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-          if (currentU) {
-            this.handleAuthSync(currentU);
-          } else {
-            this.renderInboxHub();
-          }
+          this.handleAuthSync(currentU);
         });
+      });
+
+      window.addEventListener('bhumigo:auth', (ev) => {
+        this.handleAuthSync(ev && ev.detail ? ev.detail : null);
       });
 
       if (window.BhumiCloud) {
         window.BhumiCloud.onAuthStateChange((user) => {
           this.handleAuthSync(user);
         });
-
-        const existingUser = window.BhumiCloud.getUser();
-        if (existingUser) {
-          this.handleAuthSync(existingUser);
-        }
       }
     },
 
@@ -246,6 +240,11 @@
           </div>
         `;
         return;
+      }
+
+      if (boundUserUid !== user.uid) {
+        boundUserUid = user.uid;
+        this.attachChatsRealtimeStream(user.uid);
       }
 
       const visitsCount = allUserThreads.filter((t) => Boolean(t.activeVisit)).length;
