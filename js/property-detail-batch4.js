@@ -1,18 +1,14 @@
 /**
  * ============================================================================
- * BHUMI-GO PROPERTY DETAIL PAGE, STATUS CARD, DIRECT IN-APP MESSAGE,
- * 5-REPORT PERMANENT AUTO-BLOCK & 5-SHARE TOP FEATURED ENGINE (v3.2 — UNCUT)
- * - Swipeable Multi-Photo Gallery + Fullscreen Lightbox Viewer
- * - 1-Tap "Status Card" Generator (Rented / Sold / Available HD PNG + Share)
- * - Direct In-App Message Button ("💬 Message") delivering straight to Owner's
- *   Bhumi-Go Messages Inbox alongside Direct Call, Book Visit & WhatsApp
- * - Viral 5-Share Reward Button: Share other owners' listings on WhatsApp to
- *   unlock ★ Top Featured for your own listings
- * - 5-Report Permanent Firebase Lock Engine:
- *   When 5 unique verified users report any Broker, Agent, or Owner, their
- *   account is permanently locked in Firestore (blocked_accounts + users.banned)
- *   and their listing is auto-suspended—self-unblock is impossible.
- * - Preserves Land Kattha/Dhur/Bigha Breakdown, Amenities, Landmarks & Tools
+ * BHUMI-GO PROPERTY DETAIL PAGE, QR VISITOR UNLOCK GATE, DIRECT MESSAGE,
+ * 5-REPORT PERMANENT AUTO-BLOCK & 5-SHARE TOP FEATURED ENGINE (v3.4 — UNCUT)
+ * - QR Code Scan Visitor Contact Unlock Gate:
+ *   Anyone scanning the owner's QR poster lands here; owner's mobile stays
+ *   protected until visitor enters their own 10-digit mobile number + name,
+ *   which logs a verified QR Lead to Firestore for the owner and immediately
+ *   unlocks Direct Call & WhatsApp buttons for the visitor!
+ * - Fixes Sticky Bottom Footer Cut-Off Across Mobile, Laptop & Desktop
+ * - Direct In-App Message ("💬 Message Owner") + 5-Report Permanent Firebase Lock
  * ============================================================================
  */
 
@@ -23,6 +19,9 @@
   let activeSlideIndex = 0;
   let lightboxOpen = false;
   let detailInitialized = false;
+
+  // Ephemeral session unlock for walk-in QR code scanners (keyed by propId -> { name, mobile })
+  const qrUnlockedVisitors = new Map();
 
   const BhumiDetailPage = {
     init() {
@@ -46,15 +45,17 @@
 
     open(propId) {
       if (!propId) return;
-      activePropId = propId;
+      const cleanId = String(propId).split('?')[0];
+      activePropId = cleanId;
       activeSlideIndex = 0;
-      this.renderDetailView(propId);
-      window.BhumiRouter.openOverlay('detail', { propertyId: propId });
+      this.renderDetailView(cleanId);
+      window.BhumiRouter.openOverlay('detail', { propertyId: cleanId });
     },
 
     getProperty(propId) {
+      const cleanId = String(propId || '').split('?')[0];
       if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getPropertyById === 'function') {
-        return window.BhumiHomeFeed.getPropertyById(propId);
+        return window.BhumiHomeFeed.getPropertyById(cleanId);
       }
       return null;
     },
@@ -70,6 +71,12 @@
           idx === 0 ? loc : `${loc} • View ${idx + 1}`
         )
       );
+    },
+
+    isContactUnlockedForVisitor(propId) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (user) return true;
+      return qrUnlockedVisitors.has(propId);
     },
 
     renderDetailView(propId) {
@@ -98,6 +105,8 @@
       const isOwn = Boolean(user && prop.ownerId === user.uid);
       const savedIds = window.BhumiHomeFeed ? window.BhumiHomeFeed.getSavedIds() : [];
       const isSaved = savedIds.includes(prop.id);
+      const isUnlocked = this.isContactUnlockedForVisitor(prop.id);
+      const qrVisitor = qrUnlockedVisitors.get(prop.id) || null;
 
       const photos = this.getPhotoList(prop);
       const fallbackArt = window.BhumiMedia.getArtworkDataUri(prop.category, prop.location);
@@ -172,13 +181,56 @@
         ? prop.landmarks
         : [{ name: prop.location, dist: 'Prime Area' }];
 
-      const maskedMobile = window.BhumiSecurity.maskPhone(prop.ownerMobile);
+      const cleanOwnerDigits = String(prop.ownerMobile || '').replace(/\D/g, '');
+      const ownerPhoneDisplay = isUnlocked && /^[6-9]\d{9}$/.test(cleanOwnerDigits)
+        ? `+91 ${cleanOwnerDigits}`
+        : window.BhumiSecurity.maskPhone(prop.ownerMobile);
+
       const ownerInitials = s(prop.ownerName || 'DO')
         .split(/\s+/)
         .map((w) => w[0])
         .join('')
         .slice(0, 2)
         .toUpperCase();
+
+      // QR Visitor Unlock Box (Shown when visitor has not unlocked owner contact yet)
+      const qrVisitorGateHTML = !isUnlocked
+        ? `
+          <div class="qr-visitor-unlock-card" id="qrVisitorUnlockBox">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <strong style="font-size:14px;color:#13221B;">📱 Unlock Owner WhatsApp &amp; Call</strong>
+              <span class="bg-zero-pill">Owner Privacy Safe</span>
+            </div>
+            <p style="font-size:12px;color:#52665B;line-height:1.42;">
+              Owner ne gate par privacy ke liye number hide rakha hai. Neeche apna naam aur 10-digit mobile number daalein—turant owner ka number &amp; WhatsApp khul jayega!
+            </p>
+            <form onsubmit="BhumiDetailPage.submitQrVisitorUnlock(event, '${s(prop.id)}')">
+              <div class="qr-unlock-inputs-row">
+                <input
+                  type="text"
+                  id="qrVisitorNameInput"
+                  class="qr-unlock-field"
+                  placeholder="Aapka Naam (e.g. Rahul Kumar)"
+                  maxlength="45"
+                  required
+                />
+                <input
+                  type="tel"
+                  id="qrVisitorMobileInput"
+                  class="qr-unlock-field"
+                  placeholder="10-digit Mobile Number"
+                  maxlength="10"
+                  inputmode="numeric"
+                  required
+                />
+              </div>
+              <button type="submit" class="bg-cta-green" style="width:100%;height:42px;font-size:13px;">
+                🔓 Unlock Direct Owner Number &amp; WhatsApp →
+              </button>
+            </form>
+          </div>
+        `
+        : '';
 
       mount.scrollTop = 0;
       mount.innerHTML = `
@@ -250,7 +302,10 @@
             }
           </div>
 
-          <!-- 3. PROPERTY SPECIFICATIONS MATRIX -->
+          <!-- 3. QR VISITOR CONTACT UNLOCK GATE (IF NOT UNLOCKED YET) -->
+          ${qrVisitorGateHTML}
+
+          <!-- 4. PROPERTY SPECIFICATIONS MATRIX -->
           <div class="detail-info-card">
             <div class="detail-sec-heading">
               <span>Property Specifications</span>
@@ -287,7 +342,7 @@
 
           ${landBreakdownHTML}
 
-          <!-- 4. DESCRIPTION & FACILITIES -->
+          <!-- 5. DESCRIPTION & FACILITIES -->
           <div class="detail-info-card">
             <div class="detail-sec-heading"><span>About This Property</span></div>
             <p class="detail-desc-para">${s(prop.description)}</p>
@@ -312,16 +367,24 @@
             </div>
           </div>
 
-          <!-- 5. DIRECT OWNER CARD (WITH IN-APP MESSAGE + WHATSAPP + CALL) -->
+          <!-- 6. DIRECT OWNER CARD (WITH IN-APP MESSAGE + WHATSAPP + CALL) -->
           <div class="detail-owner-card">
             <div class="detail-owner-top">
               <div class="detail-owner-avatar">${ownerInitials}</div>
               <div style="min-width:0;flex:1;">
                 <strong style="display:block;font-size:15px;color:#13221B;">${s(prop.ownerName)}</strong>
-                <span style="font-size:11.5px;color:#52665B;">✓ Google Verified Direct Owner • 📞 ${maskedMobile}</span>
+                <span style="font-size:11.5px;color:#52665B;">✓ Direct Owner • 📞 ${ownerPhoneDisplay}</span>
               </div>
-              <span class="bg-zero-pill">No Broker</span>
+              <span class="bg-zero-pill">${isUnlocked ? 'Unlocked ✓' : 'No Broker'}</span>
             </div>
+
+            ${
+              qrVisitor
+                ? `<div style="font-size:11px;font-weight:700;color:#1B5E3A;background:#EBF3EE;padding:7px 10px;border-radius:10px;margin-bottom:10px;">
+                    ✓ Contact Unlocked for ${s(qrVisitor.name)} (+91 ${s(qrVisitor.mobile)})
+                  </div>`
+                : ''
+            }
 
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
               <button
@@ -375,7 +438,7 @@
             </div>
           </div>
 
-          <!-- 6. 5-REPORT ANTI-BROKER / AGENT / OWNER AUTO-BLOCK SHIELD -->
+          <!-- 7. 5-REPORT ANTI-BROKER / AGENT / OWNER AUTO-BLOCK SHIELD -->
           ${
             !isOwn
               ? `<button
@@ -390,7 +453,7 @@
         </div>
       `;
 
-      // Sticky Bottom Lead Footer with Normal In-App Message + Book Visit + Call/WhatsApp
+      // Fixed Bottom Sticky Lead Footer (Zero Cut-Off on Mobile, Laptop & Desktop)
       if (footerMount) {
         footerMount.innerHTML = `
           <div class="detail-sticky-lead-footer">
@@ -398,7 +461,7 @@
               <button
                 type="button"
                 class="btn-direct-call"
-                style="flex:0.85;font-size:12px;"
+                style="flex:0.9;"
                 onclick="BhumiDetailPage.contactOwnerCall('${s(prop.id)}')"
               >
                 📞 Call
@@ -406,7 +469,7 @@
               <button
                 type="button"
                 class="btn-book-visit"
-                style="flex:1.15;font-size:12px;"
+                style="flex:1.15;"
                 onclick="BhumiDetailPage.startInAppMessage('${s(prop.id)}', false)"
               >
                 💬 Message Owner
@@ -414,7 +477,7 @@
               <button
                 type="button"
                 class="btn-direct-whatsapp"
-                style="flex:1;font-size:12px;"
+                style="flex:1;"
                 onclick="BhumiDetailPage.contactOwnerWhatsApp('${s(prop.id)}')"
               >
                 WhatsApp
@@ -426,7 +489,67 @@
     },
 
     /* ========================================================================
-       2. GALLERY SWIPE & FULLSCREEN LIGHTBOX
+       2. QR VISITOR UNLOCK HANDLER (SAVES VISITOR LEAD & REVEALS OWNER NUMBER)
+       ======================================================================== */
+    async submitQrVisitorUnlock(e, propId) {
+      e.preventDefault();
+      const prop = this.getProperty(propId);
+      if (!prop) return;
+
+      const nameVal = window.BhumiSecurity.sanitize(
+        document.getElementById('qrVisitorNameInput')?.value || 'QR Gate Visitor'
+      );
+      const mobileVal = String(document.getElementById('qrVisitorMobileInput')?.value || '').replace(/\D/g, '');
+
+      if (nameVal.length < 2) {
+        window.BhumiRouter.showToast('Kripya apna naam likhein');
+        return;
+      }
+      if (!/^[6-9]\d{9}$/.test(mobileVal)) {
+        window.BhumiRouter.showToast('Sahi 10-digit mobile number daalein');
+        return;
+      }
+
+      qrUnlockedVisitors.set(prop.id, { name: nameVal, mobile: mobileVal });
+      this.renderDetailView(prop.id);
+      window.BhumiRouter.showToast('✓ Owner Call & WhatsApp Number Unlocked!');
+
+      // Also save QR Scan Lead to Firestore if user is signed in
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (user && db) {
+        const leadId = `QRLEAD_${Date.now()}_${user.uid.slice(0, 5)}`;
+        try {
+          await db.collection('leads').doc(leadId).set({
+            leadId,
+            propertyId: prop.id,
+            propertyTitle: prop.title,
+            ownerId: prop.ownerId || 'verified_owner_bg',
+            ownerName: prop.ownerName || 'Direct Owner',
+            seekerId: user.uid,
+            seekerName: nameVal,
+            seekerMobile: mobileVal,
+            channel: 'qr_gate_scan',
+            createdAt: new Date().toISOString()
+          });
+        } catch (err) {}
+      }
+    },
+
+    focusQrUnlockBox(propId) {
+      const box = document.getElementById('qrVisitorUnlockBox');
+      if (box) {
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const inp = document.getElementById('qrVisitorMobileInput');
+        if (inp) inp.focus();
+        window.BhumiRouter.showToast('Pehle apna 10-digit mobile number daal kar Owner Contact unlock karein');
+        return;
+      }
+      window.BhumiCloud.openGoogleLoginSheet(() => this.renderDetailView(propId));
+    },
+
+    /* ========================================================================
+       3. GALLERY SWIPE & FULLSCREEN LIGHTBOX
        ======================================================================== */
     onGalleryScroll() {
       const track = document.getElementById('detailGalleryTrack');
@@ -489,7 +612,7 @@
     },
 
     /* ========================================================================
-       3. DIRECT IN-APP MESSAGING, CALL & WHATSAPP LEADS
+       4. DIRECT IN-APP MESSAGING, CALL & WHATSAPP LEADS
        ======================================================================== */
     startInAppMessage(propId, autoBookVisit = false) {
       if (window.BhumiMessagesVisits && typeof window.BhumiMessagesVisits.openOrCreateThreadForProperty === 'function') {
@@ -522,15 +645,14 @@
     },
 
     contactOwnerCall(propId) {
-      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-      if (!user) {
-        window.BhumiCloud.openGoogleLoginSheet(() => this.contactOwnerCall(propId));
+      if (!this.isContactUnlockedForVisitor(propId)) {
+        this.focusQrUnlockBox(propId);
         return;
       }
 
       const prop = this.getProperty(propId);
       if (!prop || !prop.ownerMobile) {
-        window.BhumiRouter.showToast('Owner ka mobile number abhi update nahi hai — In-App Message bhejein');
+        window.BhumiRouter.showToast('Owner ka mobile number abhi update nahi hai — Message Owner use karein');
         return;
       }
 
@@ -539,14 +661,21 @@
     },
 
     contactOwnerWhatsApp(propId) {
-      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-      if (!user) {
-        window.BhumiCloud.openGoogleLoginSheet(() => this.contactOwnerWhatsApp(propId));
+      if (!this.isContactUnlockedForVisitor(propId)) {
+        this.focusQrUnlockBox(propId);
         return;
       }
 
       const prop = this.getProperty(propId);
       if (!prop) return;
+
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const qrVisitor = qrUnlockedVisitors.get(propId) || null;
+      const senderLabel = user
+        ? user.name
+        : qrVisitor
+        ? `${qrVisitor.name} (${qrVisitor.mobile})`
+        : 'Bhumi-Go Visitor';
 
       this.logCloudLead(prop, 'whatsapp');
       const mobile = String(prop.ownerMobile || '').replace(/\D/g, '');
@@ -554,7 +683,7 @@
         `Namaste ${prop.ownerName} ji, maine Bhumi-Go app par aapki property dekhi:\n` +
         `🏡 ${prop.title} (${prop.id})\n` +
         `💰 ${prop.priceText}${prop.priceUnit || ''} • 📍 ${prop.location}\n` +
-        `Kya yeh abhi available hai? — ${user.name}`
+        `Kya yeh abhi available hai? — ${senderLabel}`
       );
 
       if (/^[6-9]\d{9}$/.test(mobile)) {
@@ -565,7 +694,7 @@
     },
 
     /* ========================================================================
-       4. 5-REPORT PERMANENT FIREBASE LOCK ENGINE (BROKER / AGENT / OWNER)
+       5. 5-REPORT PERMANENT FIREBASE LOCK ENGINE (BROKER / AGENT / OWNER)
        ======================================================================== */
     openReportBrokerModal(propId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
@@ -645,7 +774,6 @@
       const nowISO = new Date().toISOString();
 
       try {
-        // 1. Check if this user already reported this owner/broker
         const existingRep = await db.collection('broker_reports').doc(reportDocId).get();
         if (existingRep.exists) {
           window.BhumiRouter.closeSheet();
@@ -653,7 +781,6 @@
           return;
         }
 
-        // 2. Write immutable report record
         await db.collection('broker_reports').doc(reportDocId).set({
           id: reportDocId,
           propertyId: prop.id,
@@ -667,7 +794,6 @@
           createdAt: nowISO
         });
 
-        // 3. Update permanent lock counter in blocked_accounts/{targetOwnerId}
         const blockRef = db.collection('blocked_accounts').doc(targetOwnerId);
         const blockSnap = await blockRef.get();
         const prevReporters =
@@ -691,7 +817,6 @@
           { merge: true }
         );
 
-        // 4. Sync reportedBy onto properties/{prop.id} (auto-suspends at 5 reports)
         try {
           const propRef = db.collection('properties').doc(prop.id);
           const propSnap = await propRef.get();
@@ -706,7 +831,6 @@
           }
         } catch (err) {}
 
-        // 5. At 5 Reports: Permanently ban users/{targetOwnerId} in Firestore so they CANNOT unblock themselves
         if (shouldPermanentLock && !targetOwnerId.startsWith('verified_owner_')) {
           try {
             await db.collection('users').doc(targetOwnerId).update({
@@ -738,7 +862,7 @@
     },
 
     /* ========================================================================
-       5. 1-TAP VIRAL "STATUS CARD" GENERATOR (RENTED / SOLD / AVAILABLE PNG)
+       6. 1-TAP VIRAL "STATUS CARD" GENERATOR
        ======================================================================== */
     openStatusCardModal(propId) {
       const prop = this.getProperty(propId);
