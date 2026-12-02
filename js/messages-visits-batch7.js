@@ -138,9 +138,6 @@
       }
     },
 
-    /**
-     * Attaches Dual Firestore Streams ONLY when db is ready (fixes 0ms hint race condition)
-     */
     ensureChatsStreamsAttached(uid) {
       if (!uid) return;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
