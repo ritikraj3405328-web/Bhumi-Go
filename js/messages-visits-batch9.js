@@ -1,6 +1,7 @@
 /**
  * ============================================================================
- * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 — UNCUT)
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v2.3 — UNCUT)
+ * - Immediate readyState Boot (Fixes mobile 5G DOMContentLoaded race condition)
  * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection)
  * - Strict Security Rules Compliant (participants array-contains auth.uid)
  * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner
@@ -33,11 +34,12 @@
     'Flexible / Call Before'
   ];
 
-  let allUserThreads = []; // Real-time synced from Firestore 'chats'
+  let allUserThreads = [];
   let unsubChatsStream = null;
   let boundUserUid = null;
+  let initialized = false;
 
-  let inboxFilter = 'all'; // 'all' | 'visits' | 'unread' | 'owner'
+  let inboxFilter = 'all';
   let activeThreadId = null;
 
   let visitSchedulerDraft = {
@@ -49,6 +51,8 @@
 
   const BhumiMessagesVisits = {
     init() {
+      if (initialized) return;
+      initialized = true;
       this.injectChatTriggerIntoDetailPage();
       this.bindRouterAndCloudEvents();
       this.renderInboxHub();
@@ -80,6 +84,24 @@
       };
     },
 
+    handleAuthSync(user) {
+      if (!user) {
+        this.detachChatsStream();
+        allUserThreads = [];
+        boundUserUid = null;
+        activeThreadId = null;
+        this.updateNavUnreadBadges();
+        this.renderInboxHub();
+        return;
+      }
+
+      if (boundUserUid !== user.uid) {
+        boundUserUid = user.uid;
+        this.attachChatsRealtimeStream(user.uid);
+      }
+      this.renderInboxHub();
+    },
+
     bindRouterAndCloudEvents() {
       if (window.BhumiRouter) {
         window.BhumiRouter.onTabChange((tabName) => {
@@ -106,22 +128,13 @@
 
       if (window.BhumiCloud) {
         window.BhumiCloud.onAuthStateChange((user) => {
-          if (!user) {
-            this.detachChatsStream();
-            allUserThreads = [];
-            boundUserUid = null;
-            activeThreadId = null;
-            this.updateNavUnreadBadges();
-            this.renderInboxHub();
-            return;
-          }
-
-          if (boundUserUid !== user.uid) {
-            boundUserUid = user.uid;
-            this.attachChatsRealtimeStream(user.uid);
-          }
-          this.renderInboxHub();
+          this.handleAuthSync(user);
         });
+
+        const existingUser = window.BhumiCloud.getUser();
+        if (existingUser) {
+          this.handleAuthSync(existingUser);
+        }
       }
     },
 
@@ -137,7 +150,6 @@
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
       if (!db || !uid) return;
 
-      // Matches Firestore security rule: request.auth.uid in resource.data.participants
       unsubChatsStream = db
         .collection('chats')
         .where('participants', 'array-contains', uid)
@@ -172,7 +184,6 @@
         ? allUserThreads.reduce((sum, t) => sum + (Number(t.unreadBy?.[user.uid]) || 0), 0)
         : 0;
 
-      // Update Desktop Sidebar & Mobile Bottom Nav Messages Labels
       const sideSpan = document.querySelector('#bgDesktopSidebar .sidebar-nav-btn[data-nav="messages"] span');
       const mobSpan = document.querySelector('#bgMobileBottomNav .nav-tab-mobile[data-nav="messages"] span');
 
@@ -398,11 +409,10 @@
       }
 
       if (!db) {
-        window.BhumiRouter.showToast('Cloudflare Secrets mein FIREBASE_WEB_CONFIG connect karein');
+        window.BhumiRouter.showToast('Cloud connection ready nahi hai — page refresh karein');
         return;
       }
 
-      // Deterministic thread ID per (Property + Seeker)
       const threadId = `TH_${prop.id}_${user.uid}`;
       const existing = allUserThreads.find((t) => t.id === threadId);
 
@@ -599,7 +609,6 @@
       mount.innerHTML = `
         <div class="chat-room-shell">
 
-          <!-- Pinned Property Context Bar -->
           <div class="chat-context-bar">
             <div
               class="chat-context-left"
@@ -628,7 +637,6 @@
             </div>
           </div>
 
-          <!-- Scrollable Chat Messages & Site Visit Pass Feed -->
           <div class="chat-stream-scroll" id="activeChatMessagesFeed">
             <div class="chat-security-notice">
               🔒 Direct Owner Conversation • 0% Brokerage • End-to-End Firestore Protected
@@ -636,7 +644,6 @@
             ${streamHTML}
           </div>
 
-          <!-- 1-Tap Quick Inquiry Chips -->
           <div class="chat-chips-bar">
             ${QUICK_INQUIRY_CHIPS.map(
               (chip) => `
@@ -651,7 +658,6 @@
             ).join('')}
           </div>
 
-          <!-- Bottom Message Composer -->
           <form
             class="chat-composer-footer"
             onsubmit="BhumiMessagesVisits.handleComposerSubmit(event, '${s(thread.id)}')"
@@ -747,7 +753,6 @@
         createdAt: nowISO
       };
 
-      // Keep latest 80 messages per thread to keep Firestore Spark document lightweight
       const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), msgObj].slice(-80);
       const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
 
@@ -1025,7 +1030,6 @@
 
       const v = thread.activeVisit;
       const targetPhone = thread.ownerId === user.uid ? thread.seekerMobile : thread.ownerMobile;
-      const recipientName = thread.ownerId === user.uid ? thread.seekerName : thread.ownerName;
 
       const text = encodeURIComponent(
         `📅 *Bhumi-Go Site Visit Pass (${v.status})*\n` +
@@ -1046,5 +1050,10 @@
   };
 
   window.BhumiMessagesVisits = BhumiMessagesVisits;
-  document.addEventListener('DOMContentLoaded', () => BhumiMessagesVisits.init());
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiMessagesVisits.init());
+  } else {
+    BhumiMessagesVisits.init();
+  }
 })(window);
