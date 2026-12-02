@@ -1,27 +1,18 @@
 /**
  * ============================================================================
- * BHUMI-GO BATCH 5 — TOP-RIGHT '+' QUICK POST PROPERTY WIZARD (3-STEP FORM)
- * - Hooks directly into Top-Right '+' button & Home "Post a property" CTA
- * - Auto-redirects Guest users to Name + Mobile Login, then opens Wizard
- * - Step 1: Rent/Sale + 5 Categories + Smart Title & Locality Chips
- * - Step 2: Price Formatter (₹/mo & ₹ Lakh) + Indian Units (Kattha/Bigha/Gaj/Sq.Ft)
- * - Step 3: Strict File Validator + HTML5 Canvas Auto-Compressor + Amenities
- * - Publishes live to Home Feed, My Listings (Batch 2), and Detail Page (Batch 4)
+ * BHUMI-GO 3-STEP QUICK POST PROPERTY WIZARD (BATCH 5 — UNCUT)
+ * - Hooks into Top-Right '+' Button, Desktop Sidebar CTA & Home Promo Banner
+ * - Enforces Google Direct Login via BhumiCloud.requireAuthThen()
+ * - Step 1: Rent vs Sale, 5 Categories, Smart Title/Locality Suggestions & Owner Mobile
+ * - Step 2: Indian Price Formatter (₹/mo & ₹ Lakh/Cr) + Local Area Units (Kattha/Dhur/Bigha/Gaj/Sq.Ft)
+ * - Step 3: Multi-Photo WebP Auto-Compressor (<= 85KB/photo to keep Firestore doc < 450KB),
+ *   Amenities, Landmark, Description & Direct Firestore Cloud Write (Zero localStorage)
+ * - Supports Editing Existing Owner Listings via BhumiPostWizard.openForEdit(propId)
  * ============================================================================
  */
 
 (function (window) {
   'use strict';
-
-  const STORAGE_KEY_LISTINGS = 'bhumigo_user_listings_v1';
-
-  const CATEGORY_FALLBACK_IMAGES = {
-    all: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80',
-    apartment: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80',
-    room: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=80',
-    plot: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
-    commercial: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80'
-  };
 
   const UNIT_TO_SQFT = {
     sqft: 1,
@@ -31,27 +22,29 @@
     gaj: 9
   };
 
-  const AMENITIES_OPTIONS = [
+  const AMENITY_CHOICES = [
     '24x7 Water Supply',
     'Separate Sub-Meter',
     'Bike / Car Parking',
     'High-Speed Wi-Fi',
     'Inverter Backup',
     'Vastu Compliant',
-    'Main Road Frontage',
-    '20ft Pitch Road'
+    '20ft Pitch Road',
+    'Main Road Frontage'
   ];
 
-  let currentStep = 1;
-  let openAfterAuthPending = false;
-  let draft = {};
+  let currentStep = 1; // 1 | 2 | 3 | 4 (4 = Published Success Screen)
+  let editingPropertyId = null;
+  let isPublishing = false;
+  let draft = null;
 
-  function getFreshDraft() {
+  function createEmptyDraft(user) {
     return {
       mode: 'rent',
       category: 'all',
       title: '',
       location: '',
+      ownerMobile: user && user.mobile ? user.mobile : '',
       priceRaw: '',
       depositText: '1 Month Rent',
       areaVal: '',
@@ -65,250 +58,194 @@
       landmarkDist: '500 m',
       description: '',
       amenities: ['24x7 Water Supply', 'Separate Sub-Meter'],
-      photos: []
+      photos: [] // Array of lightweight WebP data URIs (<= 85KB each)
     };
   }
 
   const BhumiPostWizard = {
     init() {
-      draft = getFreshDraft();
-      this.hookIntoBatch1And2();
-      this.bindBrowserHistory();
+      this.bindRouterEvents();
     },
 
-    getUserListings() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY_LISTINGS) || '[]');
-      } catch (e) {
-        return [];
-      }
-    },
-
-    saveUserListings(list) {
-      try {
-        localStorage.setItem(STORAGE_KEY_LISTINGS, JSON.stringify(list));
-      } catch (e) {
-        window.BhumiApp.showToast('Storage full! Purani listing delete karein.');
-      }
-    },
-
-    /**
-     * Connects Batch 5 Wizard & User-Posted Listings with Batches 1, 2 & 4
-     */
-    hookIntoBatch1And2() {
-      // 1. Override Top-Right '+' & "Post a property" CTA
-      if (window.BhumiApp) {
-        window.BhumiApp.handlePlusClick = () => {
-          this.launchWizard();
-        };
-
-        // Merge user-posted listings into Home Feed & Carousel
-        const origGetFiltered = window.BhumiApp.getFilteredProperties.bind(window.BhumiApp);
-        window.BhumiApp.getFilteredProperties = () => {
-          const baseList = origGetFiltered();
-          const activeModeBtn = document.querySelector('#actionPillsBefore .mode-pill.active, #actionPillsAfter .mode-pill.active');
-          const currentMode = activeModeBtn ? activeModeBtn.dataset.mode : 'rent';
-          const activeCatBtn = document.querySelector('#categoryRow .cat-item.active');
-          const currentCat = activeCatBtn ? activeCatBtn.dataset.category : 'all';
-          const searchVal = (document.getElementById('homeSearchInput')?.value || '').trim().toLowerCase();
-
-          const customMatches = this.getUserListings().filter((item) => {
-            const modeOk = item.mode === currentMode;
-            const catOk = currentCat === 'all' || item.category === currentCat;
-            const queryOk =
-              !searchVal ||
-              item.title.toLowerCase().includes(searchVal) ||
-              item.location.toLowerCase().includes(searchVal) ||
-              item.id.toLowerCase().includes(searchVal);
-            return modeOk && catOk && queryOk;
-          });
-
-          return [...customMatches, ...baseList];
-        };
-
-        // Include saved user-posted listings in Saved view
-        const origRenderSaved = window.BhumiApp.renderSavedView.bind(window.BhumiApp);
-        window.BhumiApp.renderSavedView = () => {
-          const savedIds = JSON.parse(localStorage.getItem('bhumigo_saved_ids') || '[]');
-          const customSaved = this.getUserListings().filter((p) => savedIds.includes(p.id));
-          if (customSaved.length === 0) {
-            origRenderSaved();
-            return;
+    bindRouterEvents() {
+      if (!window.BhumiRouter) return;
+      window.BhumiRouter.onOverlayChange((action, overlayName, payload) => {
+        if (overlayName !== 'wizard') return;
+        if (action === 'open') {
+          if (payload && payload.editId) {
+            this.prepareEditDraft(payload.editId);
+          } else if (!draft) {
+            const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+            draft = createEmptyDraft(user);
+            editingPropertyId = null;
+            currentStep = 1;
           }
-          origRenderSaved();
-          const container = document.getElementById('savedListingsContainer');
-          if (container) {
-            const customHTML = customSaved
-              .map((item) => window.BhumiApp.buildPropertyCardHTML(item, true))
-              .join('');
-            if (container.querySelector('.empty-state-card')) {
-              container.innerHTML = customHTML;
-            } else {
-              container.insertAdjacentHTML('afterbegin', customHTML);
-            }
-          }
-        };
-
-        // Trigger initial re-render so previously posted listings appear immediately
-        window.BhumiApp.renderListings();
-      }
-
-      // 2. Hook into Batch 2 Auth & My Listings Dashboard
-      if (window.BhumiAuth) {
-        const origSync = window.BhumiAuth.syncUIState.bind(window.BhumiAuth);
-        window.BhumiAuth.syncUIState = () => {
-          origSync();
-          this.updateOwnerListingsCountUI();
-          if (openAfterAuthPending && window.BhumiAuth.getCurrentUser()) {
-            openAfterAuthPending = false;
-            setTimeout(() => this.openStage(), 260);
-          }
-        };
-
-        const origRenderOwner = window.BhumiAuth.renderAfterSavedOrListings.bind(window.BhumiAuth);
-        window.BhumiAuth.renderAfterSavedOrListings = () => {
-          const activeSub = document.querySelector('.segment-btn.active')?.dataset.sub || 'mylistings';
-          if (activeSub === 'saved') {
-            origRenderOwner();
-            return;
-          }
-          this.renderMyListingsTab();
-        };
-
-        this.updateOwnerListingsCountUI();
-      }
-    },
-
-    launchWizard() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      if (!user) {
-        openAfterAuthPending = true;
-        window.BhumiApp.showToast('Property post karne ke liye pehle Naam & Number daalein');
-        if (window.BhumiAuth) window.BhumiAuth.openAuthModal();
-        return;
-      }
-      this.openStage();
-    },
-
-    openStage(fromHistory = false) {
-      currentStep = 1;
-      draft = getFreshDraft();
-      const stage = document.getElementById('postWizardStage');
-      if (!stage) return;
-
-      this.renderStep();
-      stage.classList.add('open');
-      stage.setAttribute('aria-hidden', 'false');
-
-      if (!fromHistory) {
-        try {
-          window.history.pushState({ bhumiPostWizard: true }, 'Post Property Free', '?post=new');
-        } catch (e) {}
-      }
-    },
-
-    closeStage(fromPopState = false) {
-      const stage = document.getElementById('postWizardStage');
-      if (stage) {
-        stage.classList.remove('open');
-        stage.setAttribute('aria-hidden', 'true');
-      }
-      if (!fromPopState && window.location.search.includes('post=new')) {
-        try {
-          window.history.pushState({}, 'Bhumi-Go', window.location.pathname);
-        } catch (e) {}
-      }
-    },
-
-    handleHeaderBack() {
-      if (currentStep > 1 && currentStep <= 3) {
-        currentStep -= 1;
-        this.renderStep();
-      } else {
-        this.closeStage();
-      }
-    },
-
-    bindBrowserHistory() {
-      window.addEventListener('popstate', (event) => {
-        if (event.state && event.state.bhumiPostWizard) {
-          this.openStage(true);
-        } else {
-          const stage = document.getElementById('postWizardStage');
-          if (stage && stage.classList.contains('open')) {
-            this.closeStage(true);
-          }
+          this.renderCurrentStep();
         }
       });
     },
 
     /**
-     * Renders Current Step (1, 2, 3, or 4 = Published Success Screen)
+     * Launch New Property Wizard (Enforces Google Direct Login First)
      */
-    renderStep() {
-      const body = document.getElementById('wizardBodyContainer');
-      const footer = document.getElementById('wizardFooterBar');
-      const sub = document.getElementById('wizardStepSubtitle');
-      const badge = document.getElementById('wizardStepBadge');
-      const fill = document.getElementById('wizardProgressFill');
-      const backBtn = document.getElementById('wizardHeaderBackBtn');
+    launchNewProperty() {
+      if (!window.BhumiCloud) return;
+      window.BhumiCloud.requireAuthThen((user) => {
+        editingPropertyId = null;
+        currentStep = 1;
+        draft = createEmptyDraft(user);
+        this.renderCurrentStep();
+        window.BhumiRouter.openOverlay('wizard', { mode: 'create' });
+      });
+    },
 
-      if (!body || !footer) return;
-      body.scrollTop = 0;
+    /**
+     * Launch Wizard in Edit Mode for an Existing Owner Property (Used by Batch 6 Dashboard)
+     */
+    openForEdit(propId) {
+      if (!window.BhumiCloud) return;
+      window.BhumiCloud.requireAuthThen((user) => {
+        const prop = window.BhumiHomeFeed ? window.BhumiHomeFeed.getPropertyById(propId) : null;
+        if (!prop) {
+          window.BhumiRouter.showToast('Property nahi mili');
+          return;
+        }
+        if (!BhumiSecurity.canModifyDoc(user, prop)) {
+          window.BhumiRouter.showToast('Security Alert: Unauthorized edit blocked');
+          return;
+        }
+        this.prepareEditDraft(propId);
+        this.renderCurrentStep();
+        window.BhumiRouter.openOverlay('wizard', { editId: propId });
+      });
+    },
 
-      if (backBtn) {
-        backBtn.innerHTML =
-          currentStep > 1 && currentStep <= 3
-            ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`
-            : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+    prepareEditDraft(propId) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const prop = window.BhumiHomeFeed ? window.BhumiHomeFeed.getPropertyById(propId) : null;
+      if (!prop) return;
+
+      editingPropertyId = prop.id;
+      currentStep = 1;
+      draft = {
+        mode: prop.mode || 'rent',
+        category: prop.category || 'all',
+        title: prop.title || '',
+        location: prop.location || '',
+        ownerMobile: prop.ownerMobile || (user ? user.mobile : ''),
+        priceRaw: String(prop.priceValue || ''),
+        depositText: prop.depositText || '1 Month Rent',
+        areaVal: String(prop.areaSqFt || 1000),
+        areaUnit: 'sqft',
+        config: prop.beds || '2BHK',
+        baths: prop.baths || '2 Baths',
+        furnishing: prop.furnishing || 'Semi-Furnished',
+        floorInfo: prop.floorInfo || '1st Floor',
+        preferredTenant: prop.preferredTenant || 'Family / Working',
+        landmarkName:
+          Array.isArray(prop.landmarks) && prop.landmarks[0] ? prop.landmarks[0].name : '',
+        landmarkDist:
+          Array.isArray(prop.landmarks) && prop.landmarks[0] ? prop.landmarks[0].dist : '500 m',
+        description: prop.description || '',
+        amenities: Array.isArray(prop.amenities) ? [...prop.amenities] : ['24x7 Water Supply'],
+        photos: Array.isArray(prop.photos) ? [...prop.photos] : []
+      };
+    },
+
+    handleBackPress() {
+      if (currentStep > 1 && currentStep <= 3) {
+        currentStep -= 1;
+        this.renderCurrentStep();
+      } else {
+        window.BhumiRouter.closeTopOverlay();
+      }
+    },
+
+    goToStep(stepNum) {
+      currentStep = stepNum;
+      this.renderCurrentStep();
+    },
+
+    /* ========================================================================
+       MAIN STEP RENDERER (STEPS 1, 2, 3 & 4 CELEBRATION)
+       ======================================================================== */
+    renderCurrentStep() {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (!draft) draft = createEmptyDraft(user);
+
+      const headerTitle = document.getElementById('stageWizardHeaderTitle');
+      const subtitleEl = document.getElementById('stageWizardStepSubtitle');
+      const pillEl = document.getElementById('stageWizardStepPill');
+      const progressFill = document.getElementById('stageWizardProgressFill');
+      const mount = document.getElementById('stageWizardMount');
+      const footerMount = document.getElementById('stageWizardFooterBar');
+
+      if (!mount || !footerMount) return;
+      mount.scrollTop = 0;
+
+      if (headerTitle) {
+        headerTitle.textContent = editingPropertyId
+          ? `Edit Property (${editingPropertyId})`
+          : 'Post Property Free (0% Brokerage)';
       }
 
       if (currentStep === 1) {
-        if (sub) sub.textContent = 'Step 1 of 3 • Type, Category & Location';
-        if (badge) badge.textContent = '1 / 3';
-        if (fill) fill.style.width = '33.33%';
-        body.innerHTML = this.buildStep1HTML();
-        footer.innerHTML = `
-          <button type="button" class="wiz-next-btn" onclick="BhumiPostWizard.nextFromStep1()">
-            Next: Price &amp; Area Size →
-          </button>
+        if (subtitleEl) subtitleEl.textContent = 'Step 1 of 3 • Type, Category & Location';
+        if (pillEl) pillEl.textContent = '1 / 3';
+        if (progressFill) progressFill.style.width = '33.33%';
+
+        mount.innerHTML = this.buildStep1Markup();
+        footerMount.className = 'wiz-sticky-footer';
+        footerMount.innerHTML = `
+          <div class="wiz-footer-inner">
+            <button type="button" class="wiz-btn-primary" onclick="BhumiPostWizard.validateAndNextStep1()">
+              Next: Price &amp; Area Size →
+            </button>
+          </div>
         `;
       } else if (currentStep === 2) {
-        if (sub) sub.textContent = 'Step 2 of 3 • Price, Kattha/Sq.Ft & Rules';
-        if (badge) badge.textContent = '2 / 3';
-        if (fill) fill.style.width = '66.66%';
-        body.innerHTML = this.buildStep2HTML();
-        this.updateLivePriceBadge();
-        this.updateLiveSqFtConversion();
-        footer.innerHTML = `
-          <button type="button" class="wiz-prev-btn" onclick="BhumiPostWizard.goToStep(1)">← Back</button>
-          <button type="button" class="wiz-next-btn" onclick="BhumiPostWizard.nextFromStep2()">
-            Next: Photos &amp; Publish →
-          </button>
+        if (subtitleEl) subtitleEl.textContent = 'Step 2 of 3 • Price, Kattha/Sq.Ft & Rules';
+        if (pillEl) pillEl.textContent = '2 / 3';
+        if (progressFill) progressFill.style.width = '66.66%';
+
+        mount.innerHTML = this.buildStep2Markup();
+        this.syncLivePriceBadge();
+        this.syncLiveAreaConversion();
+
+        footerMount.className = 'wiz-sticky-footer';
+        footerMount.innerHTML = `
+          <div class="wiz-footer-inner">
+            <button type="button" class="wiz-btn-secondary" onclick="BhumiPostWizard.goToStep(1)">← Back</button>
+            <button type="button" class="wiz-btn-primary" onclick="BhumiPostWizard.validateAndNextStep2()">
+              Next: Photos &amp; Publish →
+            </button>
+          </div>
         `;
       } else if (currentStep === 3) {
-        if (sub) sub.textContent = 'Step 3 of 3 • Photos & Direct Owner Publish';
-        if (badge) badge.textContent = '3 / 3';
-        if (fill) fill.style.width = '100%';
-        body.innerHTML = this.buildStep3HTML();
-        footer.innerHTML = `
-          <button type="button" class="wiz-prev-btn" onclick="BhumiPostWizard.goToStep(2)">← Back</button>
-          <button type="button" class="wiz-next-btn" onclick="BhumiPostWizard.publishProperty()">
-            ✓ Publish Property Free
-          </button>
+        if (subtitleEl) subtitleEl.textContent = 'Step 3 of 3 • Photos & Direct Cloud Publish';
+        if (pillEl) pillEl.textContent = '3 / 3';
+        if (progressFill) progressFill.style.width = '100%';
+
+        mount.innerHTML = this.buildStep3Markup();
+
+        footerMount.className = 'wiz-sticky-footer';
+        footerMount.innerHTML = `
+          <div class="wiz-footer-inner">
+            <button type="button" class="wiz-btn-secondary" onclick="BhumiPostWizard.goToStep(2)">← Back</button>
+            <button type="button" class="wiz-btn-primary" id="wizPublishSubmitBtn" onclick="BhumiPostWizard.publishToFirestore()">
+              ${editingPropertyId ? '✓ Save Updated Property' : '✓ Publish Property Free'}
+            </button>
+          </div>
         `;
       }
     },
 
-    goToStep(step) {
-      currentStep = step;
-      this.renderStep();
-    },
+    /* ========================================================================
+       STEP 1: RENT VS SALE + 5 CATEGORIES + TITLE + LOCATION + OWNER MOBILE
+       ======================================================================== */
+    buildStep1Markup() {
+      const s = BhumiSecurity.sanitize;
 
-    /* ======================================================================
-       STEP 1 HTML & LOGIC
-       ====================================================================== */
-    buildStep1HTML() {
       const categories = [
         { id: 'all', label: '🏠 House / Villa' },
         { id: 'apartment', label: '🏢 Flat / Apt' },
@@ -317,105 +254,152 @@
         { id: 'commercial', label: '🏪 Shop / Office' }
       ];
 
-      const titleSuggestions =
+      const titlePresets =
         draft.category === 'plot'
           ? ['East-Facing Residential Plot', 'Corner Plot on 20ft Road', 'Commercial Main Road Land']
           : draft.category === 'room'
           ? ['Single Room PG with Wi-Fi', '2-Bed Student Room Near Coaching', 'Independent Room + Kitchen']
           : draft.category === 'commercial'
-          ? ['Ground Floor Main Road Shop', 'Commercial Office Space', 'Showroom / Clinic Space']
+          ? ['Ground Floor Main Road Shop', 'Commercial Office Space', 'Clinic / Showroom Space']
           : ['2BHK Independent Floor', '3BHK Spacious Family Flat', '1BHK Newly Built House'];
 
-      const areaSuggestions = ['Boring Road, Patna', 'Kankarbagh, Patna', 'Rajendra Nagar, Patna', 'Bailey Road, Danapur', 'Kumhrar, Patna'];
+      const localityPresets = [
+        'Boring Road, Patna',
+        'Kankarbagh, Patna',
+        'Rajendra Nagar, Patna',
+        'Bailey Road, Danapur',
+        'Kumhrar, Patna',
+        'Patliputra Colony, Patna'
+      ];
 
       return `
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">1. Aap Kya Karna Chahte Hain?</div>
-          <div class="wizard-mode-grid">
-            <button type="button" class="wiz-mode-card ${draft.mode === 'rent' ? 'active' : ''}" onclick="BhumiPostWizard.setDraftMode('rent')">
-              <span class="wiz-mode-icon">🔑</span>
-              <strong>Give on Rent</strong>
-              <span>Kiraye par room/ghar</span>
-            </button>
-            <button type="button" class="wiz-mode-card ${draft.mode === 'buy' ? 'active' : ''}" onclick="BhumiPostWizard.setDraftMode('buy')">
-              <span class="wiz-mode-icon">🏡</span>
-              <strong>Sell Property</strong>
-              <span>Plot, makan ya flat bechein</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">2. Property Category Chunein</div>
-          <div class="wiz-cat-grid">
-            ${categories
-              .map(
-                (c) => `
-              <button type="button" class="wiz-cat-chip ${draft.category === c.id ? 'active' : ''}" onclick="BhumiPostWizard.setDraftCategory('${c.id}')">
-                ${c.label}
+        <div class="wizard-container-shell">
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>1. Property Listing Type</h3>
+            </div>
+            <div class="wizard-deal-grid">
+              <button
+                type="button"
+                class="wiz-deal-card ${draft.mode === 'rent' ? 'active' : ''}"
+                onclick="BhumiPostWizard.setDealMode('rent')"
+              >
+                <span class="wiz-deal-emoji">🔑</span>
+                <strong>Give on Rent</strong>
+                <span>Kiraye par room, flat ya dukan</span>
               </button>
-            `
-              )
-              .join('')}
-          </div>
-        </div>
 
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">3. Property Title &amp; Exact Area</div>
-          <div class="auth-form-group">
-            <label class="auth-field-label" for="wizTitleInput">Listing Headline (1-tap suggestion bhi chun sakte hain)</label>
-            <div class="auth-input-box">
-              <input
-                type="text"
-                id="wizTitleInput"
-                class="auth-text-input"
-                placeholder="e.g. 2BHK Independent Floor with Balcony"
-                value="${window.BhumiSecurity.sanitize(draft.title)}"
-                maxlength="75"
-                oninput="BhumiPostWizard.updateDraftField('title', this.value)"
-              />
+              <button
+                type="button"
+                class="wiz-deal-card ${draft.mode === 'buy' ? 'active' : ''}"
+                onclick="BhumiPostWizard.setDealMode('buy')"
+              >
+                <span class="wiz-deal-emoji">🏡</span>
+                <strong>Sell Property</strong>
+                <span>Plot, makan ya flat bechein</span>
+              </button>
             </div>
-            <div class="quick-suggest-strip">
-              ${titleSuggestions
+          </div>
+
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>2. Property Category</h3>
+            </div>
+            <div class="wiz-category-grid">
+              ${categories
                 .map(
-                  (t) => `<button type="button" class="suggest-pill-btn" onclick="BhumiPostWizard.applyTitleSuggestion('${t}')">+ ${t}</button>`
+                  (c) => `
+                  <button
+                    type="button"
+                    class="wiz-cat-btn ${draft.category === c.id ? 'active' : ''}"
+                    onclick="BhumiPostWizard.setCategory('${c.id}')"
+                  >
+                    ${c.label}
+                  </button>
+                `
                 )
                 .join('')}
             </div>
           </div>
 
-          <div class="auth-form-group" style="margin-bottom:0;">
-            <label class="auth-field-label" for="wizLocationInput">Colony / Mohalla &amp; City</label>
-            <div class="auth-input-box">
-              <input
-                type="text"
-                id="wizLocationInput"
-                class="auth-text-input"
-                placeholder="e.g. Boring Road, Patna"
-                value="${window.BhumiSecurity.sanitize(draft.location)}"
-                maxlength="65"
-                oninput="BhumiPostWizard.updateDraftField('location', this.value)"
-              />
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>3. Headline, Location &amp; Contact Number</h3>
             </div>
-            <div class="quick-suggest-strip">
-              ${areaSuggestions
-                .map(
-                  (loc) => `<button type="button" class="suggest-pill-btn" onclick="BhumiPostWizard.applyLocationSuggestion('${loc}')">📍 ${loc}</button>`
-                )
-                .join('')}
+
+            <div class="wiz-field-group">
+              <label class="wiz-label" for="wizStep1Title">Property Headline</label>
+              <div class="wiz-input-wrap">
+                <input
+                  type="text"
+                  id="wizStep1Title"
+                  placeholder="e.g. 2BHK Independent Floor with Balcony"
+                  value="${s(draft.title)}"
+                  maxlength="75"
+                  oninput="BhumiPostWizard.setField('title', this.value)"
+                />
+              </div>
+              <div class="wiz-suggest-row">
+                ${titlePresets
+                  .map(
+                    (preset) =>
+                      `<button type="button" class="wiz-suggest-chip" onclick="BhumiPostWizard.fillInput('wizStep1Title', 'title', '${preset}')">+ ${preset}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="wiz-field-group">
+              <label class="wiz-label" for="wizStep1Location">Colony / Mohalla &amp; City</label>
+              <div class="wiz-input-wrap">
+                <input
+                  type="text"
+                  id="wizStep1Location"
+                  placeholder="e.g. Boring Road, Patna"
+                  value="${s(draft.location)}"
+                  maxlength="65"
+                  oninput="BhumiPostWizard.setField('location', this.value)"
+                />
+              </div>
+              <div class="wiz-suggest-row">
+                ${localityPresets
+                  .map(
+                    (loc) =>
+                      `<button type="button" class="wiz-suggest-chip" onclick="BhumiPostWizard.fillInput('wizStep1Location', 'location', '${loc}')">📍 ${loc}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="wiz-field-group">
+              <label class="wiz-label" for="wizStep1Mobile">
+                Direct Owner Mobile Number (Calls &amp; WhatsApp ke liye)
+              </label>
+              <div class="wiz-input-wrap">
+                <span class="wiz-prefix">+91</span>
+                <input
+                  type="tel"
+                  id="wizStep1Mobile"
+                  placeholder="10-digit Mobile Number"
+                  value="${s(draft.ownerMobile)}"
+                  maxlength="10"
+                  inputmode="numeric"
+                  oninput="BhumiPostWizard.setField('ownerMobile', this.value)"
+                />
+              </div>
             </div>
           </div>
         </div>
       `;
     },
 
-    setDraftMode(mode) {
+    setDealMode(mode) {
       draft.mode = mode;
-      draft.depositText = mode === 'rent' ? '1 Month Rent' : 'Direct Registry';
-      this.renderStep();
+      draft.depositText = mode === 'rent' ? '1 Month Rent' : 'Direct Registry Ready';
+      this.renderCurrentStep();
     },
 
-    setDraftCategory(cat) {
+    setCategory(cat) {
       draft.category = cat;
       if (cat === 'plot') {
         draft.mode = 'buy';
@@ -429,54 +413,57 @@
         draft.preferredTenant = 'Students / Bachelors';
       } else if (cat === 'commercial') {
         draft.config = 'Main Road';
-        draft.preferredTenant = 'Shop / Office';
+        draft.preferredTenant = 'Family / Working';
       } else {
         draft.config = '2BHK';
         draft.preferredTenant = 'Family / Working';
       }
-      this.renderStep();
+      this.renderCurrentStep();
     },
 
-    updateDraftField(key, val) {
+    setField(key, val) {
       draft[key] = val;
     },
 
-    applyTitleSuggestion(text) {
-      draft.title = text;
-      const el = document.getElementById('wizTitleInput');
-      if (el) el.value = text;
+    fillInput(inputId, fieldKey, value) {
+      draft[fieldKey] = value;
+      const el = document.getElementById(inputId);
+      if (el) el.value = value;
     },
 
-    applyLocationSuggestion(loc) {
-      draft.location = loc;
-      const el = document.getElementById('wizLocationInput');
-      if (el) el.value = loc;
-    },
+    validateAndNextStep1() {
+      const cleanTitle = BhumiSecurity.sanitize(draft.title);
+      const cleanLoc = BhumiSecurity.sanitize(draft.location);
+      const cleanMob = String(draft.ownerMobile || '').replace(/\D/g, '');
 
-    nextFromStep1() {
-      const cleanTitle = window.BhumiSecurity.sanitize(draft.title);
-      const cleanLoc = window.BhumiSecurity.sanitize(draft.location);
       if (cleanTitle.length < 4) {
-        window.BhumiApp.showToast('Kripya property ka title likhein (min 4 letters)');
+        window.BhumiRouter.showToast('Kripya property ka headline likhein (min 4 letters)');
         return;
       }
       if (cleanLoc.length < 3) {
-        window.BhumiApp.showToast('Kripya mohalla aur city ka naam daalein');
+        window.BhumiRouter.showToast('Kripya colony aur city ka naam daalein');
         return;
       }
+      if (!/^[6-9]\d{9}$/.test(cleanMob)) {
+        window.BhumiRouter.showToast('Kripya sahi 10-digit Indian mobile number daalein');
+        return;
+      }
+
       draft.title = cleanTitle;
       draft.location = cleanLoc;
+      draft.ownerMobile = cleanMob;
       this.goToStep(2);
     },
 
-    /* ======================================================================
-       STEP 2 HTML & LOGIC (PRICE & INDIAN UNITS: KATTHA, BIGHA, GAJ, SQ.FT)
-       ====================================================================== */
-    buildStep2HTML() {
+    /* ========================================================================
+       STEP 2: PRICE FORMATTER + INDIAN LOCAL UNITS (KATTHA/BIGHA/GAJ/SQ.FT)
+       ======================================================================== */
+    buildStep2Markup() {
+      const s = BhumiSecurity.sanitize;
       const isRent = draft.mode === 'rent';
       const isPlot = draft.category === 'plot';
 
-      const configOptions = isPlot
+      const configChoices = isPlot
         ? ['East Facing', 'North Facing', 'West Facing', 'Corner Plot']
         : draft.category === 'room'
         ? ['1 Room', '2-Bed Shared', '1RK Studio', '2 Rooms']
@@ -484,110 +471,164 @@
         ? ['Main Road', 'Corner Shop', '1st Floor Office', 'Godown']
         : ['1BHK', '2BHK', '3BHK', '4BHK+'];
 
-      const tenantOptions = isPlot
+      const tenantChoices = isPlot
         ? ['Direct Buyer', 'Bank Loan Ready', 'Immediate Registry']
         : ['Family / Working', 'Family Only', 'Students / Bachelors', 'Girls PG', 'Boys PG'];
 
+      const furnishChoices = isPlot
+        ? ['Boundary Done', 'Open Plot', 'Corner Plot']
+        : ['Semi-Furnished', 'Fully Furnished', 'Unfurnished / Bare'];
+
       return `
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">
-            <span>1. ${isRent ? 'Monthly Rent (₹)' : 'Total Sale Price (₹)'}</span>
-            <span class="live-price-preview-tag" id="wizLivePriceTag">₹0</span>
-          </div>
+        <div class="wizard-container-shell">
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>1. ${isRent ? 'Monthly Rent (₹)' : 'Total Sale Price (₹)'}</h3>
+              <span class="bg-zero-pill" id="wizStep2PriceBadge">₹0</span>
+            </div>
 
-          <div class="auth-form-group">
-            <div class="auth-input-box">
-              <span class="country-prefix-tag">₹</span>
-              <input
-                type="number"
-                id="wizPriceInput"
-                class="auth-text-input"
-                placeholder="${isRent ? 'e.g. 12000' : 'e.g. 3500000'}"
-                value="${draft.priceRaw}"
-                min="500"
-                inputmode="numeric"
-                oninput="BhumiPostWizard.handlePriceChange(this.value)"
-              />
+            <div class="wiz-2col-grid">
+              <div class="wiz-field-group" style="margin-bottom: 0;">
+                <label class="wiz-label" for="wizStep2Price">
+                  ${isRent ? 'Monthly Rent Amount' : 'Total Price in Rupees'}
+                </label>
+                <div class="wiz-input-wrap">
+                  <span class="wiz-prefix">₹</span>
+                  <input
+                    type="number"
+                    id="wizStep2Price"
+                    placeholder="${isRent ? 'e.g. 12000' : 'e.g. 3850000'}"
+                    value="${s(draft.priceRaw)}"
+                    min="500"
+                    inputmode="numeric"
+                    oninput="BhumiPostWizard.onPriceInput(this.value)"
+                  />
+                </div>
+              </div>
+
+              <div class="wiz-field-group" style="margin-bottom: 0;">
+                <label class="wiz-label" for="wizStep2Deposit">
+                  ${isRent ? 'Security Deposit' : 'Registry / Mutation'}
+                </label>
+                <div class="wiz-input-wrap">
+                  <input
+                    type="text"
+                    id="wizStep2Deposit"
+                    value="${s(draft.depositText)}"
+                    placeholder="${isRent ? 'e.g. 1 Month Rent' : 'e.g. Clear Dakhil-Kharij'}"
+                    maxlength="35"
+                    oninput="BhumiPostWizard.setField('depositText', this.value)"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="auth-form-group" style="margin-bottom:0;">
-            <label class="auth-field-label" for="wizDepositInput">${isRent ? 'Security Deposit / Advance' : 'Registry & Mutation Status'}</label>
-            <div class="auth-input-box">
-              <input
-                type="text"
-                id="wizDepositInput"
-                class="auth-text-input"
-                value="${window.BhumiSecurity.sanitize(draft.depositText)}"
-                placeholder="${isRent ? 'e.g. 1 Month Rent' : 'e.g. Clear Dakhil-Kharij'}"
-                oninput="BhumiPostWizard.updateDraftField('depositText', this.value)"
-              />
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>2. Area Size (Indian Local Land &amp; Flat Units)</h3>
+            </div>
+
+            <div class="wiz-2col-grid">
+              <div class="wiz-field-group" style="margin-bottom: 0;">
+                <label class="wiz-label" for="wizStep2AreaVal">Enter Area Value</label>
+                <div class="wiz-input-wrap">
+                  <input
+                    type="number"
+                    id="wizStep2AreaVal"
+                    placeholder="${isPlot ? 'e.g. 2' : 'e.g. 1200'}"
+                    value="${s(draft.areaVal)}"
+                    step="any"
+                    min="0.1"
+                    oninput="BhumiPostWizard.onAreaInput()"
+                  />
+                </div>
+              </div>
+
+              <div class="wiz-field-group" style="margin-bottom: 0;">
+                <label class="wiz-label" for="wizStep2AreaUnit">Measurement Unit</label>
+                <div class="wiz-input-wrap">
+                  <select id="wizStep2AreaUnit" onchange="BhumiPostWizard.onAreaInput()">
+                    <option value="sqft" ${draft.areaUnit === 'sqft' ? 'selected' : ''}>Sq.Ft (Square Feet)</option>
+                    <option value="kattha" ${draft.areaUnit === 'kattha' ? 'selected' : ''}>Kattha (1,361.25 Sq.Ft)</option>
+                    <option value="dhur" ${draft.areaUnit === 'dhur' ? 'selected' : ''}>Dhur (68.06 Sq.Ft)</option>
+                    <option value="bigha" ${draft.areaUnit === 'bigha' ? 'selected' : ''}>Bigha (20 Kattha)</option>
+                    <option value="gaj" ${draft.areaUnit === 'gaj' ? 'selected' : ''}>Square Gaj / Yard</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="wiz-sqft-live-strip">
+              <span>Equivalent Total Area:</span>
+              <strong id="wizStep2SqFtOut">0 sq.ft</strong>
             </div>
           </div>
-        </div>
 
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">
-            <span>2. Total Area (Indian Local Units)</span>
-          </div>
-          <div class="indian-unit-row">
-            <input
-              type="number"
-              id="wizAreaValInput"
-              class="tool-number-input"
-              placeholder="${isPlot ? 'e.g. 2' : 'e.g. 1150'}"
-              value="${draft.areaVal}"
-              step="any"
-              min="1"
-              oninput="BhumiPostWizard.handleAreaChange()"
-            />
-            <select id="wizAreaUnitSelect" class="tool-select" onchange="BhumiPostWizard.handleAreaChange()">
-              <option value="sqft" ${draft.areaUnit === 'sqft' ? 'selected' : ''}>Sq.Ft (Square Feet)</option>
-              <option value="kattha" ${draft.areaUnit === 'kattha' ? 'selected' : ''}>Kattha (Bihar/UP)</option>
-              <option value="dhur" ${draft.areaUnit === 'dhur' ? 'selected' : ''}>Dhur</option>
-              <option value="bigha" ${draft.areaUnit === 'bigha' ? 'selected' : ''}>Bigha</option>
-              <option value="gaj" ${draft.areaUnit === 'gaj' ? 'selected' : ''}>Gaj / Sq.Yard</option>
-            </select>
-          </div>
-          <div class="sqft-live-conversion" id="wizSqftConversionBar">
-            <span>Equivalent Area:</span>
-            <strong id="wizSqftResultText">0 sq.ft</strong>
-          </div>
-        </div>
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>3. Configuration, Furnishing &amp; Rules</h3>
+            </div>
 
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">3. ${isPlot ? 'Plot Facing & Buyer Type' : 'Configuration & Tenant Preference'}</div>
-          <div class="config-pill-grid" style="margin-bottom:12px;">
-            ${configOptions
-              .map(
-                (opt) => `
-              <button type="button" class="wiz-option-pill ${draft.config === opt ? 'active' : ''}" onclick="BhumiPostWizard.selectConfigOption('${opt}')">
-                ${opt}
-              </button>
-            `
-              )
-              .join('')}
-          </div>
+            <div class="wiz-field-group">
+              <label class="wiz-label">${isPlot ? 'Plot Facing' : 'BHK / Room Type'}</label>
+              <div class="wiz-option-chips-flex">
+                ${configChoices
+                  .map(
+                    (cfg) => `
+                    <button
+                      type="button"
+                      class="wiz-choice-pill ${draft.config === cfg ? 'active' : ''}"
+                      onclick="BhumiPostWizard.selectPillOption('config', '${cfg}')"
+                    >
+                      ${cfg}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
 
-          <label class="auth-field-label">${isPlot ? 'Registry / Payment' : 'Preferred Tenant'}</label>
-          <div class="config-pill-grid">
-            ${tenantOptions
-              .map(
-                (tOpt) => `
-              <button type="button" class="wiz-option-pill ${draft.preferredTenant === tOpt ? 'active' : ''}" onclick="BhumiPostWizard.selectTenantOption('${tOpt}')">
-                ${tOpt}
-              </button>
-            `
-              )
-              .join('')}
+            <div class="wiz-field-group">
+              <label class="wiz-label">${isPlot ? 'Plot Status' : 'Furnishing Condition'}</label>
+              <div class="wiz-option-chips-flex">
+                ${furnishChoices
+                  .map(
+                    (f) => `
+                    <button
+                      type="button"
+                      class="wiz-choice-pill ${draft.furnishing === f ? 'active' : ''}"
+                      onclick="BhumiPostWizard.selectPillOption('furnishing', '${f}')"
+                    >
+                      ${f}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="wiz-field-group">
+              <label class="wiz-label">${isPlot ? 'Buyer Preference' : 'Preferred Tenant'}</label>
+              <div class="wiz-option-chips-flex">
+                ${tenantChoices
+                  .map(
+                    (t) => `
+                    <button
+                      type="button"
+                      class="wiz-choice-pill ${draft.preferredTenant === t ? 'active' : ''}"
+                      onclick="BhumiPostWizard.selectPillOption('preferredTenant', '${t}')"
+                    >
+                      ${t}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
           </div>
         </div>
       `;
-    },
-
-    handlePriceChange(val) {
-      draft.priceRaw = val;
-      this.updateLivePriceBadge();
     },
 
     formatIndianPrice(num, mode) {
@@ -605,249 +646,239 @@
       };
     },
 
-    updateLivePriceBadge() {
-      const badge = document.getElementById('wizLivePriceTag');
+    onPriceInput(val) {
+      draft.priceRaw = val;
+      this.syncLivePriceBadge();
+    },
+
+    syncLivePriceBadge() {
+      const badge = document.getElementById('wizStep2PriceBadge');
       if (!badge) return;
-      const formatted = this.formatIndianPrice(draft.priceRaw, draft.mode);
-      badge.textContent = `${formatted.text}${formatted.unit}`;
+      const fmt = this.formatIndianPrice(draft.priceRaw, draft.mode);
+      badge.textContent = `${fmt.text}${fmt.unit}`;
     },
 
-    handleAreaChange() {
-      const valEl = document.getElementById('wizAreaValInput');
-      const unitEl = document.getElementById('wizAreaUnitSelect');
-      draft.areaVal = valEl ? valEl.value : '';
-      draft.areaUnit = unitEl ? unitEl.value : 'sqft';
-      this.updateLiveSqFtConversion();
+    onAreaInput() {
+      const vEl = document.getElementById('wizStep2AreaVal');
+      const uEl = document.getElementById('wizStep2AreaUnit');
+      draft.areaVal = vEl ? vEl.value : '';
+      draft.areaUnit = uEl ? uEl.value : 'sqft';
+      this.syncLiveAreaConversion();
     },
 
-    updateLiveSqFtConversion() {
-      const out = document.getElementById('wizSqftResultText');
+    syncLiveAreaConversion() {
+      const out = document.getElementById('wizStep2SqFtOut');
       if (!out) return;
-      const v = parseFloat(draft.areaVal) || 0;
-      const sqFt = Math.round(v * (UNIT_TO_SQFT[draft.areaUnit] || 1));
+      const val = parseFloat(draft.areaVal) || 0;
+      const sqFt = Math.round(val * (UNIT_TO_SQFT[draft.areaUnit] || 1));
       out.textContent = `${sqFt.toLocaleString('en-IN')} sq.ft`;
     },
 
-    selectConfigOption(opt) {
-      draft.config = opt;
-      this.renderStep();
+    selectPillOption(key, val) {
+      draft[key] = val;
+      this.renderCurrentStep();
     },
 
-    selectTenantOption(opt) {
-      draft.preferredTenant = opt;
-      this.renderStep();
-    },
-
-    nextFromStep2() {
-      const priceNum = parseFloat(draft.priceRaw) || 0;
-      const areaNum = parseFloat(draft.areaVal) || 0;
-      if (priceNum < 500) {
-        window.BhumiApp.showToast('Kripya sahi kiraya ya price daalein');
+    validateAndNextStep2() {
+      const pNum = parseFloat(draft.priceRaw) || 0;
+      const aNum = parseFloat(draft.areaVal) || 0;
+      if (pNum < 500) {
+        window.BhumiRouter.showToast('Kripya sahi kiraya ya sale price daalein (min ₹500)');
         return;
       }
-      if (areaNum <= 0) {
-        window.BhumiApp.showToast('Kripya area size daalein (Sq.Ft ya Kattha)');
+      if (aNum <= 0) {
+        window.BhumiRouter.showToast('Kripya area size daalein (Sq.Ft ya Kattha)');
         return;
       }
       this.goToStep(3);
     },
 
-    /* ======================================================================
-       STEP 3 HTML & LOGIC (AUTO-COMPRESSED PHOTOS, AMENITIES & PUBLISH)
-       ====================================================================== */
-    buildStep3HTML() {
+    /* ========================================================================
+       STEP 3: MULTI-PHOTO WEBP COMPRESSOR + AMENITIES + DIRECT FIRESTORE PUBLISH
+       ======================================================================== */
+    buildStep3Markup() {
+      const s = BhumiSecurity.sanitize;
       const thumbsHTML = draft.photos
         .map(
           (src, idx) => `
-          <div class="thumb-preview-box">
-            <img src="${src}" alt="Upload ${idx + 1}" />
-            <button type="button" class="thumb-remove-btn" onclick="BhumiPostWizard.removePhoto(${idx})">×</button>
-            ${idx === 0 ? '<span class="thumb-cover-tag">COVER</span>' : ''}
+          <div class="wiz-thumb-tile">
+            <img src="${src}" alt="Property Photo ${idx + 1}" />
+            <button type="button" class="wiz-thumb-del-btn" aria-label="Remove Photo" onclick="BhumiPostWizard.removeDraftPhoto(${idx})">×</button>
+            ${idx === 0 ? '<span class="wiz-thumb-cover-pill">COVER PHOTO</span>' : ''}
           </div>
         `
         )
         .join('');
 
       return `
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">
-            <span>1. Property Photos (Max 4)</span>
-            <span class="subpage-badge">Auto 60fps Compress</span>
+        <div class="wizard-container-shell">
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>1. Property Photos (Up to 4 Photos)</h3>
+              <span class="bg-zero-pill">WebP Auto-Compress</span>
+            </div>
+
+            <label class="wiz-photo-dropzone" for="wizStep3PhotoInput">
+              <strong style="display: block; font-size: 13.5px; color: #1B5E3A; margin-bottom: 3px;">
+                📸 + Tap to Add Photos from Camera or Gallery
+              </strong>
+              <span style="font-size: 11px; color: #52665B;">
+                JPG, PNG, WebP • Auto-optimized (&lt;85KB) &amp; GPS metadata cleaned
+              </span>
+            </label>
+            <input
+              type="file"
+              id="wizStep3PhotoInput"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              class="hidden"
+              onchange="BhumiPostWizard.handlePhotoSelection(this.files)"
+            />
+
+            ${
+              draft.photos.length > 0
+                ? `<div class="wiz-photo-thumbs-grid">${thumbsHTML}</div>`
+                : `<p style="font-size: 11px; color: #7F9287; margin-top: 8px; text-align: center;">
+                    Agar aap abhi photo upload nahi karenge, toh Bhumi-Go ka crisp architectural illustration dikhega.
+                  </p>`
+            }
           </div>
 
-          <label class="photo-upload-dropzone" for="wizPhotoFileInput">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1B5E3A" stroke-width="2" stroke-linecap="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <circle cx="8.5" cy="8.5" r="1.5"></circle>
-              <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-            <strong>+ Tap to Add Photos from Camera / Gallery</strong>
-            <span>JPG, PNG, WebP • Auto-compressed &amp; GPS privacy cleaned</span>
-          </label>
-          <input
-            type="file"
-            id="wizPhotoFileInput"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            class="hidden"
-            onchange="BhumiPostWizard.handlePhotoFiles(this.files)"
-          />
-
-          ${draft.photos.length > 0 ? `<div class="uploaded-thumbs-grid">${thumbsHTML}</div>` : ''}
-        </div>
-
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">2. Facilities &amp; Highlights</div>
-          <div class="config-pill-grid">
-            ${AMENITIES_OPTIONS.map((am) => {
-              const active = draft.amenities.includes(am);
-              return `
-                <button type="button" class="wiz-option-pill ${active ? 'active' : ''}" onclick="BhumiPostWizard.toggleAmenity('${am}')">
-                  ${active ? '✓ ' : '+ '}${am}
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="wizard-step-card">
-          <div class="wizard-sec-title">3. Landmark &amp; Owner Note (Optional)</div>
-          <div class="auth-form-group">
-            <label class="auth-field-label" for="wizLandmarkInput">Nearest Station / Main Chowk / College</label>
-            <div class="auth-input-box">
-              <input
-                type="text"
-                id="wizLandmarkInput"
-                class="auth-text-input"
-                placeholder="e.g. Boring Road Chauraha (400m)"
-                value="${window.BhumiSecurity.sanitize(draft.landmarkName)}"
-                oninput="BhumiPostWizard.updateDraftField('landmarkName', this.value)"
-              />
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>2. Facilities &amp; Highlights</h3>
+            </div>
+            <div class="wiz-option-chips-flex">
+              ${AMENITY_CHOICES.map((am) => {
+                const active = draft.amenities.includes(am);
+                return `
+                  <button
+                    type="button"
+                    class="wiz-choice-pill ${active ? 'active' : ''}"
+                    onclick="BhumiPostWizard.toggleAmenityChoice('${am}')"
+                  >
+                    ${active ? '✓ ' : '+ '}${am}
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
 
-          <div class="auth-form-group" style="margin-bottom:0;">
-            <label class="auth-field-label" for="wizDescInput">Extra Details (Rules, Timing, Facing)</label>
-            <textarea
-              id="wizDescInput"
-              class="wiz-textarea"
-              placeholder="Ghar ya plot ke baare mein zaroori jankari likhein..."
-              maxlength="400"
-              oninput="BhumiPostWizard.updateDraftField('description', this.value)"
-            >${window.BhumiSecurity.sanitize(draft.description)}</textarea>
-          </div>
-        </div>
+          <div class="wizard-card-panel">
+            <div class="wizard-block-header">
+              <h3>3. Landmark &amp; Owner Description</h3>
+            </div>
 
-        <label class="dpdp-consent-row" for="ownerZeroBrokerCheck">
-          <input type="checkbox" id="ownerZeroBrokerCheck" checked />
-          <span class="dpdp-consent-text">
-            <strong>Direct Owner Guarantee:</strong> Main is property ka malik hoon aur tenant/buyer se koi brokerage commission nahi lunga.
-          </span>
-        </label>
+            <div class="wiz-field-group">
+              <label class="wiz-label" for="wizStep3Landmark">Nearest Chowk / Station / College</label>
+              <div class="wiz-input-wrap">
+                <input
+                  type="text"
+                  id="wizStep3Landmark"
+                  placeholder="e.g. Boring Road Chauraha (450m)"
+                  value="${s(draft.landmarkName)}"
+                  maxlength="60"
+                  oninput="BhumiPostWizard.setField('landmarkName', this.value)"
+                />
+              </div>
+            </div>
+
+            <div class="wiz-field-group">
+              <label class="wiz-label" for="wizStep3Desc">Additional Details (Rules, Timing, Facing)</label>
+              <textarea
+                id="wizStep3Desc"
+                class="wiz-notes-textarea"
+                placeholder="Ghar ya plot ke baare mein zaroori jankari likhein..."
+                maxlength="420"
+                oninput="BhumiPostWizard.setField('description', this.value)"
+              >${s(draft.description)}</textarea>
+            </div>
+          </div>
+
+          <label for="wizZeroBrokerGuarantee" style="display: flex; align-items: flex-start; gap: 9px; background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px 14px; cursor: pointer;">
+            <input type="checkbox" id="wizZeroBrokerGuarantee" checked style="width: 17px; height: 17px; margin-top: 2px; accent-color: #1B5E3A;" />
+            <span style="font-size: 11.5px; color: #52665B; line-height: 1.4;">
+              <strong style="color: #13221B;">Direct Owner Guarantee:</strong> Main is property ka verified owner hoon aur tenant/buyer se koi brokerage commission nahi lunga.
+            </span>
+          </label>
+        </div>
       `;
     },
 
-    async handlePhotoFiles(fileList) {
+    async handlePhotoSelection(fileList) {
       if (!fileList || fileList.length === 0) return;
-      const remainingSlots = 4 - draft.photos.length;
-      if (remainingSlots <= 0) {
-        window.BhumiApp.showToast('Maximum 4 photos allowed');
+      const slotsLeft = 4 - draft.photos.length;
+      if (slotsLeft <= 0) {
+        window.BhumiRouter.showToast('Maximum 4 photos allowed');
         return;
       }
 
-      const filesToProcess = Array.from(fileList).slice(0, remainingSlots);
-      window.BhumiApp.showToast('Compressing photos for fast loading...');
+      const files = Array.from(fileList).slice(0, slotsLeft);
+      window.BhumiRouter.showToast('Optimizing photos for fast cloud sync...');
 
-      for (const file of filesToProcess) {
-        // Video 2 Security Check: Strict MIME type validation
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-          window.BhumiApp.showToast('Sirf JPG, PNG ya WebP image allowed hai');
-          continue;
-        }
+      for (const file of files) {
         try {
-          const compressedDataUrl = await this.compressImageViaCanvas(file, 900, 0.76);
-          draft.photos.push(compressedDataUrl);
+          const compressedWebP = await BhumiMedia.compressPhotoForSparkFreePlan(file, 820, 0.7);
+          draft.photos.push(compressedWebP);
         } catch (err) {
-          window.BhumiApp.showToast('Photo process nahi ho payi, doosri try karein');
+          window.BhumiRouter.showToast(err.message || 'Invalid image file');
         }
       }
 
-      this.renderStep();
+      this.renderCurrentStep();
     },
 
-    /**
-     * Compresses large camera photos via offscreen Canvas & strips EXIF/GPS metadata
-     */
-    compressImageViaCanvas(file, maxWidth = 900, quality = 0.76) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            let width = img.width;
-            let height = img.height;
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    },
-
-    removePhoto(index) {
+    removeDraftPhoto(index) {
       draft.photos.splice(index, 1);
-      this.renderStep();
+      this.renderCurrentStep();
     },
 
-    toggleAmenity(amenity) {
+    toggleAmenityChoice(amenity) {
       const idx = draft.amenities.indexOf(amenity);
       if (idx === -1) {
         draft.amenities.push(amenity);
       } else {
         draft.amenities.splice(idx, 1);
       }
-      this.renderStep();
+      this.renderCurrentStep();
     },
 
-    /**
-     * Publishes Property Live across Home Feed, My Listings & Detail View
-     */
-    publishProperty() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
+    /* ========================================================================
+       PUBLISH DIRECTLY TO FIREBASE FIRESTORE (SPARK FREE-TIER SAFE < 450KB)
+       ======================================================================== */
+    async publishToFirestore() {
+      if (isPublishing) return;
+
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+
       if (!user) {
-        window.BhumiAuth.openAuthModal();
+        window.BhumiCloud.openGoogleLoginSheet(() => this.publishToFirestore());
         return;
       }
 
-      const guaranteeChecked = document.getElementById('ownerZeroBrokerCheck')?.checked;
-      if (!guaranteeChecked) {
-        window.BhumiApp.showToast('Kripya Direct Owner Guarantee par tick karein');
+      if (!db) {
+        window.BhumiRouter.showToast('Cloudflare Secrets mein FIREBASE_WEB_CONFIG connect karein');
         return;
       }
 
-      // Rate limiter check (Video 2 security)
-      if (!window.BhumiSecurity.checkRateLimit('publish_property', 4, 60000)) {
-        window.BhumiApp.showToast('Thoda ruk kar nayi property post karein');
+      const guaranteeEl = document.getElementById('wizZeroBrokerGuarantee');
+      if (guaranteeEl && !guaranteeEl.checked) {
+        window.BhumiRouter.showToast('Kripya Direct Owner Guarantee checkbox par tick karein');
+        return;
+      }
+
+      if (!BhumiSecurity.checkRateLimit('firestore_post_prop', 4, 30000)) {
+        window.BhumiRouter.showToast('Thoda ruk kar nayi property publish karein');
         return;
       }
 
       const priceNum = parseFloat(draft.priceRaw) || 0;
-      const formattedPrice = this.formatIndianPrice(priceNum, draft.mode);
+      const fmtPrice = this.formatIndianPrice(priceNum, draft.mode);
       const areaNum = parseFloat(draft.areaVal) || 0;
       const totalSqFt = Math.round(areaNum * (UNIT_TO_SQFT[draft.areaUnit] || 1));
 
-      const unitLabelMap = {
+      const areaDisplayMap = {
         sqft: `${totalSqFt.toLocaleString('en-IN')} sq.ft`,
         kattha: `${areaNum} Kattha (${totalSqFt.toLocaleString('en-IN')} sq.ft)`,
         dhur: `${areaNum} Dhur (${totalSqFt.toLocaleString('en-IN')} sq.ft)`,
@@ -855,167 +886,153 @@
         gaj: `${areaNum} Gaj (${totalSqFt.toLocaleString('en-IN')} sq.ft)`
       };
 
-      const fallbackImg = CATEGORY_FALLBACK_IMAGES[draft.category] || CATEGORY_FALLBACK_IMAGES.all;
-      const finalPhotos = draft.photos.length > 0 ? [...draft.photos] : [fallbackImg];
+      const propId = editingPropertyId || `BG-${Math.floor(200 + Math.random() * 799)}`;
+      const nowISO = new Date().toISOString();
 
-      const newId = `BG-${Math.floor(200 + Math.random() * 799)}`;
-      const cleanDesc =
-        window.BhumiSecurity.sanitize(draft.description) ||
-        `Direct owner ${draft.mode === 'rent' ? 'rental' : 'sale'} listing at ${draft.location}. Verified 0% brokerage property on Bhumi-Go.`;
-
-      const newProperty = {
-        id: newId,
+      const propertyDoc = {
+        id: propId,
         ownerId: user.uid,
-        ownerName: user.name,
-        ownerMobile: user.mobile,
-        title: window.BhumiSecurity.sanitize(draft.title),
+        ownerName: BhumiSecurity.sanitize(user.name),
+        ownerEmail: BhumiSecurity.sanitize(user.email || ''),
+        ownerMobile: draft.ownerMobile,
+        title: BhumiSecurity.sanitize(draft.title),
         category: draft.category,
         mode: draft.mode,
-        priceText: formattedPrice.text,
-        priceUnit: formattedPrice.unit,
         priceValue: priceNum,
-        depositText: window.BhumiSecurity.sanitize(draft.depositText) || 'Direct Term',
+        priceText: fmtPrice.text,
+        priceUnit: fmtPrice.unit,
+        depositText: BhumiSecurity.sanitize(draft.depositText) || 'Direct Term',
         maintenanceText: '0% Brokerage',
-        availableFrom: 'Immediate',
-        furnishing: draft.furnishing,
-        floorInfo: draft.category === 'plot' ? 'Wide Road Access' : 'Ground / 1st Floor',
-        preferredTenant: draft.preferredTenant,
         statusLabel: draft.mode === 'rent' ? 'For Rent' : 'For Sale',
-        location: window.BhumiSecurity.sanitize(draft.location),
-        beds: draft.config,
-        area: unitLabelMap[draft.areaUnit] || `${totalSqFt} sq.ft`,
+        location: BhumiSecurity.sanitize(draft.location),
+        beds: BhumiSecurity.sanitize(draft.config),
+        configTag: BhumiSecurity.sanitize(draft.config),
+        area: areaDisplayMap[draft.areaUnit] || `${totalSqFt} sq.ft`,
+        areaSqFt: totalSqFt,
         baths: draft.category === 'plot' ? 'Registry Ready' : 'Attached Bath',
+        furnishing: BhumiSecurity.sanitize(draft.furnishing),
+        floorInfo: draft.category === 'plot' ? 'Wide Road Access' : 'Ground / 1st Floor',
+        preferredTenant: BhumiSecurity.sanitize(draft.preferredTenant),
+        availableFrom: 'Immediate',
         isNew: true,
-        featured: true,
-        image: finalPhotos[0],
-        photos: finalPhotos,
-        amenities: draft.amenities.length ? draft.amenities : ['Direct Owner', '0% Brokerage'],
+        featuredPinned: false,
+        moderationStatus: 'approved',
+        availabilityStatus: 'active',
+        amenities: draft.amenities.length > 0 ? draft.amenities : ['Direct Owner', '0% Brokerage'],
         landmarks: draft.landmarkName
-          ? [{ name: window.BhumiSecurity.sanitize(draft.landmarkName), dist: 'Nearby' }]
-          : [{ name: window.BhumiSecurity.sanitize(draft.location), dist: 'Prime Location' }],
-        description: cleanDesc,
-        createdAt: new Date().toISOString(),
-        viewsCount: 1
+          ? [{ name: BhumiSecurity.sanitize(draft.landmarkName), dist: 'Nearby' }]
+          : [{ name: BhumiSecurity.sanitize(draft.location), dist: 'Prime Area' }],
+        description:
+          BhumiSecurity.sanitize(draft.description) ||
+          `Direct owner ${draft.mode === 'rent' ? 'rental' : 'sale'} listing at ${draft.location}. Verified 0% brokerage property on Bhumi-Go.`,
+        photos: draft.photos.slice(0, 4),
+        viewsCount: 1,
+        lastVerifiedAt: nowISO,
+        updatedAt: nowISO
       };
 
-      const existing = this.getUserListings();
-      existing.unshift(newProperty);
-      this.saveUserListings(existing);
-
-      // Refresh Home Feed, Saved/My Listings & Profile Stats
-      if (window.BhumiApp) {
-        window.BhumiApp.selectMode(newProperty.mode);
-        window.BhumiApp.renderListings();
-      }
-      this.updateOwnerListingsCountUI();
-      if (window.BhumiAuth) {
-        window.BhumiAuth.renderProfileTab();
+      if (!editingPropertyId) {
+        propertyDoc.createdAt = nowISO;
       }
 
-      // Show Celebration Screen inside Wizard
-      currentStep = 4;
-      this.renderPublishSuccess(newProperty);
-      window.BhumiApp.showToast('🎉 Property Live on Bhumi-Go!');
+      // Guard Firestore Spark 1MB doc limit (keep safely < 440KB per firestore.rules)
+      const approxBytes = new TextEncoder().encode(JSON.stringify(propertyDoc)).length;
+      if (approxBytes > 430000) {
+        window.BhumiRouter.showToast('Photos size zyada hai — 1 photo kam karke try karein');
+        return;
+      }
+
+      isPublishing = true;
+      const btn = document.getElementById('wizPublishSubmitBtn');
+      if (btn) btn.textContent = 'Publishing to Cloud...';
+
+      try {
+        await db.collection('properties').doc(propId).set(propertyDoc, { merge: true });
+
+        // Also sync owner's verified mobile number to their user profile if empty
+        if (!user.mobile && draft.ownerMobile) {
+          await window.BhumiCloud.updateMyMobileNumber(draft.ownerMobile);
+        }
+
+        isPublishing = false;
+        currentStep = 4;
+        this.renderPublishedSuccess(propertyDoc);
+        window.BhumiRouter.showToast('🎉 Property Live on Bhumi-Go Cloud!');
+      } catch (err) {
+        isPublishing = false;
+        if (btn) btn.textContent = '✓ Publish Property Free';
+        window.BhumiRouter.showToast('Publish failed — Firestore rules ya network check karein');
+      }
     },
 
-    renderPublishSuccess(prop) {
-      const body = document.getElementById('wizardBodyContainer');
-      const footer = document.getElementById('wizardFooterBar');
-      const sub = document.getElementById('wizardStepSubtitle');
-      const badge = document.getElementById('wizardStepBadge');
+    renderPublishedSuccess(prop) {
+      const subtitleEl = document.getElementById('stageWizardStepSubtitle');
+      const pillEl = document.getElementById('stageWizardStepPill');
+      const mount = document.getElementById('stageWizardMount');
+      const footerMount = document.getElementById('stageWizardFooterBar');
 
-      if (sub) sub.textContent = 'Published Live • 0% Brokerage';
-      if (badge) badge.textContent = 'LIVE ✓';
+      if (subtitleEl) subtitleEl.textContent = 'Published Live • Synced with Firestore';
+      if (pillEl) pillEl.textContent = 'LIVE ✓';
 
-      if (body) {
-        body.innerHTML = `
-          <div class="publish-success-card">
-            <div class="success-check-ring">✓</div>
-            <h3>Aapki Property Live Ho Gayi Hai!</h3>
-            <p>
-              <strong>${window.BhumiSecurity.sanitize(prop.title)}</strong> (${prop.id}) ab Bhumi-Go ke Home Feed aur Search mein sabhi tenants/buyers ko dikh rahi hai.
+      if (mount) {
+        mount.innerHTML = `
+          <div class="wiz-publish-celebration">
+            <div class="bg-empty-icon" style="border: 2px solid #1B5E3A; font-size: 28px;">✓</div>
+            <h3 style="font-size: 18.5px; font-weight: 800; margin-bottom: 6px;">
+              Aapki Property Live Ho Gayi Hai!
+            </h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 16px;">
+              <strong>${BhumiSecurity.sanitize(prop.title)}</strong> (${prop.id}) ab Bhumi-Go ke Home Feed aur Search mein sabhi tenants aur buyers ko dikh rahi hai.
             </p>
-            <div class="success-actions-stack">
-              <button type="button" class="promo-cta-btn full-w" onclick="BhumiPostWizard.viewLiveListing('${prop.id}')">
+
+            <div style="display: flex; flex-direction: column; gap: 9px;">
+              <button
+                type="button"
+                class="bg-cta-green"
+                style="width: 100%; height: 44px; font-size: 13.5px;"
+                onclick="BhumiPostWizard.openCreatedPropertyDetail('${prop.id}')"
+              >
                 View Live Property Page →
               </button>
-              <button type="button" class="wiz-prev-btn" style="width:100%;" onclick="BhumiPostWizard.openQrPosterForListing()">
+
+              <button
+                type="button"
+                class="wiz-btn-secondary"
+                style="width: 100%;"
+                onclick="BhumiPostWizard.openCreatedPropertyQrPoster()"
+              >
                 🖨️ Create Gate "TO-LET" QR Poster
-              </button>
-              <button type="button" class="see-all-green-link" style="margin-top:4px;" onclick="BhumiPostWizard.closeStage()">
-                Back to Home Screen
               </button>
             </div>
           </div>
         `;
       }
 
-      if (footer) {
-        footer.innerHTML = `
-          <button type="button" class="wiz-next-btn" onclick="BhumiPostWizard.closeStage()">
-            Done • Go to Home
-          </button>
-        `;
-      }
-    },
-
-    viewLiveListing(id) {
-      this.closeStage();
-      if (window.BhumiPropertyDetail) {
-        window.BhumiPropertyDetail.open(id);
-      }
-    },
-
-    openQrPosterForListing() {
-      this.closeStage();
-      if (window.BhumiFeaturesHub) {
-        window.BhumiFeaturesHub.openTool('qr-tolet');
-      }
-    },
-
-    /* ======================================================================
-       MY LISTINGS TAB & PROFILE STATS UPDATER
-       ====================================================================== */
-    updateOwnerListingsCountUI() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      if (!user) return;
-
-      const myProps = this.getUserListings().filter((p) => p.ownerId === user.uid);
-      const segBtn = document.querySelector('.segment-btn[data-sub="mylistings"]');
-      if (segBtn) {
-        segBtn.textContent = `My Listings (${myProps.length})`;
-      }
-
-      const firstStatNum = document.querySelector('#profileViewContainer .p-stat-card .p-stat-num');
-      if (firstStatNum) {
-        firstStatNum.textContent = String(myProps.length);
-      }
-    },
-
-    renderMyListingsTab() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      const container = document.getElementById('savedListingsContainer');
-      const badge = document.getElementById('savedTotalBadge');
-      if (!container) return;
-
-      const myProps = user ? this.getUserListings().filter((p) => p.ownerId === user.uid) : [];
-      if (badge) badge.textContent = `${myProps.length} Active`;
-
-      if (myProps.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state-card">
-            <div class="empty-icon-circle">+</div>
-            <h3>No Properties Listed Yet</h3>
-            <p>Apna room, flat, makan, dukan ya plot free mein list karein aur seedha tenants/buyers se calls paayein.</p>
-            <button type="button" class="promo-cta-btn" onclick="BhumiPostWizard.launchWizard()">+ Post Your First Property</button>
+      if (footerMount) {
+        footerMount.innerHTML = `
+          <div class="wiz-footer-inner">
+            <button type="button" class="wiz-btn-primary" onclick="BhumiRouter.closeTopOverlay()">
+              Done • Back to Home
+            </button>
           </div>
         `;
-        return;
       }
+    },
 
-      container.innerHTML = myProps
-        .map((item) => window.BhumiApp.buildPropertyCardHTML(item, true))
-        .join('');
+    openCreatedPropertyDetail(propId) {
+      window.BhumiRouter.closeTopOverlay();
+      setTimeout(() => {
+        if (window.BhumiDetailPage) {
+          window.BhumiDetailPage.open(propId);
+        }
+      }, 80);
+    },
+
+    openCreatedPropertyQrPoster() {
+      window.BhumiRouter.closeTopOverlay();
+      setTimeout(() => {
+        window.BhumiRouter.openOverlay('tool', { toolId: 'qr-tolet' });
+      }, 80);
     }
   };
 
