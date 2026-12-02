@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v2.3 — UNCUT)
- * - Parallel Firebase SDK Loading + Parallel Firestore Role Hydration (3x Faster)
- * - Immediate Auth State Replay: Any module registering onAuthStateChange()
- *   after login immediately receives currentUser (Fixes Messages/Listings sync)
- * - Zero hardcoded secrets or personal info in frontend repository
- * - Zero localStorage client data (100% Firebase Auth + Firestore Strict Rules)
- * - 1-Tap Google Direct Login (Popup + Mobile Redirect Fallback)
- * - Automatic Before-Login ↔ After-Login Home UI Switcher
+ * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v2.5 — UNCUT)
+ * - 0ms Instant Auth Hydration: Broadcasts logged-in Google user immediately
+ *   upon Firebase Auth state resolution (before Firestore profile round-trip),
+ *   then enriches roles/mobile once Firestore responds.
+ * - Broadcasts both onAuthStateChange() callbacks & global 'bhumigo:auth' event
+ *   so Messages, My Listings, Home & Profile stay 100% synchronized at all times.
+ * - Zero hardcoded secrets or personal info in frontend repository.
+ * - Zero localStorage client data (100% Firebase Auth + Firestore Strict Rules).
  * ============================================================================
  */
 
@@ -57,6 +57,14 @@
       initialized = true;
       this.renderAccountView();
       this.syncHomeBeforeAfterUI();
+
+      // Re-sync UI whenever user switches back to the app/tab
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser) {
+          this.notifyAuthSubscribers();
+        }
+      });
+
       await this.bootstrapFromCloudflareEdge();
     },
 
@@ -66,7 +74,7 @@
     onAuthStateChange(fn) {
       if (typeof fn !== 'function') return;
       authSubscribers.add(fn);
-      if (!isBootstrapping) {
+      if (currentUser || !isBootstrapping) {
         try {
           fn(currentUser);
         } catch (err) {}
@@ -77,11 +85,16 @@
       this.syncHomeBeforeAfterUI();
       this.updateRoleNavigationUI();
       this.renderAccountView();
+
       authSubscribers.forEach((cb) => {
         try {
           cb(currentUser);
         } catch (err) {}
       });
+
+      try {
+        window.dispatchEvent(new CustomEvent('bhumigo:auth', { detail: currentUser }));
+      } catch (e) {}
     },
 
     getUser() {
@@ -123,7 +136,6 @@
       if (statusPill) statusPill.textContent = 'Syncing Cloud...';
 
       try {
-        // Start fetching Cloudflare secret AND loading Firebase SDKs in parallel for instant boot
         const edgePromise = fetch(`/api/bootstrap?t=${Date.now()}`, {
           method: 'GET',
           headers: { Accept: 'application/json' },
@@ -131,7 +143,6 @@
         });
 
         const sdkPromise = this.preloadFirebaseSdksInParallel();
-
         const [res] = await Promise.all([edgePromise, sdkPromise]);
 
         if (!res.ok) {
@@ -147,7 +158,7 @@
             ? 'FIREBASE_WEB_CONFIG secret format invalid hai — pure JSON paste karke Redeploy karein.'
             : 'Cloudflare Settings > Variables and Secrets mein FIREBASE_WEB_CONFIG save karke Retry Deployment karein.';
           if (statusPill) statusPill.textContent = 'Edge Secret Pending';
-          this.renderAccountView();
+          this.notifyAuthSubscribers();
           return;
         }
 
@@ -157,7 +168,7 @@
         isBootstrapping = false;
         bootstrapDiagnostic = `Cloudflare Edge check failed (${err && err.message ? err.message : 'Network'}).`;
         if (statusPill) statusPill.textContent = 'Connection Retry';
-        this.renderAccountView();
+        this.notifyAuthSubscribers();
       }
     },
 
@@ -216,6 +227,10 @@
             ? window.firebase.app()
             : window.firebase.initializeApp(cfg);
 
+        if (typeof window.firebase.auth !== 'function' || typeof window.firebase.firestore !== 'function') {
+          throw new Error('Firebase Auth or Firestore module missing');
+        }
+
         auth = window.firebase.auth();
         db = window.firebase.firestore();
         cloudReady = true;
@@ -232,6 +247,29 @@
             this.notifyAuthSubscribers();
             return;
           }
+
+          // STEP A (0ms Instant Hydration): Immediately expose Google user to all tabs
+          const prevMobile = currentUser && currentUser.uid === fbUser.uid ? currentUser.mobile : '';
+          const prevAgent = currentUser && currentUser.uid === fbUser.uid ? currentUser.isAgent : false;
+          const prevAdmin = currentUser && currentUser.uid === fbUser.uid ? currentUser.isMasterAdmin : false;
+
+          currentUser = {
+            uid: fbUser.uid,
+            name: BhumiSecurity.sanitize(fbUser.displayName || 'Bhumi-Go Member'),
+            email: BhumiSecurity.sanitize(fbUser.email || ''),
+            photoURL: BhumiSecurity.sanitizeUrl(fbUser.photoURL || ''),
+            mobile: prevMobile || '',
+            role: 'member',
+            dpdpConsent: true,
+            banned: false,
+            isAgent: prevAgent,
+            isMasterAdmin: prevAdmin
+          };
+
+          isBootstrapping = false;
+          this.notifyAuthSubscribers();
+
+          // STEP B: Enrich profile, savedIds & roles from Firestore in background
           await this.hydrateVerifiedUserProfile(fbUser);
         });
       } catch (err) {
@@ -240,7 +278,7 @@
         const detail = err && err.message ? err.message : 'SDK Load Error';
         bootstrapDiagnostic = `Firebase SDK load error (${detail}). Re-Connect par tap karein.`;
         if (statusPill) statusPill.textContent = 'Cloud Init Error';
-        this.renderAccountView();
+        this.notifyAuthSubscribers();
       }
     },
 
@@ -307,7 +345,6 @@
       } catch (err) {
         isBootstrapping = false;
         this.notifyAuthSubscribers();
-        window.BhumiRouter.showToast('Account sync error — please retry');
       }
     },
 
@@ -515,7 +552,7 @@
       const mount = document.getElementById('profileViewMount');
       if (!mount) return;
 
-      if (isBootstrapping) {
+      if (isBootstrapping && !currentUser) {
         mount.innerHTML = `
           <div style="max-width: 620px; display: flex; flex-direction: column; gap: 12px;">
             <div class="skeleton-shimmer" style="height: 88px; border-radius: 20px;"></div>
@@ -525,7 +562,7 @@
         return;
       }
 
-      if (!cloudReady) {
+      if (!cloudReady && !currentUser) {
         mount.innerHTML = `
           <div style="background: #FFFFFF; border: 1.5px solid #FCD34D; border-radius: 20px; padding: 22px; box-shadow: var(--shadow-card); max-width: 620px;">
             <span style="display: inline-block; font-size: 10.5px; font-weight: 800; background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">FIREBASE CLOUD STATUS</span>
