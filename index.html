@@ -15,8 +15,17 @@
   <meta name="application-name" content="Bhumi-Go" />
   <meta name="format-detection" content="telephone=no" />
 
-  <!-- PWA Manifest -->
+  <!-- PWA Manifest & App Icons -->
   <link rel="manifest" href="manifest.json" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B5E3A'/%3E%3Cpath d='M12 29L32 13L52 29V50C52 51.6 50.6 53 49 53H39V37H25V53H15C13.4 53 12 51.6 12 50V29Z' fill='%23FFFFFF'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231B5E3A'/%3E%3Cpath d='M42 88L96 42L150 88V148C150 152.4 146.4 156 142 156H114V112H78V156H50C45.6 156 42 152.4 42 148V88Z' fill='%23FFFFFF'/%3E%3C/svg%3E"
+  />
 
   <!-- Primary SEO Meta Tags (Google & Bing Webmaster Optimized) -->
   <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses &amp; Plots | Zero Brokerage</title>
@@ -29,7 +38,10 @@
     content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft, Patna rent room, Bihar plot rate"
   />
   <meta name="author" content="Bhumi-Go Real Estate Platform" />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta
+    name="robots"
+    content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+  />
   <meta name="geo.region" content="IN-BR" />
   <meta name="geo.placename" content="Patna, Bihar, India" />
   <link rel="canonical" href="https://bhumi-go.pages.dev/" />
@@ -61,11 +73,18 @@
     rel="stylesheet"
   />
 
-  <!-- Master Design System (Batch 1), Home Feed (Batch 3), Property Detail (Batch 4) & Post Wizard (Batch 5) -->
+  <!-- Complete Modular Stylesheets (All 12 Batches) -->
   <link rel="stylesheet" href="css/bhumigo-design-system.css" />
   <link rel="stylesheet" href="css/bhumigo-home-feed.css" />
   <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
   <link rel="stylesheet" href="css/bhumigo-post-wizard.css" />
+  <link rel="stylesheet" href="css/bhumigo-landlord-saved.css" />
+  <link rel="stylesheet" href="css/bhumigo-messages-visits.css" />
+  <link rel="stylesheet" href="css/bhumigo-tools-qr.css" />
+  <link rel="stylesheet" href="css/bhumigo-land-rates.css" />
+  <link rel="stylesheet" href="css/bhumigo-legal-emi-vastu.css" />
+  <link rel="stylesheet" href="css/bhumigo-community-local.css" />
+  <link rel="stylesheet" href="css/bhumigo-admin-agent.css" />
 
   <!-- Structured Data Schema for Google Rich Results -->
   <script type="application/ld+json" id="bhumigo-schema">
@@ -441,6 +460,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      flex-shrink: 0;
     }
 
     .bg-stage-back-circle {
@@ -1482,7 +1502,7 @@
             Dedicated Tool Stage Active
           </h3>
           <p style="font-size: 12.5px; color: #52665B;">
-            Batches 8, 9, 10 aur 11 mein is tool ka poora interactive generator &amp; A4 PDF engine yahan load hoga.
+            Select any calculator, PDF generator, or community tool to launch.
           </p>
         </div>
       </div>
@@ -1491,7 +1511,7 @@
     <!-- SEPARATE FIELD AGENT / MODERATOR PANEL STAGE -->
     <div class="bg-slide-stage" id="stage-agent" aria-hidden="true">
       <div
-        style="height: 58px; padding: 0 16px; background: #1B5E3A; color: #FFFFFF; display: flex; align-items: center; gap: 12px;"
+        style="height: 58px; padding: 0 16px; background: #1B5E3A; color: #FFFFFF; display: flex; align-items: center; gap: 12px; flex-shrink: 0;"
       >
         <button
           type="button"
@@ -1514,7 +1534,7 @@
     <!-- SEPARATE MASTER ADMIN CONSOLE STAGE (5-ATTEMPT EDGE LOCKED) -->
     <div class="bg-slide-stage" id="stage-admin" aria-hidden="true">
       <div
-        style="height: 58px; padding: 0 16px; background: linear-gradient(135deg, #13221B 0%, #1B5E3A 100%); color: #FFFFFF; display: flex; align-items: center; gap: 12px;"
+        style="height: 58px; padding: 0 16px; background: linear-gradient(135deg, #13221B 0%, #1B5E3A 100%); color: #FFFFFF; display: flex; align-items: center; gap: 12px; flex-shrink: 0;"
       >
         <button
           type="button"
@@ -1549,12 +1569,69 @@
   <!-- Dedicated Full-Page A4 Print Container (Bug-Free Android & Desktop Print) -->
   <div id="bhumigoPrintRoot" aria-hidden="true"></div>
 
-  <!-- Core Scripts (Order: Security -> 60fps Router -> Cloud Auth -> Home Feed -> Property Detail -> Post Wizard) -->
+  <!-- Complete Modular Application Scripts (All 12 Batches in Dependency Order) -->
   <script src="js/security-core.js"></script>
   <script src="js/router-60fps.js"></script>
   <script src="js/cloud-auth-engine.js"></script>
   <script src="js/home-feed-batch3.js"></script>
   <script src="js/property-detail-batch4.js"></script>
   <script src="js/post-wizard-batch5.js"></script>
+  <script src="js/landlord-saved-batch6.js"></script>
+  <script src="js/messages-visits-batch7.js"></script>
+  <script src="js/tools-qr-batch8.js"></script>
+  <script src="js/land-rates-batch9.js"></script>
+  <script src="js/legal-emi-vastu-batch10.js"></script>
+  <script src="js/community-local-batch11.js"></script>
+  <script src="js/admin-agent-batch12.js"></script>
+
+  <!-- PWA Service Worker & Native Install Prompt Registration -->
+  <script>
+    (function () {
+      'use strict';
+
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        injectInstallBtnInAccount();
+      });
+
+      function injectInstallBtnInAccount() {
+        var mount = document.getElementById('profileViewMount');
+        if (!mount || !deferredPrompt || document.getElementById('bgInstallAppBtn')) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'bgInstallAppBtn';
+        btn.className = 'bg-cta-green';
+        btn.style.width = '100%';
+        btn.style.height = '44px';
+        btn.style.marginBottom = '12px';
+        btn.textContent = '📲 Install Bhumi-Go Mobile App';
+        btn.onclick = function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.finally(function () {
+            deferredPrompt = null;
+            btn.remove();
+          });
+        };
+        mount.insertBefore(btn, mount.firstChild);
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        if (window.BhumiCloud && typeof window.BhumiCloud.onAuthStateChange === 'function') {
+          window.BhumiCloud.onAuthStateChange(function () {
+            setTimeout(injectInstallBtnInAccount, 120);
+          });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
