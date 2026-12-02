@@ -15,6 +15,21 @@
   <meta name="application-name" content="Bhumi-Go" />
   <meta name="format-detection" content="telephone=no" />
 
+  <!-- 0ms Pre-Paint Session Detection (Eliminates Guest-to-User Flicker on Refresh) -->
+  <script>
+    (function () {
+      try {
+        var raw = window.sessionStorage.getItem('bg_ephemeral_session_v3');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.uid) {
+            document.documentElement.classList.add('bg-has-session');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- PWA Manifest & App Icons -->
   <link rel="manifest" href="manifest.json" />
   <link
@@ -118,30 +133,58 @@
   }
   </script>
 
-  <!-- Multi-Line Structural Styles for Exact Screenshot Proportions & Responsive Fit -->
+  <!-- Multi-Line Structural Styles for Tight Edge Header, Compact 'G' Login Circle & Zero Flicker -->
   <style>
+    /* Instant 0ms Session State Switching Before JS Paint */
+    html.bg-has-session #homeGuestHeader,
+    html.bg-has-session #homePromoBefore {
+      display: none !important;
+    }
+
+    html.bg-has-session #homeUserHeader {
+      display: flex !important;
+    }
+
+    html.bg-has-session #homePromoAfter {
+      display: flex !important;
+    }
+
+    html.bg-has-session #homeAfterFilterSquare {
+      display: flex !important;
+    }
+
+    /* Tight Edge-to-Edge Container on Small Mobile Screens */
+    @media (max-width: 767px) {
+      .bg-content-container {
+        padding: 0 10px;
+      }
+    }
+
     .bg-guest-bar,
     .bg-user-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
     }
 
     .bg-brand-cluster {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       cursor: pointer;
       min-width: 0;
+      flex: 1;
     }
 
     .bg-brand-title-text {
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 800;
       color: #13221B;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .bg-zero-pill {
@@ -153,6 +196,7 @@
       padding: 3px 9px;
       border-radius: var(--radius-pill);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .bg-header-right-cluster {
@@ -162,28 +206,29 @@
       flex-shrink: 0;
     }
 
-    .bg-login-pill-btn {
-      height: 36px;
-      padding: 0 15px;
-      border-radius: var(--radius-pill);
+    /* Compact Circular Google 'G' Icon Button (Zero Text Squeeze on Mobile) */
+    .bg-google-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
       background: var(--bg-surface);
       border: 1.5px solid var(--border-pill);
       color: var(--green-primary);
-      font-size: 12.5px;
-      font-weight: 800;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      flex-shrink: 0;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.18s var(--ease-gpu), background-color 0.18s ease;
+      transition: transform 0.18s var(--ease-spring), background-color 0.18s ease, border-color 0.18s ease;
     }
 
-    .bg-login-pill-btn:hover {
+    .bg-google-circle-btn:hover {
       background: var(--bg-sage-soft);
+      border-color: var(--green-primary);
     }
 
-    .bg-login-pill-btn:active {
-      transform: scale(0.95);
+    .bg-google-circle-btn:active {
+      transform: scale(0.92);
     }
 
     .bg-user-avatar {
@@ -642,10 +687,10 @@
              ================================================================ -->
         <section class="bg-route-view is-active" id="route-home" data-route="home">
 
-          <!-- Top Header Bar (Morphs Seamlessly Between Before Login & After Login) -->
+          <!-- Top Header Bar (Tight Edge Alignment + Compact 'G' Icon Button) -->
           <header class="bg-topbar">
 
-            <!-- STATE A: BEFORE LOGIN (Guest Brand Bar) -->
+            <!-- STATE A: BEFORE LOGIN (Home Mark Left + Single-Line Bhumi-Go + 0% Brokerage + Compact 'G' + '+') -->
             <div class="bg-guest-bar" id="homeGuestHeader">
               <div class="bg-brand-cluster" onclick="BhumiRouter.navigateTab('home')">
                 <div class="brand-mark-pill" aria-hidden="true">
@@ -663,15 +708,16 @@
               <div class="bg-header-right-cluster">
                 <button
                   type="button"
-                  class="bg-login-pill-btn"
+                  class="bg-google-circle-btn"
+                  aria-label="Sign in with Google"
+                  title="Sign in with Google"
                   onclick="BhumiCloud.openGoogleLoginSheet()"
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                     <path
                       d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"
                     />
                   </svg>
-                  <span>Google Login</span>
                 </button>
 
                 <button
@@ -941,7 +987,7 @@
             </svg>
           </div>
 
-          <!-- Featured Properties Header & Initial SSR/SEO Property Cards -->
+          <!-- Featured Properties Header & Live Feed Grid -->
           <div class="bg-sec-head">
             <h3>★ Featured Direct Owner Properties</h3>
             <span class="bg-zero-pill">100% Verified</span>
@@ -951,6 +997,7 @@
             <article class="bg-prop-card" onclick="BhumiHomeFeed.openPropertyDetail('BG-101')">
               <div class="prop-card-media">
                 <img
+                  src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80"
                   data-artwork-cat="all"
                   data-artwork-sub="Boring Road, Patna"
                   alt="Modern 3BHK Independent Floor"
@@ -981,6 +1028,7 @@
             <article class="bg-prop-card" onclick="BhumiHomeFeed.openPropertyDetail('BG-102')">
               <div class="prop-card-media">
                 <img
+                  src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80"
                   data-artwork-cat="apartment"
                   data-artwork-sub="Kankarbagh, Patna"
                   alt="Premium 2BHK Family Apartment"
@@ -1010,6 +1058,7 @@
             <article class="bg-prop-card" onclick="BhumiHomeFeed.openPropertyDetail('BG-103')">
               <div class="prop-card-media">
                 <img
+                  src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80"
                   data-artwork-cat="room"
                   data-artwork-sub="Rajendra Nagar, Patna"
                   alt="Student Room PG"
@@ -1039,6 +1088,7 @@
             <article class="bg-prop-card" onclick="BhumiHomeFeed.openPropertyDetail('BG-104')">
               <div class="prop-card-media">
                 <img
+                  src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80"
                   data-artwork-cat="plot"
                   data-artwork-sub="Bailey Road, Danapur"
                   alt="East-Facing Residential Plot"
