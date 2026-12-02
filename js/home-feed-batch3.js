@@ -1,11 +1,12 @@
 /**
  * ============================================================================
- * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & MULTI-FILTER ENGINE (BATCH 3 v2.3 — UNCUT)
+ * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & VIRAL 5-SHARE ENGINE (v3.2 — UNCUT)
  * - Real-Time Firebase Firestore Sync (properties + platform_config) with Zero localStorage
  * - Verified Indian Inventory (10 Properties across Houses, Flats, Rooms/PG, Plots, Shops)
- *   with Real HD Property Photography (3 HD Photos per Property for Swipe Gallery)
- *   + Automatic Architectural SVG Artwork Fallback on Offline / Slow Mobile Networks
- * - Immediate readyState Boot (Fixes mobile 5G DOMContentLoaded race condition)
+ *   with Real HD Property Photography + Automatic SVG Artwork Fallback
+ * - Viral 5-Share Top Featured Progress Bar & 1-Tap Card WhatsApp Share Reward:
+ *   Sharing 5 listings of other owners promotes user's own listings to ★ Top Featured
+ * - Filters out 5-Report Auto-Suspended / Blocked Listings in Real-Time
  * - Smart Locality / Listing ID Autocomplete + Session Recent Searches
  * - 60fps Dual-Thumb Budget Range Slider + Multi-Criteria Filter Sheet with Live Count
  * - Cloud-Synced Heart Favorites (users/{uid}.savedIds) + 2-Slot Compare Bar Trigger
@@ -17,7 +18,6 @@
 
   /* ==========================================================================
      1. VERIFIED BASELINE INVENTORY WITH REAL HD PROPERTY PHOTOGRAPHY
-     Merged seamlessly with live Firestore 'properties' documents
      ========================================================================== */
   const VERIFIED_SEED_PROPERTIES = [
     {
@@ -534,7 +534,7 @@
     },
 
     /* ========================================================================
-       3. UPGRADE HOME SCREEN CONTAINERS (CAROUSEL + SPONSOR SLOT + COMPARE BAR)
+       3. UPGRADE HOME SCREEN CONTAINERS (VIRAL SHARE BAR + CAROUSEL + COMPARE)
        ======================================================================== */
     upgradeHomeMarkup() {
       const homeRoute = document.getElementById('route-home');
@@ -562,10 +562,16 @@
         firstSecHead.parentNode.insertBefore(chipsStrip, firstSecHead);
       }
 
+      if (firstSecHead && !document.getElementById('homeViralShareRewardBar')) {
+        const shareRewardBar = document.createElement('div');
+        shareRewardBar.id = 'homeViralShareRewardBar';
+        firstSecHead.parentNode.insertBefore(shareRewardBar, firstSecHead);
+      }
+
       if (firstSecHead && !document.getElementById('featuredCarouselMount')) {
         firstSecHead.innerHTML = `
           <div style="display:flex;align-items:center;gap:7px;">
-            <h3 id="featuredSecTitle">★ Featured Listings</h3>
+            <h3 id="featuredSecTitle">★ Top Featured Listings</h3>
             <span class="bg-zero-pill" id="featuredLiveCount">0 Live</span>
           </div>
           <div class="featured-header-actions">
@@ -633,7 +639,7 @@
         this.attachFirestoreRealtimeStreams();
       });
 
-      setTimeout(() => this.attachFirestoreRealtimeStreams(), 600);
+      setTimeout(() => this.attachFirestoreRealtimeStreams(), 500);
     },
 
     attachFirestoreRealtimeStreams() {
@@ -725,6 +731,98 @@
       `;
     },
 
+    renderViralShareRewardBar() {
+      const mount = document.getElementById('homeViralShareRewardBar');
+      if (!mount) return;
+
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const prog = window.BhumiCloud ? window.BhumiCloud.getViralShareProgress() : { count: 0, target: 5, unlocked: false };
+
+      if (user && prog.unlocked) {
+        mount.innerHTML = `
+          <div style="background:linear-gradient(135deg,#FEF3C7 0%,#FDE68A 100%);border:1.5px solid #F59E0B;border-radius:16px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:12.5px;color:#78350F;">★ Top Featured Unlocked (5/5 Shared)</strong>
+              <span style="font-size:11px;color:#92400E;">Aapki active listings app ke Top Featured mein dikh rahi hain!</span>
+            </div>
+            <button type="button" class="bg-cta-green" style="height:30px;padding:0 12px;font-size:11px;flex-shrink:0;" onclick="BhumiPostWizard.launchNewProperty()">
+              + Post Listing
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const countShown = Math.min(5, prog.count || 0);
+      mount.innerHTML = `
+        <div style="background:#FFFFFF;border:1.5px solid #CFE0D6;border-radius:16px;padding:10px 13px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--shadow-sm);">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+              <strong style="font-size:12.5px;color:#13221B;">★ Free Top Featured Offer</strong>
+              <span class="bg-zero-pill">${countShown}/5 Shared</span>
+            </div>
+            <span style="display:block;font-size:11px;color:#52665B;line-height:1.35;">
+              Doosre owners ki 5 listings WhatsApp par share karein → Aapki listing Top Featured mein dikhegi!
+            </span>
+          </div>
+          <button
+            type="button"
+            class="bg-cta-green"
+            style="height:32px;padding:0 12px;font-size:11px;flex-shrink:0;"
+            onclick="BhumiHomeFeed.quickShareNextUnshared()"
+          >
+            📤 Share (1/5)
+          </button>
+        </div>
+      `;
+    },
+
+    quickShareNextUnshared() {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const prog = window.BhumiCloud ? window.BhumiCloud.getViralShareProgress() : { sharedIds: [] };
+      const all = this.getAllProperties();
+      const candidate =
+        all.find((p) => (!user || p.ownerId !== user.uid) && !prog.sharedIds.includes(p.id)) ||
+        all.find((p) => !user || p.ownerId !== user.uid) ||
+        all[0];
+
+      if (candidate) {
+        this.sharePropertyWhatsApp(candidate.id);
+      }
+    },
+
+    async sharePropertyWhatsApp(propId) {
+      const prop = this.getPropertyById(propId);
+      if (!prop) return;
+
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (!user) {
+        window.BhumiRouter.showToast('Share reward count karne ke liye Google se login karein');
+        window.BhumiCloud.openGoogleLoginSheet(() => this.sharePropertyWhatsApp(propId));
+        return;
+      }
+
+      const origin =
+        window.location.origin && window.location.origin.startsWith('http')
+          ? `${window.location.origin}${window.location.pathname}`
+          : 'https://bhumi-go.pages.dev/';
+      const shareUrl = `${origin}#home/detail/${encodeURIComponent(prop.id)}`;
+      const msg = encodeURIComponent(
+        `🏡 *${prop.title}* (${prop.statusLabel})\n` +
+        `💰 Price: ${prop.priceText}${prop.priceUnit || ''} (0% Brokerage)\n` +
+        `📍 Location: ${prop.location}\n` +
+        `👤 Direct Owner: ${prop.ownerName}\n` +
+        `👉 Photos & Direct Contact: ${shareUrl}`
+      );
+
+      // Record share in Firestore for the 5-Share Top Featured unlock
+      if (window.BhumiCloud && typeof window.BhumiCloud.recordOtherListingShare === 'function') {
+        await window.BhumiCloud.recordOtherListingShare(prop.id, prop.ownerId);
+      }
+
+      window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener');
+    },
+
     /* ========================================================================
        5. UNIFIED PROPERTY INVENTORY & FILTERING ENGINE
        ======================================================================== */
@@ -736,6 +834,7 @@
       return Array.from(map.values()).filter((prop) => {
         if (adminModeration.suspendedIds.includes(prop.id)) return false;
         if (prop.moderationStatus === 'suspended') return false;
+        if (Array.isArray(prop.reportedBy) && prop.reportedBy.length >= 5) return false;
         if (prop.availabilityStatus && prop.availabilityStatus !== 'active') return false;
         return true;
       });
@@ -799,9 +898,11 @@
         matches = [...matches].sort((a, b) => (b.areaSqFt || 0) - (a.areaSqFt || 0));
       } else {
         matches = [...matches].sort((a, b) => {
+          const aViral = a.viralFeatured ? 2 : 0;
+          const bViral = b.viralFeatured ? 2 : 0;
           const aPin = adminModeration.pinnedIds.includes(a.id) || a.featuredPinned ? 1 : 0;
           const bPin = adminModeration.pinnedIds.includes(b.id) || b.featuredPinned ? 1 : 0;
-          return bPin - aPin;
+          return bViral + bPin - (aViral + aPin);
         });
       }
 
@@ -1005,9 +1106,11 @@
     },
 
     /* ========================================================================
-       7. RENDER HOME SECTIONS (FEATURED CAROUSEL + DIRECT OWNER FEED)
+       7. RENDER HOME SECTIONS (VIRAL REWARD + FEATURED CAROUSEL + FEED)
        ======================================================================== */
     renderAllHomeSections() {
+      this.renderViralShareRewardBar();
+
       const results = this.evaluateCriteria(feedFilter);
       const carouselMount = document.getElementById('featuredCarouselMount');
       const gridMount = document.getElementById('homeFeedGridMount');
@@ -1015,9 +1118,9 @@
       const feedCount = document.getElementById('directFeedCountPill');
 
       const allModeProps = this.getAllProperties().filter((p) => p.mode === feedFilter.mode);
-      const featuredList = allModeProps.filter(
-        (p) => adminModeration.pinnedIds.includes(p.id) || p.featuredPinned
-      );
+      const featuredList = allModeProps
+        .filter((p) => adminModeration.pinnedIds.includes(p.id) || p.featuredPinned || p.viralFeatured)
+        .sort((a, b) => (b.viralFeatured ? 1 : 0) - (a.viralFeatured ? 1 : 0));
       const carouselSource = featuredList.length > 0 ? featuredList : allModeProps.slice(0, 4);
 
       if (featCount) featCount.textContent = `${carouselSource.length} Live`;
@@ -1051,11 +1154,12 @@
 
     buildPropertyCardHTML(item, isCarouselCard) {
       const s = BhumiSecurity.sanitize;
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const isSaved = userSavedIds.has(item.id);
       const isCompared = compareSelectionIds.includes(item.id);
-      const isPinned = adminModeration.pinnedIds.includes(item.id) || item.featuredPinned;
+      const isPinned = adminModeration.pinnedIds.includes(item.id) || item.featuredPinned || item.viralFeatured;
+      const isOwn = user && item.ownerId === user.uid;
 
-      // Displays Real HD Photo (or uploaded WebP) with automatic crisp SVG artwork fallback
       const firstPhoto = Array.isArray(item.photos) && item.photos.length > 0 ? item.photos[0] : '';
       const resolvedSrc = BhumiMedia.resolvePhoto(firstPhoto, item.category, item.location);
       const fallbackSrc = BhumiMedia.getArtworkDataUri(item.category, item.location);
@@ -1067,7 +1171,7 @@
 
             <div class="card-top-left-badges">
               ${item.isNew ? '<span class="badge-dark-glass">New</span>' : ''}
-              ${isPinned && isCarouselCard ? '<span class="badge-featured-gold">★ Featured</span>' : ''}
+              ${isPinned && isCarouselCard ? '<span class="badge-featured-gold">★ Top Featured</span>' : ''}
               ${item.fieldVerified ? '<span class="badge-dark-glass" style="background:#1B5E3A;">✓ Verified</span>' : ''}
             </div>
 
@@ -1084,13 +1188,27 @@
 
             <div class="card-bottom-media-bar">
               <span class="badge-direct-owner">Direct Owner</span>
-              <button
-                type="button"
-                class="card-compare-mini-pill ${isCompared ? 'selected' : ''}"
-                onclick="event.stopPropagation(); BhumiHomeFeed.toggleCompareSlot('${s(item.id)}')"
-              >
-                ${isCompared ? '✓ Added' : '⇄ Compare'}
-              </button>
+              <div style="display:flex;align-items:center;gap:5px;">
+                ${
+                  !isOwn
+                    ? `<button
+                        type="button"
+                        class="card-compare-mini-pill"
+                        style="background:#1B5E3A;border-color:rgba(255,255,255,0.4);"
+                        onclick="event.stopPropagation(); BhumiHomeFeed.sharePropertyWhatsApp('${s(item.id)}')"
+                      >
+                        📤 Share
+                      </button>`
+                    : ''
+                }
+                <button
+                  type="button"
+                  class="card-compare-mini-pill ${isCompared ? 'selected' : ''}"
+                  onclick="event.stopPropagation(); BhumiHomeFeed.toggleCompareSlot('${s(item.id)}')"
+                >
+                  ${isCompared ? '✓ Added' : '⇄ Compare'}
+                </button>
+              </div>
             </div>
           </div>
 
