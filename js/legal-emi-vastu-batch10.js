@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * BHUMI-GO LEGAL PDF, FINANCE & 60FPS SENSOR TOOLS ENGINE (BATCH 10 — UNCUT)
- * - Registers 5 High-Utility Tools inside window.BhumiToolsRegistry:
+ * BHUMI-GO LEGAL PDF, FINANCE & 60FPS SENSOR TOOLS ENGINE (BATCH 10 v2.3 — UNCUT)
+ * - Registers 5 High-Utility Tools inside window.BhumiToolsRegistry immediately on load:
  *   1. 'rent-agreement': Free 11-Month Residential Rent Agreement PDF Maker
  *   2. 'police-verification': Tenant Police Verification Form (DPDP Privacy Safe)
  *   3. 'hra-receipt': Digital HRA Tax-Saving Rent Receipt Generator (PNG + A4 PDF)
@@ -34,9 +34,6 @@
     });
   }
 
-  /* ==========================================================================
-     STATE STORES FOR ALL 5 TOOLS
-     ========================================================================== */
   let agreementState = {
     city: 'Patna, Bihar',
     startDate: getTodayISOString(),
@@ -231,6 +228,8 @@
     lastZoneCode: ''
   };
 
+  let cleanupBound = false;
+
   const BhumiLegalEmiVastu = {
     init() {
       this.registerAllFiveTools();
@@ -238,7 +237,8 @@
     },
 
     bindRouterCleanup() {
-      if (!window.BhumiRouter) return;
+      if (cleanupBound || !window.BhumiRouter) return;
+      cleanupBound = true;
       window.BhumiRouter.onOverlayChange((action, overlayName) => {
         if (overlayName === 'tool' && action === 'close') {
           this.stopCompassEngine();
@@ -290,9 +290,6 @@
       };
     },
 
-    /* ========================================================================
-       TOOL 1: FREE 11-MONTH RENT AGREEMENT PDF MAKER ('rent-agreement')
-       ======================================================================== */
     autoFillAgreementFromProp(propId) {
       if (!window.BhumiHomeFeed) return;
       const prop = window.BhumiHomeFeed.getPropertyById(propId);
@@ -544,9 +541,6 @@
       }
     },
 
-    /* ========================================================================
-       TOOL 2: TENANT POLICE VERIFICATION FORM GENERATOR ('police-verification')
-       ======================================================================== */
     renderPoliceVerificationTool(workspaceEl) {
       if (!workspaceEl) return;
       const s = window.BhumiSecurity.sanitize;
@@ -731,9 +725,6 @@
       window.BhumiRouter.printDocumentHTML(this.buildPoliceVerificationSheetHTML());
     },
 
-    /* ========================================================================
-       TOOL 3: DIGITAL HRA RENT RECEIPT GENERATOR ('hra-receipt')
-       ======================================================================== */
     renderHraReceiptTool(workspaceEl) {
       if (!workspaceEl) return;
       const s = window.BhumiSecurity.sanitize;
@@ -956,9 +947,6 @@
       window.BhumiRouter.showToast('HRA Rent Receipt Saved to Gallery! ✓');
     },
 
-    /* ========================================================================
-       TOOL 4: HOME LOAN EMI & STATE STAMP DUTY / REGISTRY CALCULATOR ('emi-calculator')
-       ======================================================================== */
     formatRupeeCompact(val) {
       const n = Number(val) || 0;
       if (n >= 10000000) return `₹${(n / 10000000).toFixed(2).replace(/\.?0+$/, '')} Cr`;
@@ -1264,19 +1252,16 @@
       }
     },
 
-    /* ========================================================================
-       TOOL 5: TRUE 60FPS GPU VASTU & SUN-DIRECTION COMPASS ('vastu-compass')
-       ======================================================================== */
     getVastuZoneForHeading(deg) {
       const norm = ((Math.round(deg) % 360) + 360) % 360;
-      if (norm >= 338 || norm < 23) return VASTU_DIRECTIONS[0]; // N
-      if (norm >= 23 && norm < 68) return VASTU_DIRECTIONS[1]; // NE
-      if (norm >= 68 && norm < 113) return VASTU_DIRECTIONS[2]; // E
-      if (norm >= 113 && norm < 158) return VASTU_DIRECTIONS[3]; // SE
-      if (norm >= 158 && norm < 203) return VASTU_DIRECTIONS[4]; // S
-      if (norm >= 203 && norm < 248) return VASTU_DIRECTIONS[5]; // SW
-      if (norm >= 248 && norm < 293) return VASTU_DIRECTIONS[6]; // W
-      return VASTU_DIRECTIONS[7]; // NW
+      if (norm >= 338 || norm < 23) return VASTU_DIRECTIONS[0];
+      if (norm >= 23 && norm < 68) return VASTU_DIRECTIONS[1];
+      if (norm >= 68 && norm < 113) return VASTU_DIRECTIONS[2];
+      if (norm >= 113 && norm < 158) return VASTU_DIRECTIONS[3];
+      if (norm >= 158 && norm < 203) return VASTU_DIRECTIONS[4];
+      if (norm >= 203 && norm < 248) return VASTU_DIRECTIONS[5];
+      if (norm >= 248 && norm < 293) return VASTU_DIRECTIONS[6];
+      return VASTU_DIRECTIONS[7];
     },
 
     renderVastuCompassTool(workspaceEl) {
@@ -1395,9 +1380,6 @@
       if (slider) slider.value = String(Math.round(deg));
     },
 
-    /**
-     * Dedicated 60fps requestAnimationFrame Loop for Buttery Compass Needle Physics
-     */
     startCompass60fpsLoop() {
       if (compassRuntime.rafId) return;
 
@@ -1408,7 +1390,6 @@
           return;
         }
 
-        // Shortest-path angular interpolation on 360-degree circle
         const diff = ((compassRuntime.targetDeg - compassRuntime.renderedDeg + 540) % 360) - 180;
         if (Math.abs(diff) > 0.05) {
           compassRuntime.renderedDeg = (compassRuntime.renderedDeg + diff * 0.18 + 360) % 360;
@@ -1529,5 +1510,5 @@
   };
 
   window.BhumiLegalEmiVastu = BhumiLegalEmiVastu;
-  document.addEventListener('DOMContentLoaded', () => BhumiLegalEmiVastu.init());
+  BhumiLegalEmiVastu.init();
 })(window);
