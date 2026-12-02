@@ -42,15 +42,15 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231B5E3A'/%3E%3Cpath d='M42 88L96 42L150 88V148C150 152.4 146.4 156 142 156H114V112H78V156H50C45.6 156 42 152.4 42 148V88Z' fill='%23FFFFFF'/%3E%3C/svg%3E"
   />
 
-  <!-- Primary SEO Meta Tags (Google & Bing Webmaster Optimized) -->
+  <!-- Primary Top-Ranking SEO Meta Tags (Google & Bing Webmaster Optimized) -->
   <title>Bhumi-Go — Direct Owner Rent Rooms, Flats, Houses &amp; Plots | Zero Brokerage</title>
   <meta
     name="description"
-    content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, Google verified owners, instant Call & WhatsApp."
+    content="Find verified rooms, PG, flats, houses, commercial shops, and plots directly from owners on Bhumi-Go. Zero brokerage, Google verified owners, free Rent Agreement PDF, Kattha to Sq.Ft converter & QR Gate Poster."
   />
   <meta
     name="keywords"
-    content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft, Patna rent room, Bihar plot rate"
+    content="Bhumi-Go, room on rent, flat for rent, plot for sale, zero brokerage property, direct owner house rent, PG near me, land kattha sq ft, Patna rent room, Bihar plot rate, rent agreement PDF maker"
   />
   <meta name="author" content="Bhumi-Go Real Estate Platform" />
   <meta
@@ -59,6 +59,8 @@
   />
   <meta name="geo.region" content="IN-BR" />
   <meta name="geo.placename" content="Patna, Bihar, India" />
+  <meta name="geo.position" content="25.5941;85.1376" />
+  <meta name="ICBM" content="25.5941, 85.1376" />
   <link rel="canonical" href="https://bhumi-go.pages.dev/" />
 
   <!-- Open Graph & WhatsApp / Social Share Rich Preview Tags -->
@@ -88,7 +90,7 @@
     rel="stylesheet"
   />
 
-  <!-- Complete Modular Stylesheets (All 12 Batches) -->
+  <!-- Complete Modular Stylesheets (11 Active Files) -->
   <link rel="stylesheet" href="css/bhumigo-design-system.css" />
   <link rel="stylesheet" href="css/bhumigo-home-feed.css" />
   <link rel="stylesheet" href="css/bhumigo-property-detail.css" />
@@ -101,16 +103,19 @@
   <link rel="stylesheet" href="css/bhumigo-community-local.css" />
   <link rel="stylesheet" href="css/bhumigo-admin-agent.css" />
 
-  <!-- Structured Data Schema for Google Rich Results -->
+  <!-- Structured Data Schema for Google Rich Results (WebSite + RealEstateAgent + FAQPage) -->
   <script type="application/ld+json" id="bhumigo-schema">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebSite",
+        "@id": "https://bhumi-go.pages.dev/#website",
         "name": "Bhumi-Go",
+        "alternateName": ["BhumiGo", "Bhumi-Go Zero Brokerage Property"],
         "url": "https://bhumi-go.pages.dev/",
         "description": "Zero-brokerage Indian real estate and rental platform connecting tenants, buyers, and direct property owners.",
+        "inLanguage": "en-IN",
         "potentialAction": {
           "@type": "SearchAction",
           "target": "https://bhumi-go.pages.dev/?q={search_term_string}",
@@ -118,15 +123,44 @@
         }
       },
       {
-        "@type": "Organization",
+        "@type": "RealEstateAgent",
+        "@id": "https://bhumi-go.pages.dev/#organization",
         "name": "Bhumi-Go",
         "url": "https://bhumi-go.pages.dev/",
-        "areaServed": "IN",
+        "priceRange": "₹0 Brokerage (100% Free Direct Owner)",
+        "areaServed": [
+          { "@type": "City", "name": "Patna" },
+          { "@type": "State", "name": "Bihar" },
+          { "@type": "Country", "name": "India" }
+        ],
         "knowsAbout": [
           "Zero Brokerage Rental Homes",
           "Direct Owner Flats and Rooms",
           "Residential and Commercial Plots",
-          "Indian Land Area Measurement Kattha Bigha SqFt"
+          "Indian Land Area Measurement Kattha Bigha SqFt",
+          "Free 11-Month Rent Agreement PDF"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://bhumi-go.pages.dev/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How can I find a room or flat on rent without a broker on Bhumi-Go?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Bhumi-Go connects tenants and buyers directly with Google-verified property owners with 0% brokerage. You can call, send an in-app message, or schedule a site visit directly with the owner."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "1 Kattha mein kitna Square Feet hota hai?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Patna aur Central Bihar ke standard (5.5 Hath Lagga) ke anusar 1 Kattha mein 1,361.25 Square Feet (20 Dhur) hota hai. Bhumi-Go Land Unit Converter se aap sabhi states ke hisab se live calculation kar sakte hain."
+            }
+          }
         ]
       }
     ]
@@ -665,7 +699,16 @@
         <span>Master Admin</span>
       </button>
 
-      <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+      <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
+        <button
+          type="button"
+          class="bg-install-app-trigger"
+          onclick="BhumiPwaInstall.triggerInstall()"
+          style="width: 100%; height: 38px; border-radius: 9999px; background: #EBF3EE; border: 1.5px solid #CFE0D6; color: #1B5E3A; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px;"
+        >
+          <span>📲 Install App Now</span>
+        </button>
+
         <button
           type="button"
           onclick="BhumiPostWizard.launchNewProperty()"
@@ -687,7 +730,7 @@
              ================================================================ -->
         <section class="bg-route-view is-active" id="route-home" data-route="home">
 
-          <!-- Top Header Bar (Tight Edge Alignment + Compact 'G' Icon Button) -->
+          <!-- Top Header Bar (Clean & Unsqueezed on Mobile) -->
           <header class="bg-topbar">
 
             <!-- STATE A: BEFORE LOGIN (Home Mark Left + Single-Line Bhumi-Go + 0% Brokerage + Compact 'G' + '+') -->
@@ -735,7 +778,7 @@
               </div>
             </div>
 
-            <!-- STATE B: AFTER LOGIN (Personalized Greeting + Notification Bell + '+') -->
+            <!-- STATE B: AFTER LOGIN (Clean Greeting + Notification Bell + '+') -->
             <div class="bg-user-bar hidden" id="homeUserHeader">
               <div class="bg-brand-cluster" onclick="BhumiRouter.navigateTab('profile')">
                 <div class="bg-user-avatar" id="homeUserAvatar">BG</div>
@@ -987,7 +1030,7 @@
             </svg>
           </div>
 
-          <!-- Featured Properties Header & Live Feed Grid -->
+          <!-- Featured Properties Header & Pre-Rendered SEO Feed Grid -->
           <div class="bg-sec-head">
             <h3>★ Featured Direct Owner Properties</h3>
             <span class="bg-zero-pill">100% Verified</span>
@@ -1189,12 +1232,22 @@
               <h2 style="font-size: 19px; font-weight: 800;">My Account &amp; Security</h2>
               <span class="bg-zero-pill" id="cloudConnectionPill">Edge Protected</span>
             </div>
+
+            <button
+              type="button"
+              class="bg-cta-green bg-install-app-trigger"
+              onclick="BhumiPwaInstall.triggerInstall()"
+              style="width: 100%; max-width: 640px; height: 44px; font-size: 13.5px; margin-bottom: 13px;"
+            >
+              📲 Install Bhumi-Go Mobile App Now
+            </button>
+
             <div id="profileViewMount"></div>
           </div>
         </section>
 
         <!-- ================================================================
-             ROUTE 5: MORE FEATURES HUB (ALL 12 TOOLS DIRECTORY)
+             ROUTE 5: MORE FEATURES HUB (ALL 12 TOOLS DIRECTORY — PRE-RENDERED SEO)
              ================================================================ -->
         <section class="bg-route-view" id="route-more" data-route="more">
           <div style="padding: 14px 0;">
@@ -1471,7 +1524,7 @@
         </strong>
         <div id="stageDetailHeaderActions" style="display: flex; align-items: center; gap: 7px;"></div>
       </div>
-      <div id="stageDetailMount" class="bg-stage-scroll-area" style="padding-bottom: 92px;"></div>
+      <div id="stageDetailMount" class="bg-stage-scroll-area" style="padding-bottom: 110px;"></div>
       <div id="stageDetailLeadFooter"></div>
     </div>
 
@@ -1619,7 +1672,7 @@
   <!-- Dedicated Full-Page A4 Print Container (Bug-Free Android & Desktop Print) -->
   <div id="bhumigoPrintRoot" aria-hidden="true"></div>
 
-  <!-- Complete Modular Application Scripts (All 12 Batches in Dependency Order) -->
+  <!-- Complete Modular Application Scripts (All 13 Active JS Files in Dependency Order) -->
   <script src="js/security-core.js"></script>
   <script src="js/router-60fps.js"></script>
   <script src="js/cloud-auth-engine.js"></script>
@@ -1640,47 +1693,73 @@
       'use strict';
 
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js').catch(function () {});
-        });
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
       }
 
       var deferredPrompt = null;
+      var isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      function syncInstallButtonsVisibility() {
+        document.querySelectorAll('.bg-install-app-trigger').forEach(function (btn) {
+          if (isStandalone) {
+            btn.classList.add('hidden');
+          }
+        });
+      }
+
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
-        injectInstallBtnInAccount();
+        syncInstallButtonsVisibility();
       });
 
-      function injectInstallBtnInAccount() {
-        var mount = document.getElementById('profileViewMount');
-        if (!mount || !deferredPrompt || document.getElementById('bgInstallAppBtn')) return;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'bgInstallAppBtn';
-        btn.className = 'bg-cta-green';
-        btn.style.width = '100%';
-        btn.style.height = '44px';
-        btn.style.marginBottom = '12px';
-        btn.textContent = '📲 Install Bhumi-Go Mobile App';
-        btn.onclick = function () {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.finally(function () {
-            deferredPrompt = null;
-            btn.remove();
-          });
-        };
-        mount.insertBefore(btn, mount.firstChild);
-      }
-
-      document.addEventListener('DOMContentLoaded', function () {
-        if (window.BhumiCloud && typeof window.BhumiCloud.onAuthStateChange === 'function') {
-          window.BhumiCloud.onAuthStateChange(function () {
-            setTimeout(injectInstallBtnInAccount, 120);
-          });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        isStandalone = true;
+        syncInstallButtonsVisibility();
+        if (window.BhumiRouter) {
+          window.BhumiRouter.showToast('📲 Bhumi-Go Mobile App Installed! ✓');
         }
       });
+
+      window.BhumiPwaInstall = {
+        async triggerInstall() {
+          if (isStandalone) {
+            if (window.BhumiRouter) {
+              window.BhumiRouter.showToast('✓ Bhumi-Go App pehle se installed hai!');
+            }
+            return;
+          }
+
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            try {
+              var choice = await deferredPrompt.userChoice;
+              if (choice && choice.outcome === 'accepted') {
+                deferredPrompt = null;
+              }
+            } catch (err) {}
+            return;
+          }
+
+          if (window.BhumiRouter) {
+            window.BhumiRouter.openSheet(
+              '<div style="text-align:center;padding:6px 4px;">' +
+                '<div style="width:54px;height:54px;border-radius:16px;background:#EBF3EE;color:#1B5E3A;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">📲</div>' +
+                '<h3 style="font-size:17.5px;font-weight:800;margin-bottom:6px;">Install Bhumi-Go App</h3>' +
+                '<p style="font-size:12.5px;color:#52665B;line-height:1.5;margin-bottom:14px;">' +
+                  'Agar automatic popup nahi khula, toh apne browser ke upar right corner mein <strong>⋮ (3 Dots)</strong> par tap karke <strong>"Install app"</strong> ya <strong>"Add to Home screen"</strong> chunein.' +
+                '</p>' +
+                '<button type="button" class="bg-cta-green" style="width:100%;height:42px;" onclick="BhumiRouter.closeSheet()">Got It ✓</button>' +
+              '</div>'
+            );
+          }
+        }
+      };
+
+      syncInstallButtonsVisibility();
     })();
   </script>
 </body>
