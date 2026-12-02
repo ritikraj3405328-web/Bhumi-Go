@@ -1,7 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v2.1 — UNCUT)
+ * BHUMI-GO CLOUD & GOOGLE DIRECT AUTH ENGINE (BATCH 2 v2.2 — UNCUT)
  * - Fetches runtime Firebase config from Cloudflare Pages Function (/api/bootstrap)
+ * - Resilient Firebase SDK Loader with automatic retry + exact error diagnostics
  * - Fixes mobile 5G DOMContentLoaded race condition via readyState auto-boot
  * - Zero hardcoded secrets or personal info in frontend repository
  * - Zero localStorage client data (100% Firebase Auth + Firestore Strict Rules)
@@ -136,24 +137,41 @@
         await this.initializeFirebaseSDKs(data.firebaseConfig);
       } catch (err) {
         cloudReady = false;
-        bootstrapDiagnostic =
-          'Cloudflare Pages Function (/api/bootstrap) abhi active nahi hai — Deployments tab se Retry Deployment karein.';
+        bootstrapDiagnostic = `Cloudflare Edge check failed (${err && err.message ? err.message : 'Network'}).`;
         if (statusPill) statusPill.textContent = 'Edge Function Pending';
         this.renderAccountView();
       }
     },
 
-    loadScriptOnce(src) {
+    loadScriptWithRetry(src, retries = 1) {
       return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-          resolve();
-          return;
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (existing.dataset.loaded === '1') {
+            resolve();
+            return;
+          }
+          existing.remove();
         }
+
         const script = document.createElement('script');
         script.src = src;
         script.async = true;
-        script.onload = resolve;
-        script.onerror = reject;
+        script.crossOrigin = 'anonymous';
+        script.onload = () => {
+          script.dataset.loaded = '1';
+          resolve();
+        };
+        script.onerror = () => {
+          script.remove();
+          if (retries > 0) {
+            setTimeout(() => {
+              this.loadScriptWithRetry(src, retries - 1).then(resolve).catch(reject);
+            }, 600);
+          } else {
+            reject(new Error(`Script blocked or unreachable: ${src}`));
+          }
+        };
         document.head.appendChild(script);
       });
     },
@@ -161,13 +179,22 @@
     async initializeFirebaseSDKs(cfg) {
       const statusPill = document.getElementById('cloudConnectionPill');
       try {
-        await this.loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-        await this.loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
-        await this.loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+        await this.loadScriptWithRetry('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 1);
+        await this.loadScriptWithRetry('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', 1);
+        await this.loadScriptWithRetry('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', 1);
 
-        firebaseApp = window.firebase.apps.length
-          ? window.firebase.app()
-          : window.firebase.initializeApp(cfg);
+        if (!window.firebase || typeof window.firebase.initializeApp !== 'function') {
+          throw new Error('window.firebase global object not initialized');
+        }
+
+        firebaseApp =
+          Array.isArray(window.firebase.apps) && window.firebase.apps.length > 0
+            ? window.firebase.app()
+            : window.firebase.initializeApp(cfg);
+
+        if (typeof window.firebase.auth !== 'function' || typeof window.firebase.firestore !== 'function') {
+          throw new Error('Firebase Auth or Firestore module missing');
+        }
 
         auth = window.firebase.auth();
         db = window.firebase.firestore();
@@ -188,7 +215,8 @@
         });
       } catch (err) {
         cloudReady = false;
-        bootstrapDiagnostic = 'Firebase SDK network load error — 5G connection check karke refresh karein.';
+        const detail = err && err.message ? err.message : 'SDK Load Error';
+        bootstrapDiagnostic = `Firebase SDK load nahi ho paya (${detail}). Browser cache clear karke Retry karein.`;
         if (statusPill) statusPill.textContent = 'Cloud Init Error';
         this.renderAccountView();
       }
@@ -306,7 +334,7 @@
             'Firebase Console > Authentication > Settings > Authorized domains mein bhumi-go.pages.dev add karein'
           );
         } else if (err && err.code !== 'auth/popup-closed-by-user') {
-          window.BhumiRouter.showToast('Google Login failed — please retry');
+          window.BhumiRouter.showToast(`Login error: ${err.code || 'please retry'}`);
         }
       }
     },
@@ -471,13 +499,13 @@
       if (!cloudReady) {
         mount.innerHTML = `
           <div style="background: #FFFFFF; border: 1.5px solid #FCD34D; border-radius: 20px; padding: 22px; box-shadow: var(--shadow-card); max-width: 620px;">
-            <span style="display: inline-block; font-size: 10.5px; font-weight: 800; background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">CLOUDFLARE EDGE STATUS</span>
-            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">Cloudflare Edge Connection Check</h3>
+            <span style="display: inline-block; font-size: 10.5px; font-weight: 800; background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">FIREBASE CLOUD STATUS</span>
+            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">Cloud Connection Diagnostic</h3>
             <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 12px;">
               ${BhumiSecurity.sanitize(bootstrapDiagnostic)}
             </p>
             <button type="button" class="bg-cta-green" onclick="BhumiCloud.bootstrapFromCloudflareEdge()">
-              🔄 Re-Check Edge Connection
+              🔄 Re-Connect Cloud Now
             </button>
           </div>
         `;
