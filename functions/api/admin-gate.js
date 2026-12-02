@@ -1,7 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate (v3.0 — UNCUT)
- * - Verifies Google Firebase ID Token against Google Secure Token API
+ * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate (v3.7 — UNCUT)
+ * - Verifies Firebase Auth ID Token via Official Firebase Identity Toolkit API
+ *   (Fixes HTTP 401 "Unauthorized Google Account" caused by OAuth2 tokeninfo)
  * - Validates Master Admin Email & Passcode against encrypted Cloudflare Secrets
  * - Enforces Tamper-Proof 5-Attempt Lockout (30-minute cooldown) via HMAC Cookie
  * - Issues Signed HttpOnly Session Proof on Successful Verification
@@ -11,6 +12,28 @@
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 1800; // 30 minutes
 const COOKIE_NAME = 'bg_admin_gate_state';
+
+function parseFlexibleConfig(rawSecret) {
+  if (!rawSecret || typeof rawSecret !== 'string') return null;
+  let cleaned = rawSecret.trim();
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  }
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {}
+  try {
+    const jsonified = cleaned
+      .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
+      .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s:/g, '$1"$2":')
+      .replace(/'([^'\\]*(\\.[^'\\]*)*)'/g, '"$1"')
+      .replace(/,\s*}/g, '}');
+    return JSON.parse(jsonified);
+  } catch (e) {}
+  return null;
+}
 
 function parseCookies(cookieHeader) {
   const map = {};
@@ -79,23 +102,30 @@ async function decodeSignedState(secret, rawCookie) {
   }
 }
 
-async function verifyGoogleFirebaseIdToken(idToken, expectedProjectId) {
-  if (!idToken || typeof idToken !== 'string') return null;
+/**
+ * Verifies Firebase Auth ID Token using official Firebase Identity Toolkit REST API
+ */
+async function verifyFirebaseAuthIdToken(idToken, firebaseApiKey) {
+  if (!idToken || typeof idToken !== 'string' || !firebaseApiKey) return null;
+
   try {
     const res = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken })
+      }
     );
-    if (!res.ok) return null;
-    const claims = await res.json();
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (Number(claims.exp || 0) <= nowSec) return null;
-    if (expectedProjectId && claims.aud !== expectedProjectId) return null;
-    if (claims.email_verified !== 'true' && claims.email_verified !== true) return null;
+    if (!res.ok) return null;
+    const data = await res.json();
+    const userRec = Array.isArray(data.users) && data.users.length > 0 ? data.users[0] : null;
+    if (!userRec || !userRec.email || userRec.disabled === true) return null;
 
     return {
-      uid: String(claims.user_id || claims.sub || ''),
-      email: String(claims.email || '').toLowerCase().trim()
+      uid: String(userRec.localId || ''),
+      email: String(userRec.email || '').toLowerCase().trim()
     };
   } catch (e) {
     return null;
@@ -128,21 +158,16 @@ export async function onRequestPost(context) {
         ? String(env.MASTER_ADMIN_PASSCODE).trim()
         : '';
 
-    let expectedProjectId = '';
-    if (env && env.FIREBASE_WEB_CONFIG) {
-      try {
-        const cfg = JSON.parse(String(env.FIREBASE_WEB_CONFIG));
-        expectedProjectId = cfg.projectId || '';
-      } catch (e) {}
-    }
+    const parsedFb = parseFlexibleConfig(env && env.FIREBASE_WEB_CONFIG ? String(env.FIREBASE_WEB_CONFIG) : '');
+    const firebaseApiKey = parsedFb && parsedFb.apiKey ? String(parsedFb.apiKey).trim() : '';
 
-    if (!expectedEmail || !expectedPasscode) {
+    if (!expectedEmail || !expectedPasscode || !firebaseApiKey) {
       return new Response(
         JSON.stringify({
           ok: false,
           locked: false,
           message:
-            'Cloudflare Secrets mein MASTER_ADMIN_EMAIL aur MASTER_ADMIN_PASSCODE set karein.'
+            'Cloudflare Secrets mein FIREBASE_WEB_CONFIG, MASTER_ADMIN_EMAIL aur MASTER_ADMIN_PASSCODE save karke Redeploy karein.'
         }),
         { status: 503, headers: baseHeaders }
       );
@@ -169,8 +194,19 @@ export async function onRequestPost(context) {
     const idToken = String(body.idToken || '').trim();
     const passcode = String(body.passcode || '').trim();
 
-    const verifiedGoogle = await verifyGoogleFirebaseIdToken(idToken, expectedProjectId);
-    const emailMatch = verifiedGoogle && constantTimeEquals(verifiedGoogle.email, expectedEmail);
+    const verifiedGoogle = await verifyFirebaseAuthIdToken(idToken, firebaseApiKey);
+    if (!verifiedGoogle) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          locked: false,
+          message: 'Google session expire ho gaya hai — ek baar Sign Out karke dobara Google se login karein.'
+        }),
+        { status: 401, headers: baseHeaders }
+      );
+    }
+
+    const emailMatch = constantTimeEquals(verifiedGoogle.email, expectedEmail);
     const passMatch = constantTimeEquals(passcode, expectedPasscode);
 
     if (!emailMatch || !passMatch) {
@@ -198,7 +234,7 @@ export async function onRequestPost(context) {
           message: shouldLock
             ? '🚫 5/5 galat attempts! Security ke liye Master Admin Gate 30 minute ke liye lock kar diya gaya hai.'
             : !emailMatch
-            ? `Unauthorized Google Account. Sirf Master Admin Gmail allowed hai (${attemptsLeft} attempts left).`
+            ? `Unauthorized Google Account (${verifiedGoogle.email}). Sirf Master Admin Gmail allowed hai (${attemptsLeft} attempts left).`
             : `Galat Security Passcode! (${attemptsLeft} attempts left).`
         }),
         { status: shouldLock ? 429 : 401, headers }
@@ -239,4 +275,4 @@ export async function onRequestPost(context) {
       { status: 500, headers: baseHeaders }
     );
   }
-}
+}u
