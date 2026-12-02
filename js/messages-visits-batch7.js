@@ -1,11 +1,10 @@
 /**
  * ============================================================================
- * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v3.1 — UNCUT)
- * - Immediate readyState Boot + Direct Tab Navigation Sync
- * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection)
- * - Strict Security Rules Compliant (participants array-contains auth.uid)
- * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner
- * - Connects Seamlessly to Batch 4 Property Detail "📅 Book Visit" & "💬 Chat"
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v3.2 — UNCUT)
+ * - Guarantees Direct In-App Messages Reach Owner's Messages Inbox in Real-Time
+ *   (Alongside WhatsApp — both normal In-App Chat & WhatsApp work independently)
+ * - Optimistic Instant Room Open + Real-Time Firestore 'chats' Collection Sync
+ * - Direct "Start New In-App Chat with Property Owner" Picker Inside Messages Tab
  * - 1-Tap Hinglish & English Quick Inquiry Chips + XSS Sanitization + Rate Limit
  * - Interactive Site Visit Scheduler (In-Person Visit vs Live WhatsApp Video Tour)
  * - Structured Site Visit Pass Card Inside Chat with Owner "✓ Confirm Visit",
@@ -53,32 +52,8 @@
     init() {
       if (initialized) return;
       initialized = true;
-      this.injectChatTriggerIntoDetailPage();
       this.bindRouterAndCloudEvents();
       this.renderInboxHub();
-    },
-
-    injectChatTriggerIntoDetailPage() {
-      if (!window.BhumiDetailPage || typeof window.BhumiDetailPage.renderDetailView !== 'function') {
-        return;
-      }
-
-      const origRenderDetail = window.BhumiDetailPage.renderDetailView.bind(window.BhumiDetailPage);
-      window.BhumiDetailPage.renderDetailView = (propId) => {
-        origRenderDetail(propId);
-        const toolsGrid = document.querySelector('#stageDetailMount .detail-quick-tools-grid');
-        if (toolsGrid && !document.getElementById('detailInAppChatShortcut')) {
-          const chatBtn = document.createElement('button');
-          chatBtn.type = 'button';
-          chatBtn.id = 'detailInAppChatShortcut';
-          chatBtn.className = 'detail-mini-tool-btn';
-          chatBtn.innerHTML = '💬 In-App Chat';
-          chatBtn.onclick = () => {
-            this.openOrCreateThreadForProperty(propId, false);
-          };
-          toolsGrid.insertBefore(chatBtn, toolsGrid.firstChild);
-        }
-      };
     },
 
     handleAuthSync(user) {
@@ -217,6 +192,9 @@
       }
     },
 
+    /* ========================================================================
+       1. INBOX HUB RENDERER (#messagesViewMount)
+       ======================================================================== */
     setInboxFilter(filterKey) {
       inboxFilter = filterKey;
       this.renderInboxHub();
@@ -235,7 +213,7 @@
               Direct Owner Chat &amp; Site Visit Pass
             </h3>
             <p style="font-size: 12.5px; color: #52665B; line-height: 1.48; margin-bottom: 16px;">
-              Google Direct Login ke baad aap kisi bhi makan malik se seedha chat aur site visit time slot book kar sakte hain—0% brokerage ke sath.
+              Google Direct Login ke baad aap kisi bhi makan malik se seedha app mein chat aur site visit time slot book kar sakte hain—0% brokerage ke sath.
             </p>
             <button
               type="button"
@@ -255,39 +233,50 @@
       const asOwnerCount = allUserThreads.filter((t) => t.ownerId === user.uid).length;
 
       const filterBarHTML = `
-        <div class="msg-filter-bar" role="tablist">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="msg-filter-bar" role="tablist" style="flex:1;">
+            <button
+              type="button"
+              class="msg-filter-chip ${inboxFilter === 'all' ? 'active' : ''}"
+              onclick="BhumiMessagesVisits.setInboxFilter('all')"
+            >
+              All Chats (${allUserThreads.length})
+            </button>
+            <button
+              type="button"
+              class="msg-filter-chip ${inboxFilter === 'visits' ? 'active' : ''}"
+              onclick="BhumiMessagesVisits.setInboxFilter('visits')"
+            >
+              📅 Site Visits (${visitsCount})
+            </button>
+            <button
+              type="button"
+              class="msg-filter-chip ${inboxFilter === 'unread' ? 'active' : ''}"
+              onclick="BhumiMessagesVisits.setInboxFilter('unread')"
+            >
+              Unread (${unreadCount})
+            </button>
+            ${
+              asOwnerCount > 0
+                ? `<button
+                    type="button"
+                    class="msg-filter-chip ${inboxFilter === 'owner' ? 'active' : ''}"
+                    onclick="BhumiMessagesVisits.setInboxFilter('owner')"
+                  >
+                    Owner Inbox (${asOwnerCount})
+                  </button>`
+                : ''
+            }
+          </div>
+
           <button
             type="button"
-            class="msg-filter-chip ${inboxFilter === 'all' ? 'active' : ''}"
-            onclick="BhumiMessagesVisits.setInboxFilter('all')"
+            class="bg-cta-green"
+            style="height:32px;padding:0 13px;font-size:11.5px;"
+            onclick="BhumiMessagesVisits.openNewOwnerChatPicker()"
           >
-            All Chats (${allUserThreads.length})
+            + Message Owner
           </button>
-          <button
-            type="button"
-            class="msg-filter-chip ${inboxFilter === 'visits' ? 'active' : ''}"
-            onclick="BhumiMessagesVisits.setInboxFilter('visits')"
-          >
-            📅 Site Visits (${visitsCount})
-          </button>
-          <button
-            type="button"
-            class="msg-filter-chip ${inboxFilter === 'unread' ? 'active' : ''}"
-            onclick="BhumiMessagesVisits.setInboxFilter('unread')"
-          >
-            Unread (${unreadCount})
-          </button>
-          ${
-            asOwnerCount > 0
-              ? `<button
-                  type="button"
-                  class="msg-filter-chip ${inboxFilter === 'owner' ? 'active' : ''}"
-                  onclick="BhumiMessagesVisits.setInboxFilter('owner')"
-                >
-                  My Properties (${asOwnerCount})
-                </button>`
-              : ''
-          }
         </div>
       `;
 
@@ -296,19 +285,19 @@
           <div class="msg-hub-shell">
             ${filterBarHTML}
             <div class="bg-empty-box">
-              <div class="bg-empty-icon">📅</div>
+              <div class="bg-empty-icon">💬</div>
               <h3 style="font-size: 16.5px; font-weight: 800; margin-bottom: 6px;">
-                No Inquiries or Site Visits Scheduled Yet
+                Start Your First Direct Owner Chat
               </h3>
               <p style="font-size: 12.5px; color: #52665B; margin-bottom: 15px;">
-                Home screen par kisi bhi room, flat ya plot ke detail page par jakar <strong>Book Visit</strong> ya <strong>In-App Chat</strong> par tap karein.
+                Kisi bhi property owner ko seedha app ke andar message bhejein (WhatsApp ke alawa unke Bhumi-Go Messages inbox mein bhi pahunchega).
               </p>
               <button
                 type="button"
                 class="bg-cta-green"
-                onclick="BhumiRouter.navigateTab('home')"
+                onclick="BhumiMessagesVisits.openNewOwnerChatPicker()"
               >
-                Explore Direct Owner Properties →
+                💬 Select Property &amp; Send Message →
               </button>
             </div>
           </div>
@@ -328,7 +317,7 @@
         .map((thread) => {
           const isOwner = thread.ownerId === user.uid;
           const peerName = isOwner ? thread.seekerName || 'Tenant / Buyer' : thread.ownerName || 'Direct Owner';
-          const roleLabel = isOwner ? 'Seeker Inquiry' : 'Direct Owner';
+          const roleLabel = isOwner ? 'Tenant / Buyer Inquiry' : 'Direct Owner';
           const myUnread = Number(thread.unreadBy?.[user.uid]) || 0;
 
           const liveProp = window.BhumiHomeFeed
@@ -403,6 +392,46 @@
       `;
     },
 
+    openNewOwnerChatPicker() {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (!user) {
+        window.BhumiCloud.openGoogleLoginSheet(() => this.openNewOwnerChatPicker());
+        return;
+      }
+
+      const allProps = window.BhumiHomeFeed ? window.BhumiHomeFeed.getAllProperties() : [];
+      const s = window.BhumiSecurity.sanitize;
+
+      window.BhumiRouter.openSheet(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:4px;">💬 Direct In-App Message</h3>
+        <p style="font-size:12px;color:#52665B;margin-bottom:12px;">
+          Property chunein—aapka message seedha owner ke <strong>Bhumi-Go Messages</strong> section mein jayega:
+        </p>
+
+        <div style="max-height:56dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          ${allProps
+            .map(
+              (p) => `
+              <div
+                style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#F4F7F5;border:1px solid var(--border-subtle);border-radius:14px;cursor:pointer;"
+                onclick="BhumiRouter.closeSheet(); BhumiMessagesVisits.openOrCreateThreadForProperty('${s(p.id)}', false);"
+              >
+                <div style="min-width:0;flex:1;">
+                  <strong style="display:block;font-size:13px;color:#13221B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s(p.title)}</strong>
+                  <span style="font-size:11px;color:#52665B;">Owner: <b>${s(p.ownerName)}</b> • ${s(p.priceText)}${s(p.priceUnit || '')}</span>
+                </div>
+                <span class="bg-zero-pill">Chat →</span>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      `);
+    },
+
+    /* ========================================================================
+       2. CREATE OR OPEN FIRESTORE CHAT THREAD (OPTIMISTIC 0ms + CLOUD SYNC)
+       ======================================================================== */
     launchThread(threadId, autoBookVisit = false) {
       window.BhumiRouter.openOverlay('chat', { threadId, autoBookVisit });
     },
@@ -425,12 +454,22 @@
       }
 
       if (!db) {
-        window.BhumiRouter.showToast('Cloud connection ready nahi hai — page refresh karein');
+        window.BhumiRouter.showToast('Cloud connection ready nahi hai — ek second ruk kar dobara tap karein');
         return;
       }
 
       const threadId = `TH_${prop.id}_${user.uid}`;
-      const existing = allUserThreads.find((t) => t.id === threadId);
+      let existing = allUserThreads.find((t) => t.id === threadId);
+
+      if (!existing) {
+        try {
+          const remoteSnap = await db.collection('chats').doc(threadId).get();
+          if (remoteSnap.exists) {
+            existing = { id: remoteSnap.id, ...remoteSnap.data() };
+            allUserThreads.unshift(existing);
+          }
+        } catch (e) {}
+      }
 
       if (existing) {
         this.launchThread(threadId, autoBookVisit);
@@ -447,7 +486,7 @@
         senderId: ownerUid,
         senderName: prop.ownerName || 'Direct Owner',
         type: 'text',
-        text: `Namaste ${user.name} ji! Main ${prop.ownerName} (Direct Owner). Aap ${prop.title} (${prop.id}) ke baare mein pooch sakte hain ya neeche "📅 Visit" se site visit book kar sakte hain.`,
+        text: `Namaste ${user.name} ji! Main ${prop.ownerName} (Direct Owner). Aap ${prop.title} (${prop.id}) ke baare mein yahan message bhej sakte hain ya "📅 Visit" se site visit book kar sakte hain.`,
         timeLabel,
         createdAt: nowISO
       };
@@ -478,10 +517,12 @@
         updatedAt: nowISO
       };
 
+      // Optimistically render room immediately so user never waits
+      allUserThreads.unshift(newThreadDoc);
+      this.launchThread(threadId, autoBookVisit);
+
       try {
         await db.collection('chats').doc(threadId).set(newThreadDoc);
-        allUserThreads.unshift(newThreadDoc);
-        this.launchThread(threadId, autoBookVisit);
       } catch (err) {
         if (window.BhumiDiagnostics) {
           window.BhumiDiagnostics.record(
@@ -491,23 +532,24 @@
             'js/messages-visits-batch7.js'
           );
         }
-        window.BhumiRouter.showToast('Chat start nahi ho paya — network check karein');
+        window.BhumiRouter.showToast('Firestore sync error — network check karein');
       }
     },
 
     async openThreadById(threadId, autoBookVisit = false) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      if (!user || !db) return;
+      if (!user) return;
 
       activeThreadId = threadId;
       let thread = allUserThreads.find((t) => t.id === threadId);
 
-      if (!thread) {
+      if (!thread && db) {
         try {
           const snap = await db.collection('chats').doc(threadId).get();
           if (snap.exists) {
             thread = { id: snap.id, ...snap.data() };
+            allUserThreads.unshift(thread);
           }
         } catch (e) {}
       }
@@ -517,8 +559,8 @@
         return;
       }
 
-      await this.markThreadAsRead(thread);
       this.renderChatRoomUI(thread);
+      await this.markThreadAsRead(thread);
 
       if (autoBookVisit) {
         setTimeout(() => {
@@ -542,6 +584,9 @@
       } catch (e) {}
     },
 
+    /* ========================================================================
+       3. RENDER FULL-SCREEN 60FPS CHAT & VISIT ROOM (#stageChatMount)
+       ======================================================================== */
     renderChatRoomUI(thread) {
       const mount = document.getElementById('stageChatMount');
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
@@ -660,7 +705,7 @@
 
           <div class="chat-stream-scroll" id="activeChatMessagesFeed">
             <div class="chat-security-notice">
-              🔒 Direct Owner Conversation • 0% Brokerage • End-to-End Firestore Protected
+              🔒 Direct In-App Conversation • Delivers Instantly to ${s(peerName)}'s Messages Tab
             </div>
             ${streamHTML}
           </div>
@@ -695,7 +740,7 @@
               type="text"
               id="activeChatComposerInput"
               class="chat-composer-input"
-              placeholder="Write a message to ${s(peerName)}..."
+              placeholder="Write a direct message to ${s(peerName)}..."
               maxlength="280"
               autocomplete="off"
             />
@@ -728,6 +773,9 @@
       return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     },
 
+    /* ========================================================================
+       4. SEND NORMAL IN-APP MESSAGE TO FIRESTORE (DELIVERS TO OWNER'S INBOX)
+       ======================================================================== */
     handleComposerSubmit(e, threadId) {
       e.preventDefault();
       const input = document.getElementById('activeChatComposerInput');
@@ -774,20 +822,46 @@
       const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), msgObj].slice(-80);
       const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
 
+      // Optimistic local UI update so message appears immediately
+      thread.messages = nextMessages;
+      thread.lastMessage = cleanText;
+      thread.lastTimeLabel = timeLabel;
+      thread.updatedAt = nowISO;
+      this.renderChatRoomUI(thread);
+
       try {
-        await db.collection('chats').doc(threadId).update({
-          messages: nextMessages,
-          lastMessage: cleanText,
-          lastTimeLabel: timeLabel,
-          updatedAt: nowISO,
-          [`unreadBy.${otherUid}`]: nextUnreadOther,
-          [`unreadBy.${user.uid}`]: 0
-        });
+        await db.collection('chats').doc(threadId).set(
+          {
+            ...thread,
+            messages: nextMessages,
+            lastMessage: cleanText,
+            lastTimeLabel: timeLabel,
+            updatedAt: nowISO,
+            unreadBy: {
+              ...(thread.unreadBy || {}),
+              [otherUid]: nextUnreadOther,
+              [user.uid]: 0
+            }
+          },
+          { merge: true }
+        );
+        window.BhumiRouter.showToast(`✓ Message sent to ${thread.ownerId === user.uid ? thread.seekerName : thread.ownerName}`);
       } catch (err) {
+        if (window.BhumiDiagnostics) {
+          window.BhumiDiagnostics.record(
+            'FIRESTORE_MSG_SEND',
+            err && err.message ? err.message : 'Message send failed',
+            err && err.code ? `Code: ${err.code}` : '',
+            'js/messages-visits-batch7.js'
+          );
+        }
         window.BhumiRouter.showToast('Message send nahi ho paya — network check karein');
       }
     },
 
+    /* ========================================================================
+       5. INTERACTIVE SITE VISIT SCHEDULER & OWNER CONFIRMATION ENGINE
+       ======================================================================== */
     getTomorrowISO() {
       return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     },
@@ -986,21 +1060,36 @@
       const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), visitMessage].slice(-80);
       const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
 
-      try {
-        await db.collection('chats').doc(threadId).update({
-          activeVisit: visitObj,
-          messages: nextMessages,
-          lastMessage: visitMessage.text,
-          lastTimeLabel: timeLabel,
-          updatedAt: nowISO,
-          [`unreadBy.${otherUid}`]: nextUnreadOther,
-          [`unreadBy.${user.uid}`]: 0
-        });
+      thread.activeVisit = visitObj;
+      thread.messages = nextMessages;
+      thread.lastMessage = visitMessage.text;
+      thread.lastTimeLabel = timeLabel;
+      thread.updatedAt = nowISO;
 
-        window.BhumiRouter.closeSheet();
-        window.BhumiRouter.showToast('📅 Site Visit Pass Sent! ✓');
+      window.BhumiRouter.closeSheet();
+      this.renderChatRoomUI(thread);
+
+      try {
+        await db.collection('chats').doc(threadId).set(
+          {
+            ...thread,
+            activeVisit: visitObj,
+            messages: nextMessages,
+            lastMessage: visitMessage.text,
+            lastTimeLabel: timeLabel,
+            updatedAt: nowISO,
+            unreadBy: {
+              ...(thread.unreadBy || {}),
+              [otherUid]: nextUnreadOther,
+              [user.uid]: 0
+            }
+          },
+          { merge: true }
+        );
+
+        window.BhumiRouter.showToast('📅 Site Visit Pass Sent to Owner! ✓');
       } catch (err) {
-        window.BhumiRouter.showToast('Visit schedule nahi ho paya — retry karein');
+        window.BhumiRouter.showToast('Visit schedule sync failed — retry karein');
       }
     },
 
