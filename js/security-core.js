@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * BHUMI-GO SECURITY, MEDIA & AUTOMATIC ERROR DIAGNOSTIC CORE (v3.1 — UNCUT)
+ * BHUMI-GO SECURITY, MEDIA & AUTOMATIC ERROR DIAGNOSTIC CORE (v3.4 — UNCUT)
  * - Global Automatic Error Catcher & Root-Cause Analyzer (404 Assets, JS Runtime,
  *   Unhandled Promises, Firebase Auth/Firestore & Cloudflare /api/* Errors)
  * - Floating Live Error Pill + Full Error Inspector Sheet + 1-Tap Copy Report
- * - Strict XSS HTML/Attribute Sanitizer & Safe URL Protocol Validator
+ * - Clean XSS HTML/Attribute Sanitizer (Preserves '/' cleanly without &#x2F;)
  * - Memory-Only Rate Limiter (Zero localStorage footprint)
  * - Built-In High-Definition Architectural SVG Artwork Generator (5 Categories)
  * - HTML5 Canvas WebP Auto-Compressor (<= 85KB for Firebase Spark Free Plan)
@@ -207,7 +207,6 @@
     }
   };
 
-  // Capture Phase Listener: Catches missing 404 <script> and <link> files + JS Runtime Errors
   window.addEventListener(
     'error',
     (event) => {
@@ -238,7 +237,6 @@
     true
   );
 
-  // Catches Unhandled Async / Firebase / Network Promise Rejections
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event && event.reason ? event.reason : 'Unhandled Promise Rejection';
     const code = reason && reason.code ? ` [${reason.code}]` : '';
@@ -251,7 +249,6 @@
     );
   });
 
-  // Non-intrusive Fetch Monitor for /api/* Edge Functions
   if (typeof window.fetch === 'function') {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function (...args) {
@@ -288,12 +285,11 @@
     sanitize(val) {
       if (val === null || val === undefined) return '';
       return String(val)
-        .replace(/&/g, '&amp;')
+        .replace(/&(?!(amp|lt|gt|quot|#x27);)/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#x27;')
-        .replace(/\//g, '&#x2F;')
         .trim();
     },
 
