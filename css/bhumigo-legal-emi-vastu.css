@@ -1,0 +1,534 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 10 STYLESHEET (100% UNCUT)
+   - Official A4 Legal Document Preview Frame (Rent Agreement, Police Form, HRA Slip)
+   - Stamp Paper Header Box, Structured Party Table, Dual Signature & Revenue Stamp
+   - Home Loan EMI Stacked Principal/Interest Visualizer & State Registry Callout
+   - True 60fps GPU-Accelerated Vastu & Sun-Direction Compass Dial
+   - Vastu Score Banner, 4-Zone Room Placement Matrix & Daylight Thermal Meter
+   - Clean @media print Rules for Android & Desktop A4 PDF Output (#bhumigoPrintRoot)
+   ========================================================================== */
+
+/* ==========================================================================
+   1. A4 LEGAL DOCUMENT SHEET (RENT AGREEMENT, POLICE FORM, HRA RECEIPT)
+   ========================================================================== */
+.legal-a4-preview-stage {
+  background: #DCE5DF;
+  border-radius: 20px;
+  padding: 14px;
+}
+
+.legal-a4-sheet {
+  background: #FFFFFF;
+  border: 1.5px solid #9CA3AF;
+  border-radius: 10px;
+  padding: 20px 18px;
+  color: #111827;
+  font-size: 12px;
+  line-height: 1.56;
+  box-shadow: 0 12px 30px rgba(19, 34, 27, 0.14);
+}
+
+.legal-estamp-box {
+  border: 1.5px dashed #1B5E3A;
+  background: #F2F9F5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.legal-estamp-box span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1B5E3A;
+}
+
+.legal-doc-heading {
+  font-size: 16.5px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #111827;
+  margin: 8px 0 4px;
+  text-decoration: underline;
+}
+
+.legal-doc-dateline {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4B5563;
+  margin-bottom: 13px;
+}
+
+.legal-party-card {
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.legal-party-card strong {
+  display: block;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  color: #1B5E3A;
+  margin-bottom: 2px;
+}
+
+.legal-clause-ol {
+  margin: 10px 0 15px;
+  padding-left: 18px;
+}
+
+.legal-clause-ol li {
+  margin-bottom: 7px;
+  color: #1F2937;
+}
+
+.legal-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 15px;
+  font-size: 11.5px;
+}
+
+.legal-data-table th,
+.legal-data-table td {
+  border: 1px solid #D1D5DB;
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-data-table th {
+  background: #F3F4F6;
+  font-weight: 800;
+  color: #111827;
+  width: 38%;
+}
+
+.legal-signatures-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #D1D5DB;
+}
+
+.legal-sign-col {
+  text-align: center;
+}
+
+.legal-sign-blank {
+  height: 36px;
+  border-bottom: 1px dashed #6B7280;
+  margin-bottom: 5px;
+}
+
+.legal-sign-col strong {
+  display: block;
+  font-size: 11.5px;
+  color: #111827;
+}
+
+.legal-sign-col span {
+  font-size: 10px;
+  color: #6B7280;
+}
+
+.hra-slip-frame {
+  border: 2px solid #1B5E3A;
+  border-radius: 10px;
+  padding: 16px 15px;
+  background: #FFFFFF;
+}
+
+.hra-slip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #1B5E3A;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.hra-slip-header h4 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #1B5E3A;
+  text-transform: uppercase;
+}
+
+.hra-serial-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #EBF3EE;
+  color: #1B5E3A;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.hra-amount-banner {
+  display: inline-block;
+  background: #EBF3EE;
+  border: 1px solid #1B5E3A;
+  color: #1B5E3A;
+  font-size: 14.5px;
+  font-weight: 800;
+  padding: 6px 13px;
+  border-radius: 8px;
+  margin: 6px 0;
+}
+
+.revenue-stamp-placeholder {
+  width: 84px;
+  height: 56px;
+  border: 1.5px dashed #6B7280;
+  border-radius: 6px;
+  margin: 0 auto 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #6B7280;
+  text-align: center;
+  padding: 4px;
+}
+
+.legal-doc-footnote {
+  margin-top: 13px;
+  padding-top: 8px;
+  border-top: 1px solid #E5E7EB;
+  text-align: center;
+  font-size: 10px;
+  color: #6B7280;
+}
+
+/* ==========================================================================
+   2. HOME LOAN EMI & STATE STAMP DUTY CALCULATOR
+   ========================================================================== */
+.emi-summary-hero {
+  background: linear-gradient(135deg, #1B5E3A 0%, #13452A 100%);
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(27, 94, 58, 0.22);
+}
+
+.emi-hero-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-bottom: 4px;
+}
+
+.emi-monthly-figure {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin-bottom: 13px;
+}
+
+.emi-monthly-figure small {
+  font-size: 13.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.emi-ratio-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 9px;
+}
+
+.emi-principal-seg {
+  height: 100%;
+  background: #4ADE80;
+  transition: width 0.25s var(--ease-gpu);
+}
+
+.emi-interest-seg {
+  height: 100%;
+  background: #FBBF24;
+  transition: width 0.25s var(--ease-gpu);
+}
+
+.emi-legends-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.emi-dot-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.emi-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.buyer-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.buyer-cat-btn {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--bg-page);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  transition: all 0.16s var(--ease-gpu);
+}
+
+.buyer-cat-btn.active {
+  background: var(--bg-sage-soft);
+  border-color: var(--green-primary);
+  color: var(--green-primary);
+}
+
+.upfront-cash-banner {
+  margin-top: 11px;
+  background: var(--bg-sage-soft);
+  border: 1.5px solid var(--green-primary);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.upfront-cash-banner span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.upfront-cash-banner strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--green-primary);
+}
+
+/* ==========================================================================
+   3. 60FPS GPU VASTU & SUN-DIRECTION COMPASS DIAL
+   ========================================================================== */
+.vastu-compass-stage {
+  background: radial-gradient(circle at center, #FFFFFF 0%, #EAF4EE 100%);
+  border: 1.5px solid #CFE3D7;
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: var(--shadow-card);
+}
+
+.compass-status-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.compass-mode-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+  border: 1px solid var(--border-pill);
+}
+
+.compass-mode-badge.live {
+  background: var(--green-primary);
+  color: #FFFFFF;
+}
+
+.compass-dial-ring {
+  position: relative;
+  width: 234px;
+  height: 234px;
+  margin: 6px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compass-fixed-needle {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 16px solid #DC2626;
+  z-index: 6;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+}
+
+.compass-gpu-rotor {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.compass-hub-readout {
+  position: absolute;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: #13221B;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 6px 18px rgba(19, 34, 27, 0.3);
+  z-index: 5;
+}
+
+.compass-hub-deg {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.compass-hub-dir {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4ADE80;
+  letter-spacing: 0.04em;
+}
+
+.vastu-analysis-card {
+  width: 100%;
+  background: #FFFFFF;
+  border: 1.5px solid var(--green-primary);
+  border-radius: 16px;
+  padding: 13px 14px;
+  text-align: left;
+}
+
+.vastu-analysis-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.vastu-score-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--green-primary);
+  color: #FFFFFF;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.vastu-placement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.vastu-place-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  padding: 10px 11px;
+}
+
+.vastu-place-box span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.vastu-place-box strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.sunlight-thermal-banner {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 14px;
+  padding: 12px 13px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 11px;
+}
+
+/* ==========================================================================
+   4. A4 PRINT MEDIA STYLES FOR LEGAL DOCUMENTS (#bhumigoPrintRoot)
+   ========================================================================== */
+@media print {
+  #bhumigoPrintRoot .legal-a4-sheet {
+    width: 100% !important;
+    max-width: 186mm !important;
+    margin: 0 auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    font-size: 11pt !important;
+    line-height: 1.55 !important;
+  }
+
+  #bhumigoPrintRoot .legal-doc-heading {
+    font-size: 16pt !important;
+  }
+
+  #bhumigoPrintRoot .legal-data-table th,
+  #bhumigoPrintRoot .legal-data-table td {
+    padding: 7px 10px !important;
+    font-size: 10.5pt !important;
+  }
+}
