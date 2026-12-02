@@ -1,9 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v2.1 — UNCUT)
- * - Upgrades #route-more with Search, Category Filter & Spotlight Banner
- * - Self-Healing Module Bootstrapper: Ensures Batches 9, 10, 11 & 12 initialize
- *   even if DOMContentLoaded fired early on fast/cached mobile networks
+ * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v3.5 — UNCUT)
+ * - Fixes "Dedicated Tool Stage Active" Blank Box on Page Refresh & Late Script Load
+ * - Automatically re-renders active tool as soon as Batches 9, 10, 11 register
  * - Complete ISO/IEC 18004 Byte-Mode QR Code Matrix Generator (Versions 1 to 10, ECC-M)
  * - 3 High-Contrast Gate Themes + Anti-Spam Phone Shield + 1240x1754px HD PNG Export
  *   + Clean Android/Desktop A4 Print/PDF via BhumiRouter.printDocumentHTML()
@@ -406,15 +405,18 @@
       if (hubInitialized) return;
       hubInitialized = true;
       this.ensureAllBatchModulesBooted();
-      this.upgradeMoreFeaturesHubDOM();
       this.registerQrPosterTool();
+      this.upgradeMoreFeaturesHubDOM();
       this.bindRouterStageEvents();
+
+      // Re-hydrate if page refreshed while already inside #more/tool/...
+      if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('tool')) {
+        const top = window.BhumiRouter.getTopOverlay();
+        const tid = top && top.payload && top.payload.toolId ? top.payload.toolId : 'qr-tolet';
+        this.openToolStage(tid);
+      }
     },
 
-    /**
-     * Self-healing module booter: guarantees Batches 9, 10, 11 & 12 register
-     * even when DOMContentLoaded fired before late scripts loaded on 5G
-     */
     ensureAllBatchModulesBooted() {
       if (!window.BhumiToolsRegistry['unit-converter'] && window.BhumiLandRates) {
         window.BhumiLandRates.init();
@@ -467,7 +469,7 @@
             <button type="button" class="hub-cat-chip" onclick="BhumiToolsHub.setHubCategory('local', this)">Vastu &amp; Local</button>
           </div>
 
-          <div class="hub-spotlight-banner" onclick="BhumiRouter.openOverlay('tool', { toolId: 'qr-tolet' })">
+          <div class="hub-spotlight-banner" onclick="BhumiToolsHub.launchToolDirect('qr-tolet')">
             <div style="min-width: 0; flex: 1;">
               <span style="display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; background: rgba(255,255,255,0.2); padding: 3px 9px; border-radius: 9999px; margin-bottom: 5px;">
                 ★ MOST POPULAR FOR PROPERTY OWNERS
@@ -533,7 +535,7 @@
           <div
             class="bg-prop-card"
             style="padding: 15px;"
-            onclick="BhumiRouter.openOverlay('tool', { toolId: '${t.id}' })"
+            onclick="BhumiToolsHub.launchToolDirect('${t.id}')"
           >
             <span class="bg-zero-pill" style="display: inline-block; margin-bottom: 8px;">${t.tag}</span>
             <h4 style="font-size: 14.5px; font-weight: 800; margin-bottom: 4px;">${t.title}</h4>
@@ -542,6 +544,17 @@
         `
         )
         .join('');
+    },
+
+    launchToolDirect(toolId, propertyId = '') {
+      const payload = propertyId ? { toolId, propertyId } : { toolId };
+      if (window.BhumiRouter) {
+        window.BhumiRouter.openOverlay('tool', payload);
+      }
+      if (propertyId && toolId === 'qr-tolet') {
+        this.applyPropertyToPoster(propertyId, false);
+      }
+      this.openToolStage(toolId);
     },
 
     /* ========================================================================
@@ -563,7 +576,7 @@
       });
     },
 
-    openToolStage(toolId) {
+    openToolStage(toolId, retryAttempt = 0) {
       this.ensureAllBatchModulesBooted();
       activeToolId = toolId;
       const meta = TOOL_CATALOG.find((t) => t.id === toolId) || TOOL_CATALOG[0];
@@ -603,19 +616,25 @@
       const renderFn = window.BhumiToolsRegistry[meta.id];
       if (typeof renderFn === 'function') {
         renderFn(workspace);
+      } else if (retryAttempt < 6) {
+        // Wait briefly if a subsequent batch script (9/10/11) is still parsing on slow 5G
+        setTimeout(() => this.openToolStage(meta.id, retryAttempt + 1), 150);
       } else if (workspace) {
         workspace.innerHTML = `
           <div class="bg-empty-box">
             <div class="bg-empty-icon">🛠️</div>
             <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 6px;">${meta.title}</h3>
-            <p style="font-size: 12.5px; color: #52665B;">${meta.desc}</p>
+            <p style="font-size: 12.5px; color: #52665B; margin-bottom: 12px;">${meta.desc}</p>
+            <button type="button" class="bg-cta-green" onclick="BhumiToolsHub.openToolStage('${meta.id}', 0)">
+              🔄 Reload Tool
+            </button>
           </div>
         `;
       }
     },
 
     switchToolInsideStage(toolId) {
-      this.openToolStage(toolId);
+      this.launchToolDirect(toolId);
     },
 
     /* ========================================================================
@@ -794,7 +813,7 @@
           <label class="qr-privacy-switch-row" for="qrHidePhoneCheckbox">
             <div>
               <strong style="display: block; font-size: 12.5px;">Hide Mobile Number on Gate (Anti-Broker Shield)</strong>
-              <small style="font-size: 11px; color: #52665B;">Passersby scan QR to view photos &amp; call via Bhumi-Go</small>
+              <small style="font-size: 11px; color: #52665B;">Passersby scan QR to view photos &amp; unlock owner number</small>
             </div>
             <input
               type="checkbox"
