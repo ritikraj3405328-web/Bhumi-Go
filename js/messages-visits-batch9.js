@@ -1,575 +1,854 @@
 /**
  * ============================================================================
- * BHUMI-GO BATCH 9 — IN-APP MESSAGES & SITE VISIT SCHEDULER ENGINE
- * - Direct Tenant ↔ Owner Chat Threads with Persistent LocalStorage Sync
- * - 1-Tap Hinglish & English Quick Inquiry Chips
- * - Interactive Site Visit Scheduler (Date + Time Slot + In-Person/Video Tour)
- * - Structured Site Visit Pass Card with Confirm, Reschedule & WhatsApp Share
- * - Bottom Nav Unread Badge & Browser History API Back-Button Support
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 — UNCUT)
+ * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection)
+ * - Strict Security Rules Compliant (participants array-contains auth.uid)
+ * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner
+ * - Connects Seamlessly to Batch 4 Property Detail "📅 Book Visit" & "💬 Chat"
+ * - 1-Tap Hinglish & English Quick Inquiry Chips + XSS Sanitization + Rate Limit
+ * - Interactive Site Visit Scheduler (In-Person Visit vs Live WhatsApp Video Tour)
+ * - Structured Site Visit Pass Card Inside Chat with Owner "✓ Confirm Visit",
+ *   "Reschedule" & "Share Pass on WhatsApp" Controls
  * ============================================================================
  */
 
 (function (window) {
   'use strict';
 
-  const THREADS_STORAGE_KEY = 'bhumigo_chat_threads_v1';
-
   const QUICK_INQUIRY_CHIPS = [
-    'Kya room abhi available hai?',
+    'Kya room / property abhi available hai?',
     'Final rent / price kitna hoga?',
     'Family / Bachelors allowed hain?',
     'Aaj shaam ko dekhne aa sakte hain?',
-    'Bijli sub-meter aur paani 24x7 hai?'
+    'Bijli sub-meter aur paani 24x7 hai?',
+    'Security deposit kitna lagega?'
   ];
 
   const VISIT_TIME_SLOTS = [
-    '10:00 AM – 12:00 PM',
-    '01:00 PM – 04:00 PM',
+    '09:30 AM – 11:30 AM',
+    '11:30 AM – 01:30 PM',
+    '02:00 PM – 04:30 PM',
     '05:00 PM – 07:00 PM',
-    '07:00 PM – 08:30 PM'
+    '07:00 PM – 08:30 PM',
+    'Flexible / Call Before'
   ];
 
-  let activeChatPropId = null;
-  let messagesFilter = 'all'; // 'all' | 'visits' | 'unread'
-  let visitDraft = {
-    dateStr: '',
-    timeSlot: VISIT_TIME_SLOTS[2],
-    visitType: 'In-Person Visit'
+  let allUserThreads = []; // Real-time synced from Firestore 'chats'
+  let unsubChatsStream = null;
+  let boundUserUid = null;
+
+  let inboxFilter = 'all'; // 'all' | 'visits' | 'unread' | 'owner'
+  let activeThreadId = null;
+
+  let visitSchedulerDraft = {
+    visitType: 'In-Person Property Visit',
+    dateISO: '',
+    timeSlot: VISIT_TIME_SLOTS[3],
+    visitorNote: ''
   };
 
-  const BhumiMessages = {
+  const BhumiMessagesVisits = {
     init() {
-      this.hookIntoApp();
-      this.bindBrowserHistory();
-      this.updateNavUnreadBadge();
-      this.renderThreadsList();
+      this.injectChatTriggerIntoDetailPage();
+      this.bindRouterAndCloudEvents();
+      this.renderInboxHub();
     },
 
-    getAllThreads() {
-      try {
-        return JSON.parse(localStorage.getItem(THREADS_STORAGE_KEY) || '[]');
-      } catch (e) {
-        return [];
-      }
-    },
-
-    saveAllThreads(threads) {
-      try {
-        localStorage.setItem(THREADS_STORAGE_KEY, JSON.stringify(threads));
-      } catch (e) {}
-      this.updateNavUnreadBadge();
-    },
-
-    getPropById(id) {
-      if (window.BhumiPropertyDetail && typeof window.BhumiPropertyDetail.getPropertyById === 'function') {
-        return window.BhumiPropertyDetail.getPropertyById(id);
-      }
-      return null;
-    },
-
-    hookIntoApp() {
-      // 1. Connect Batch 4 bottom bar Chat/Calendar button to Batch 9 Chat & Visit Thread
-      if (window.BhumiPropertyDetail) {
-        const origLead = window.BhumiPropertyDetail.handleLeadAction.bind(window.BhumiPropertyDetail);
-        window.BhumiPropertyDetail.handleLeadAction = (type, id) => {
-          if (type === 'chat') {
-            this.openThread(id);
-            return;
-          }
-          origLead(type, id);
-        };
-
-        // Also inject "📅 Book Site Visit" button inside Property Detail Owner Card
-        const origOpenDetail = window.BhumiPropertyDetail.open.bind(window.BhumiPropertyDetail);
-        window.BhumiPropertyDetail.open = (id, fromHistory = false) => {
-          origOpenDetail(id, fromHistory);
-          this.injectBookVisitButtonInDetail(id);
-        };
-      }
-
-      // 2. Render Messages Tab whenever user logs in or switches to Messages tab
-      if (window.BhumiAuth) {
-        const origRenderMsg = window.BhumiAuth.renderMessagesTab.bind(window.BhumiAuth);
-        window.BhumiAuth.renderMessagesTab = () => {
-          const user = window.BhumiAuth.getCurrentUser();
-          if (!user) {
-            origRenderMsg();
-            return;
-          }
-          this.renderThreadsList();
-        };
-      }
-
-      if (window.BhumiApp) {
-        const origSwitch = window.BhumiApp.switchTab.bind(window.BhumiApp);
-        window.BhumiApp.switchTab = (tabName) => {
-          origSwitch(tabName);
-          if (tabName === 'messages') {
-            this.renderThreadsList();
-          }
-        };
-      }
-    },
-
-    injectBookVisitButtonInDetail(propId) {
-      const ownerTopRow = document.querySelector('#propertyDetailBody .owner-top-row');
-      if (!ownerTopRow || document.getElementById('detailBookVisitPill')) return;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'detailBookVisitPill';
-      btn.className = 'unlock-phone-btn';
-      btn.textContent = '📅 Book Visit';
-      btn.onclick = () => {
-        this.openThread(propId, false, true);
-      };
-      ownerTopRow.appendChild(btn);
-    },
-
-    /* ======================================================================
-       MESSAGES HUB TAB LISTING
-       ====================================================================== */
-    setMessagesFilter(mode) {
-      messagesFilter = mode;
-      this.renderThreadsList();
-    },
-
-    updateNavUnreadBadge() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      const badge = document.getElementById('messagesNavBadge');
-      if (!badge) return;
-
-      if (!user) {
-        badge.classList.add('hidden');
+    /* ========================================================================
+       1. HOOK INTO BATCH 4 PROPERTY DETAIL & ROUTER OVERLAYS
+       ======================================================================== */
+    injectChatTriggerIntoDetailPage() {
+      if (!window.BhumiDetailPage || typeof window.BhumiDetailPage.renderDetailView !== 'function') {
         return;
       }
 
-      const threads = this.getAllThreads().filter((t) => t.userId === user.uid);
-      const totalUnread = threads.reduce((sum, t) => sum + (Number(t.unreadCount) || 0), 0);
-      badge.textContent = String(totalUnread);
-      badge.classList.toggle('hidden', totalUnread === 0);
+      const origRenderDetail = window.BhumiDetailPage.renderDetailView.bind(window.BhumiDetailPage);
+      window.BhumiDetailPage.renderDetailView = (propId) => {
+        origRenderDetail(propId);
+        const toolsGrid = document.querySelector('#stageDetailMount .detail-quick-tools-grid');
+        if (toolsGrid && !document.getElementById('detailInAppChatShortcut')) {
+          const chatBtn = document.createElement('button');
+          chatBtn.type = 'button';
+          chatBtn.id = 'detailInAppChatShortcut';
+          chatBtn.className = 'detail-mini-tool-btn';
+          chatBtn.innerHTML = '💬 In-App Chat';
+          chatBtn.onclick = () => {
+            this.openOrCreateThreadForProperty(propId, false);
+          };
+          toolsGrid.insertBefore(chatBtn, toolsGrid.firstChild);
+        }
+      };
     },
 
-    renderThreadsList() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      const box = document.getElementById('messagesViewBody');
-      const headerBadge = document.getElementById('messagesHeaderBadge');
-      if (!box) return;
+    bindRouterAndCloudEvents() {
+      if (window.BhumiRouter) {
+        window.BhumiRouter.onTabChange((tabName) => {
+          if (tabName === 'messages') {
+            this.renderInboxHub();
+          }
+        });
 
-      if (!user) return;
+        window.BhumiRouter.onOverlayChange((action, overlayName, payload) => {
+          if (overlayName !== 'chat') return;
 
-      const allThreads = this.getAllThreads().filter((t) => t.userId === user.uid);
-      const visitThreadsCount = allThreads.filter((t) => Boolean(t.activeVisit)).length;
-      if (headerBadge) {
-        headerBadge.textContent = `${visitThreadsCount} Visits`;
+          if (action === 'open') {
+            if (payload && payload.threadId) {
+              this.openThreadById(payload.threadId, Boolean(payload.autoBookVisit));
+            } else if (payload && payload.propertyId) {
+              this.openOrCreateThreadForProperty(payload.propertyId, Boolean(payload.autoBookVisit));
+            }
+          } else if (action === 'close') {
+            activeThreadId = null;
+            this.renderInboxHub();
+          }
+        });
       }
 
-      const filtered = allThreads.filter((t) => {
-        if (messagesFilter === 'visits') return Boolean(t.activeVisit);
-        if (messagesFilter === 'unread') return (t.unreadCount || 0) > 0;
-        return true;
-      });
+      if (window.BhumiCloud) {
+        window.BhumiCloud.onAuthStateChange((user) => {
+          if (!user) {
+            this.detachChatsStream();
+            allUserThreads = [];
+            boundUserUid = null;
+            activeThreadId = null;
+            this.updateNavUnreadBadges();
+            this.renderInboxHub();
+            return;
+          }
 
-      const filterBarHTML = `
-        <div class="msg-filter-strip">
-          <button type="button" class="saved-mini-pill ${messagesFilter === 'all' ? 'active' : ''}" onclick="BhumiMessages.setMessagesFilter('all')">All (${allThreads.length})</button>
-          <button type="button" class="saved-mini-pill ${messagesFilter === 'visits' ? 'active' : ''}" onclick="BhumiMessages.setMessagesFilter('visits')">📅 Site Visits (${visitThreadsCount})</button>
-          <button type="button" class="saved-mini-pill ${messagesFilter === 'unread' ? 'active' : ''}" onclick="BhumiMessages.setMessagesFilter('unread')">Unread</button>
-        </div>
-      `;
+          if (boundUserUid !== user.uid) {
+            boundUserUid = user.uid;
+            this.attachChatsRealtimeStream(user.uid);
+          }
+          this.renderInboxHub();
+        });
+      }
+    },
 
-      if (allThreads.length === 0) {
-        box.innerHTML = `
-          <div class="empty-state-card">
-            <div class="empty-icon-circle">💬</div>
-            <h3>No Inquiries or Site Visits Yet</h3>
-            <p>Kisi bhi ghar ya plot ke detail page par jakar <strong>Book Visit</strong> ya <strong>Chat</strong> par tap karein.</p>
-            <button type="button" class="promo-cta-btn" onclick="BhumiApp.switchTab('home')">Browse Properties</button>
+    detachChatsStream() {
+      if (typeof unsubChatsStream === 'function') {
+        unsubChatsStream();
+        unsubChatsStream = null;
+      }
+    },
+
+    attachChatsRealtimeStream(uid) {
+      this.detachChatsStream();
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (!db || !uid) return;
+
+      // Matches Firestore security rule: request.auth.uid in resource.data.participants
+      unsubChatsStream = db
+        .collection('chats')
+        .where('participants', 'array-contains', uid)
+        .onSnapshot(
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((doc) => {
+              list.push({ id: doc.id, ...doc.data() });
+            });
+            list.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+            allUserThreads = list;
+
+            this.updateNavUnreadBadges();
+
+            if (activeThreadId && window.BhumiRouter && window.BhumiRouter.isOverlayOpen('chat')) {
+              const activeDoc = allUserThreads.find((t) => t.id === activeThreadId);
+              if (activeDoc) {
+                this.markThreadAsRead(activeDoc);
+                this.renderChatRoomUI(activeDoc);
+              }
+            } else if (window.BhumiRouter && window.BhumiRouter.getActiveTab() === 'messages') {
+              this.renderInboxHub();
+            }
+          },
+          () => {}
+        );
+    },
+
+    updateNavUnreadBadges() {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const totalUnread = user
+        ? allUserThreads.reduce((sum, t) => sum + (Number(t.unreadBy?.[user.uid]) || 0), 0)
+        : 0;
+
+      // Update Desktop Sidebar & Mobile Bottom Nav Messages Labels
+      const sideSpan = document.querySelector('#bgDesktopSidebar .sidebar-nav-btn[data-nav="messages"] span');
+      const mobSpan = document.querySelector('#bgMobileBottomNav .nav-tab-mobile[data-nav="messages"] span');
+
+      if (sideSpan) {
+        sideSpan.textContent = totalUnread > 0 ? `Chats & Visits (${totalUnread})` : 'Chats & Visits';
+      }
+      if (mobSpan) {
+        mobSpan.textContent = totalUnread > 0 ? `Messages (${totalUnread})` : 'Messages';
+      }
+    },
+
+    /* ========================================================================
+       2. INBOX HUB RENDERER (#messagesViewMount)
+       ======================================================================== */
+    setInboxFilter(filterKey) {
+      inboxFilter = filterKey;
+      this.renderInboxHub();
+    },
+
+    renderInboxHub() {
+      const mount = document.getElementById('messagesViewMount');
+      if (!mount) return;
+
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (!user) {
+        mount.innerHTML = `
+          <div class="bg-empty-box">
+            <div class="bg-empty-icon">💬</div>
+            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">
+              Direct Owner Chat &amp; Site Visit Pass
+            </h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.48; margin-bottom: 16px;">
+              Google Direct Login ke baad aap kisi bhi makan malik se seedha chat aur site visit time slot book kar sakte hain—0% brokerage ke sath.
+            </p>
+            <button
+              type="button"
+              class="bg-cta-green"
+              style="width: 100%; height: 44px; font-size: 13.5px;"
+              onclick="BhumiCloud.openGoogleLoginSheet()"
+            >
+              Continue with Google →
+            </button>
           </div>
         `;
         return;
       }
 
-      const listHTML = filtered
-        .map((t) => {
-          const prop = this.getPropById(t.propertyId);
-          if (!prop) return '';
-          const lastMsg = t.messages[t.messages.length - 1];
-          const previewText = lastMsg
-            ? lastMsg.type === 'visit'
-              ? `📅 Visit: ${lastMsg.visit.dateLabel} (${lastMsg.visit.timeSlot})`
-              : lastMsg.text
-            : 'Tap to start chat';
+      const visitsCount = allUserThreads.filter((t) => Boolean(t.activeVisit)).length;
+      const unreadCount = allUserThreads.filter((t) => (Number(t.unreadBy?.[user.uid]) || 0) > 0).length;
+      const asOwnerCount = allUserThreads.filter((t) => t.ownerId === user.uid).length;
 
-          const visitChip = t.activeVisit
-            ? `<span class="msg-visit-status-chip ${t.activeVisit.status === 'Confirmed' ? 'confirmed' : ''}">
-                📅 ${t.activeVisit.status}: ${t.activeVisit.dateLabel}
-              </span>`
+      const filterBarHTML = `
+        <div class="msg-filter-bar" role="tablist">
+          <button
+            type="button"
+            class="msg-filter-chip ${inboxFilter === 'all' ? 'active' : ''}"
+            onclick="BhumiMessagesVisits.setInboxFilter('all')"
+          >
+            All Chats (${allUserThreads.length})
+          </button>
+          <button
+            type="button"
+            class="msg-filter-chip ${inboxFilter === 'visits' ? 'active' : ''}"
+            onclick="BhumiMessagesVisits.setInboxFilter('visits')"
+          >
+            📅 Site Visits (${visitsCount})
+          </button>
+          <button
+            type="button"
+            class="msg-filter-chip ${inboxFilter === 'unread' ? 'active' : ''}"
+            onclick="BhumiMessagesVisits.setInboxFilter('unread')"
+          >
+            Unread (${unreadCount})
+          </button>
+          ${
+            asOwnerCount > 0
+              ? `<button
+                  type="button"
+                  class="msg-filter-chip ${inboxFilter === 'owner' ? 'active' : ''}"
+                  onclick="BhumiMessagesVisits.setInboxFilter('owner')"
+                >
+                  My Properties (${asOwnerCount})
+                </button>`
+              : ''
+          }
+        </div>
+      `;
+
+      if (allUserThreads.length === 0) {
+        mount.innerHTML = `
+          <div class="msg-hub-shell">
+            ${filterBarHTML}
+            <div class="bg-empty-box">
+              <div class="bg-empty-icon">📅</div>
+              <h3 style="font-size: 16.5px; font-weight: 800; margin-bottom: 6px;">
+                No Inquiries or Site Visits Scheduled Yet
+              </h3>
+              <p style="font-size: 12.5px; color: #52665B; margin-bottom: 15px;">
+                Home screen par kisi bhi room, flat ya plot ke detail page par jakar <strong>Book Visit</strong> ya <strong>In-App Chat</strong> par tap karein.
+              </p>
+              <button
+                type="button"
+                class="bg-cta-green"
+                onclick="BhumiRouter.navigateTab('home')"
+              >
+                Explore Direct Owner Properties →
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const filteredThreads = allUserThreads.filter((t) => {
+        if (inboxFilter === 'visits') return Boolean(t.activeVisit);
+        if (inboxFilter === 'unread') return (Number(t.unreadBy?.[user.uid]) || 0) > 0;
+        if (inboxFilter === 'owner') return t.ownerId === user.uid;
+        return true;
+      });
+
+      const s = window.BhumiSecurity.sanitize;
+      const cardsHTML = filteredThreads
+        .map((thread) => {
+          const isOwner = thread.ownerId === user.uid;
+          const peerName = isOwner ? thread.seekerName || 'Tenant / Buyer' : thread.ownerName || 'Direct Owner';
+          const roleLabel = isOwner ? 'Seeker Inquiry' : 'Direct Owner';
+          const myUnread = Number(thread.unreadBy?.[user.uid]) || 0;
+
+          const liveProp = window.BhumiHomeFeed
+            ? window.BhumiHomeFeed.getPropertyById(thread.propertyId)
+            : null;
+          const thumbSrc = window.BhumiMedia.resolvePhoto(
+            liveProp?.photos?.[0] || '',
+            thread.propertyCategory || 'all',
+            thread.propertyLocation || 'Bhumi-Go'
+          );
+          const fallbackSrc = window.BhumiMedia.getArtworkDataUri(
+            thread.propertyCategory || 'all',
+            thread.propertyLocation || 'Bhumi-Go'
+          );
+
+          const visitPill = thread.activeVisit
+            ? `<div class="msg-visit-pill ${thread.activeVisit.status === 'Confirmed' ? 'confirmed' : ''}">
+                ${thread.activeVisit.status === 'Confirmed' ? '✓ Visit Confirmed' : '📅 Visit Requested'}: ${s(thread.activeVisit.dateLabel)} (${s(thread.activeVisit.timeSlot)})
+              </div>`
             : '';
 
           return `
-            <article class="msg-thread-card ${t.unreadCount > 0 ? 'has-unread' : ''}" onclick="BhumiMessages.openThread('${prop.id}')">
-              <div class="msg-prop-thumb">
-                <img src="${prop.image}" alt="" loading="lazy" />
+            <article
+              class="msg-thread-item ${myUnread > 0 ? 'is-unread' : ''}"
+              onclick="BhumiMessagesVisits.launchThread('${s(thread.id)}')"
+            >
+              <div class="msg-thread-thumb">
+                <img
+                  src="${thumbSrc}"
+                  alt="${s(thread.propertyTitle)}"
+                  onerror="this.onerror=null;this.src='${fallbackSrc}';"
+                />
               </div>
-              <div class="msg-thread-body">
-                <div class="msg-thread-top">
-                  <span class="msg-owner-name">${window.BhumiSecurity.sanitize(prop.ownerName)}</span>
-                  <span class="msg-time-label">${lastMsg ? lastMsg.time : 'Now'}</span>
+
+              <div class="msg-thread-main">
+                <div class="msg-thread-head">
+                  <div style="min-width: 0; display: flex; align-items: center;">
+                    <span class="msg-peer-name">${s(peerName)}</span>
+                    <span class="msg-role-tag">${roleLabel}</span>
+                  </div>
+                  <span class="msg-timestamp">${s(thread.lastTimeLabel || 'Now')}</span>
                 </div>
-                <div class="msg-prop-ref">${prop.priceText}${prop.priceUnit} • ${window.BhumiSecurity.sanitize(prop.title)}</div>
-                <div class="msg-last-preview">${window.BhumiSecurity.sanitize(previewText)}</div>
-                ${visitChip}
+
+                <div class="msg-prop-headline">
+                  ${s(thread.propertyPrice || '')} • ${s(thread.propertyTitle || thread.propertyId)}
+                </div>
+
+                <div class="msg-snippet-line">
+                  ${s(thread.lastMessage || 'Tap to view conversation')}
+                </div>
+
+                ${visitPill}
               </div>
-              ${t.unreadCount > 0 ? `<span class="msg-unread-count-dot">${t.unreadCount}</span>` : ''}
+
+              ${myUnread > 0 ? `<span class="msg-unread-badge">${myUnread}</span>` : ''}
             </article>
           `;
         })
         .join('');
 
-      box.innerHTML = `
-        ${filterBarHTML}
-        ${filtered.length === 0 ? '<div class="empty-state-card"><p>Is filter mein abhi koi chat nahi hai.</p></div>' : listHTML}
+      mount.innerHTML = `
+        <div class="msg-hub-shell">
+          ${filterBarHTML}
+          <div class="msg-threads-grid">
+            ${
+              filteredThreads.length === 0
+                ? '<div class="bg-empty-box" style="grid-column:1 / -1;"><p>Is filter mein abhi koi chat thread nahi hai.</p></div>'
+                : cardsHTML
+            }
+          </div>
+        </div>
       `;
     },
 
-    /* ======================================================================
-       OPEN / CLOSE FULL-SCREEN 60FPS CHAT & VISIT THREAD
-       ====================================================================== */
-    ensureThreadExists(prop, user) {
-      const threads = this.getAllThreads();
-      let thread = threads.find((t) => t.userId === user.uid && t.propertyId === prop.id);
-      if (!thread) {
-        thread = {
-          threadId: `TH-${user.uid}-${prop.id}`,
-          userId: user.uid,
-          propertyId: prop.id,
-          unreadCount: 0,
-          activeVisit: null,
-          messages: [
-            {
-              id: `M-${Date.now()}`,
-              sender: 'them',
-              type: 'text',
-              text: `Namaste ${user.name} ji! Main ${prop.ownerName} (Direct Owner). Aap is property (${prop.id}) ke baare mein pooch sakte hain ya site visit schedule kar sakte hain.`,
-              time: this.formatCurrentTime()
-            }
-          ]
-        };
-        threads.unshift(thread);
-        this.saveAllThreads(threads);
-      }
-      return thread;
+    /* ========================================================================
+       3. CREATE OR OPEN FIRESTORE CHAT THREAD
+       ======================================================================== */
+    launchThread(threadId, autoBookVisit = false) {
+      window.BhumiRouter.openOverlay('chat', { threadId, autoBookVisit });
     },
 
-    openThread(propId, fromHistory = false, autoOpenVisitModal = false) {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
+    async openOrCreateThreadForProperty(propId, autoBookVisit = false) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+
       if (!user) {
-        window.BhumiApp.showToast('Chat & Visit book karne ke liye pehle login karein');
-        if (window.BhumiAuth) window.BhumiAuth.openAuthModal();
+        window.BhumiCloud.openGoogleLoginSheet(() =>
+          this.openOrCreateThreadForProperty(propId, autoBookVisit)
+        );
         return;
       }
 
-      const prop = this.getPropById(propId);
-      if (!prop) return;
-
-      activeChatPropId = prop.id;
-      const thread = this.ensureThreadExists(prop, user);
-
-      // Mark thread as read
-      const allThreads = this.getAllThreads();
-      const tIdx = allThreads.findIndex((t) => t.threadId === thread.threadId);
-      if (tIdx !== -1) {
-        allThreads[tIdx].unreadCount = 0;
-        this.saveAllThreads(allThreads);
+      const prop = window.BhumiHomeFeed ? window.BhumiHomeFeed.getPropertyById(propId) : null;
+      if (!prop) {
+        window.BhumiRouter.showToast('Property details nahi milin');
+        return;
       }
 
-      this.renderActiveThreadUI(prop, thread);
-
-      const stage = document.getElementById('chatThreadStage');
-      if (stage) {
-        stage.classList.add('open');
-        stage.setAttribute('aria-hidden', 'false');
+      if (!db) {
+        window.BhumiRouter.showToast('Cloudflare Secrets mein FIREBASE_WEB_CONFIG connect karein');
+        return;
       }
 
-      if (!fromHistory) {
-        try {
-          window.history.pushState({ bhumiChatProp: prop.id }, `Chat with ${prop.ownerName}`, `?chat=${prop.id}`);
-        } catch (e) {}
+      // Deterministic thread ID per (Property + Seeker)
+      const threadId = `TH_${prop.id}_${user.uid}`;
+      const existing = allUserThreads.find((t) => t.id === threadId);
+
+      if (existing) {
+        this.launchThread(threadId, autoBookVisit);
+        return;
       }
 
-      if (autoOpenVisitModal) {
-        setTimeout(() => this.openVisitSchedulerModal(), 240);
+      const ownerUid = prop.ownerId || 'verified_owner_bg';
+      const participants = ownerUid === user.uid ? [user.uid] : [user.uid, ownerUid];
+      const nowISO = new Date().toISOString();
+      const timeLabel = this.formatTimeLabel();
+
+      const welcomeMsg = {
+        id: `MSG_${Date.now()}`,
+        senderId: ownerUid,
+        senderName: prop.ownerName || 'Direct Owner',
+        type: 'text',
+        text: `Namaste ${user.name} ji! Main ${prop.ownerName} (Direct Owner). Aap ${prop.title} (${prop.id}) ke baare mein pooch sakte hain ya neeche "📅 Visit" se site visit book kar sakte hain.`,
+        timeLabel,
+        createdAt: nowISO
+      };
+
+      const newThreadDoc = {
+        id: threadId,
+        propertyId: prop.id,
+        propertyTitle: prop.title,
+        propertyCategory: prop.category || 'all',
+        propertyLocation: prop.location || '',
+        propertyPrice: `${prop.priceText}${prop.priceUnit || ''}`,
+        ownerId: ownerUid,
+        ownerName: prop.ownerName || 'Direct Owner',
+        ownerMobile: prop.ownerMobile || '',
+        seekerId: user.uid,
+        seekerName: user.name,
+        seekerMobile: user.mobile || '',
+        participants,
+        unreadBy: {
+          [user.uid]: 0,
+          [ownerUid]: 0
+        },
+        activeVisit: null,
+        lastMessage: welcomeMsg.text,
+        lastTimeLabel: timeLabel,
+        messages: [welcomeMsg],
+        createdAt: nowISO,
+        updatedAt: nowISO
+      };
+
+      try {
+        await db.collection('chats').doc(threadId).set(newThreadDoc);
+        allUserThreads.unshift(newThreadDoc);
+        this.launchThread(threadId, autoBookVisit);
+      } catch (err) {
+        window.BhumiRouter.showToast('Chat start nahi ho paya — network check karein');
       }
     },
 
-    closeThread(fromPopState = false) {
-      const stage = document.getElementById('chatThreadStage');
-      if (stage) {
-        stage.classList.remove('open');
-        stage.setAttribute('aria-hidden', 'true');
-      }
-      activeChatPropId = null;
-      this.renderThreadsList();
+    async openThreadById(threadId, autoBookVisit = false) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (!user || !db) return;
 
-      if (!fromPopState && window.location.search.includes('chat=')) {
+      activeThreadId = threadId;
+      let thread = allUserThreads.find((t) => t.id === threadId);
+
+      if (!thread) {
         try {
-          window.history.pushState({}, 'Bhumi-Go', window.location.pathname);
+          const snap = await db.collection('chats').doc(threadId).get();
+          if (snap.exists) {
+            thread = { id: snap.id, ...snap.data() };
+          }
         } catch (e) {}
+      }
+
+      if (!thread) {
+        window.BhumiRouter.showToast('Conversation nahi mili');
+        return;
+      }
+
+      await this.markThreadAsRead(thread);
+      this.renderChatRoomUI(thread);
+
+      if (autoBookVisit) {
+        setTimeout(() => {
+          this.openVisitSchedulerModal(thread.id);
+        }, 260);
       }
     },
 
-    renderActiveThreadUI(prop, thread) {
-      const headerName = document.getElementById('chatHeaderOwnerName');
-      const headerStatus = document.getElementById('chatHeaderStatus');
-      const pinnedBar = document.getElementById('chatPinnedPropBar');
-      const feed = document.getElementById('chatMessagesFeed');
-      const chipsStrip = document.getElementById('chatQuickChipsStrip');
+    async markThreadAsRead(thread) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (!user || !db || !thread) return;
 
-      if (headerName) headerName.textContent = prop.ownerName;
-      if (headerStatus) headerStatus.textContent = `✓ Direct Owner • ${prop.id} • 0% Brokerage`;
+      const currentUnread = Number(thread.unreadBy?.[user.uid]) || 0;
+      if (currentUnread === 0) return;
 
-      if (pinnedBar) {
-        pinnedBar.innerHTML = `
-          <div class="pinned-prop-left" onclick="BhumiMessages.jumpToPropertyDetail('${prop.id}')">
-            <img src="${prop.image}" alt="" />
-            <div class="pinned-prop-meta">
-              <strong>${window.BhumiSecurity.sanitize(prop.title)}</strong>
-              <span>${prop.priceText}${prop.priceUnit} • ${window.BhumiSecurity.sanitize(prop.location)}</span>
-            </div>
-          </div>
-          <a href="tel:+91${prop.ownerMobile}" class="pinned-call-mini">📞 Call</a>
-        `;
-      }
+      try {
+        await db.collection('chats').doc(thread.id).update({
+          [`unreadBy.${user.uid}`]: 0
+        });
+      } catch (e) {}
+    },
 
-      if (chipsStrip) {
-        chipsStrip.innerHTML = QUICK_INQUIRY_CHIPS.map(
-          (q) => `<button type="button" class="quick-inquiry-chip" onclick="BhumiMessages.sendTextMessage('${q}')">${q}</button>`
-        ).join('');
-      }
+    /* ========================================================================
+       4. RENDER FULL-SCREEN 60FPS CHAT & VISIT ROOM (#stageChatMount)
+       ======================================================================== */
+    renderChatRoomUI(thread) {
+      const mount = document.getElementById('stageChatMount');
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (!mount || !user || !thread) return;
 
-      if (feed) {
-        const msgsHTML = thread.messages
-          .map((m) => {
-            if (m.type === 'visit' && m.visit) {
-              const v = m.visit;
-              const isConfirmed = v.status === 'Confirmed';
-              return `
-                <div class="visit-pass-card">
-                  <div class="visit-pass-top">
-                    <span class="visit-pass-badge ${isConfirmed ? 'confirmed' : ''}">
-                      ${isConfirmed ? '✓ VISIT CONFIRMED' : '📅 SITE VISIT PASS'}
-                    </span>
-                    <span style="font-size:10.5px;font-weight:700;color:#56685E;">${m.time}</span>
-                  </div>
-                  <h4>${window.BhumiSecurity.sanitize(v.visitType)}</h4>
-                  <div class="visit-pass-details">
-                    📆 <strong>${window.BhumiSecurity.sanitize(v.dateLabel)}</strong><br/>
-                    ⏰ <strong>${window.BhumiSecurity.sanitize(v.timeSlot)}</strong><br/>
-                    📍 ${window.BhumiSecurity.sanitize(prop.location)} (${prop.id})
-                  </div>
-                  <div class="visit-pass-actions">
-                    <button type="button" class="vp-btn-primary" onclick="BhumiMessages.shareVisitPassWhatsApp('${prop.id}')">
-                      Share on WhatsApp
-                    </button>
-                    <button type="button" class="vp-btn-secondary" onclick="BhumiMessages.openVisitSchedulerModal()">
-                      Reschedule
-                    </button>
-                  </div>
-                </div>
-              `;
-            }
+      const s = window.BhumiSecurity.sanitize;
+      const isOwner = thread.ownerId === user.uid;
+      const peerName = isOwner ? thread.seekerName || 'Tenant / Buyer' : thread.ownerName || 'Direct Owner';
+      const peerPhone = isOwner ? thread.seekerMobile : thread.ownerMobile;
+
+      const liveProp = window.BhumiHomeFeed
+        ? window.BhumiHomeFeed.getPropertyById(thread.propertyId)
+        : null;
+      const thumbSrc = window.BhumiMedia.resolvePhoto(
+        liveProp?.photos?.[0] || '',
+        thread.propertyCategory || 'all',
+        thread.propertyLocation || 'Bhumi-Go'
+      );
+
+      const messagesList = Array.isArray(thread.messages) ? thread.messages : [];
+      const streamHTML = messagesList
+        .map((m) => {
+          if (m.type === 'visit' && m.visit) {
+            const v = m.visit;
+            const isConfirmed = v.status === 'Confirmed';
 
             return `
-              <div class="chat-bubble-row ${m.sender}">
-                <div class="chat-bubble-box">${window.BhumiSecurity.sanitize(m.text)}</div>
-                <span class="chat-bubble-time">${m.time}</span>
+              <div class="visit-pass-box">
+                <div class="vp-header-line">
+                  <span class="vp-status-badge ${isConfirmed ? 'confirmed' : ''}">
+                    ${isConfirmed ? '✓ SITE VISIT CONFIRMED' : '📅 SITE VISIT REQUESTED'}
+                  </span>
+                  <span style="font-size: 10.5px; font-weight: 700; color: #7F9287;">${s(m.timeLabel || '')}</span>
+                </div>
+
+                <h4 class="vp-title-h4">${s(v.visitType)}</h4>
+
+                <div class="vp-info-list">
+                  📆 <strong>Date:</strong> ${s(v.dateLabel)}<br />
+                  ⏰ <strong>Time Slot:</strong> ${s(v.timeSlot)}<br />
+                  📍 <strong>Property:</strong> ${s(thread.propertyTitle)} (${s(thread.propertyId)})
+                  ${v.note ? `<br />📝 <strong>Note:</strong> ${s(v.note)}` : ''}
+                </div>
+
+                <div class="vp-buttons-grid">
+                  ${
+                    isOwner && !isConfirmed
+                      ? `<button
+                          type="button"
+                          class="vp-action-green"
+                          onclick="BhumiMessagesVisits.confirmVisitByOwner('${s(thread.id)}', '${s(v.visitId)}')"
+                        >
+                          ✓ Confirm Visit
+                        </button>`
+                      : `<button
+                          type="button"
+                          class="vp-action-green"
+                          onclick="BhumiMessagesVisits.shareVisitPassWhatsApp('${s(thread.id)}')"
+                        >
+                          💬 Share on WhatsApp
+                        </button>`
+                  }
+                  <button
+                    type="button"
+                    class="vp-action-soft"
+                    onclick="BhumiMessagesVisits.openVisitSchedulerModal('${s(thread.id)}')"
+                  >
+                    🔄 Reschedule
+                  </button>
+                </div>
               </div>
             `;
-          })
-          .join('');
+          }
 
-        feed.innerHTML = `
-          <div class="chat-system-banner">🔒 Direct Owner Chat • Spam &amp; Broker Protected</div>
-          ${msgsHTML}
-        `;
-        feed.scrollTop = feed.scrollHeight;
+          const isMe = m.senderId === user.uid;
+          return `
+            <div class="chat-msg-group ${isMe ? 'me' : 'them'}">
+              <span class="chat-msg-sender-lbl">${isMe ? 'You' : s(m.senderName || peerName)}</span>
+              <div class="chat-msg-bubble">${s(m.text)}</div>
+              <span class="chat-msg-time">${s(m.timeLabel || '')}</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      mount.innerHTML = `
+        <div class="chat-room-shell">
+
+          <!-- Pinned Property Context Bar -->
+          <div class="chat-context-bar">
+            <div
+              class="chat-context-left"
+              onclick="BhumiMessagesVisits.openPropertyFromChat('${s(thread.propertyId)}')"
+            >
+              <img src="${thumbSrc}" alt="" />
+              <div class="chat-context-meta">
+                <strong>${s(peerName)} • ${s(thread.propertyTitle)}</strong>
+                <span>${s(thread.propertyPrice)} • 📍 ${s(thread.propertyLocation)}</span>
+              </div>
+            </div>
+
+            <div class="chat-context-actions">
+              ${
+                /^[6-9]\d{9}$/.test(String(peerPhone || ''))
+                  ? `<a href="tel:+91${s(peerPhone)}" class="chat-mini-call-btn">📞 Call</a>`
+                  : ''
+              }
+              <button
+                type="button"
+                class="chat-mini-visit-btn"
+                onclick="BhumiMessagesVisits.openVisitSchedulerModal('${s(thread.id)}')"
+              >
+                📅 Book Visit
+              </button>
+            </div>
+          </div>
+
+          <!-- Scrollable Chat Messages & Site Visit Pass Feed -->
+          <div class="chat-stream-scroll" id="activeChatMessagesFeed">
+            <div class="chat-security-notice">
+              🔒 Direct Owner Conversation • 0% Brokerage • End-to-End Firestore Protected
+            </div>
+            ${streamHTML}
+          </div>
+
+          <!-- 1-Tap Quick Inquiry Chips -->
+          <div class="chat-chips-bar">
+            ${QUICK_INQUIRY_CHIPS.map(
+              (chip) => `
+              <button
+                type="button"
+                class="chat-quick-pill"
+                onclick="BhumiMessagesVisits.sendQuickChip('${s(thread.id)}', '${chip}')"
+              >
+                ${chip}
+              </button>
+            `
+            ).join('')}
+          </div>
+
+          <!-- Bottom Message Composer -->
+          <form
+            class="chat-composer-footer"
+            onsubmit="BhumiMessagesVisits.handleComposerSubmit(event, '${s(thread.id)}')"
+          >
+            <button
+              type="button"
+              class="chat-visit-trigger-btn"
+              onclick="BhumiMessagesVisits.openVisitSchedulerModal('${s(thread.id)}')"
+              title="Schedule Site Visit"
+            >
+              📅 Visit
+            </button>
+            <input
+              type="text"
+              id="activeChatComposerInput"
+              class="chat-composer-input"
+              placeholder="Write a message to ${s(peerName)}..."
+              maxlength="280"
+              autocomplete="off"
+            />
+            <button type="submit" class="chat-send-btn" aria-label="Send Message">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      `;
+
+      const feedBox = document.getElementById('activeChatMessagesFeed');
+      if (feedBox) {
+        feedBox.scrollTop = feedBox.scrollHeight;
       }
     },
 
-    jumpToPropertyDetail(propId) {
-      this.closeThread();
-      if (window.BhumiPropertyDetail) {
-        window.BhumiPropertyDetail.open(propId);
-      }
+    openPropertyFromChat(propId) {
+      window.BhumiRouter.closeTopOverlay();
+      setTimeout(() => {
+        if (window.BhumiDetailPage) {
+          window.BhumiDetailPage.open(propId);
+        }
+      }, 70);
     },
 
-    formatCurrentTime() {
-      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    formatTimeLabel() {
+      return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     },
 
-    /* ======================================================================
-       SEND TEXT INQUIRY & SMART OWNER RESPONSE
-       ====================================================================== */
-    handleSendForm(e) {
+    /* ========================================================================
+       5. SEND TEXT MESSAGE TO FIRESTORE (XSS CLEAN + RATE LIMITED)
+       ======================================================================== */
+    handleComposerSubmit(e, threadId) {
       e.preventDefault();
-      const input = document.getElementById('chatMessageInput');
+      const input = document.getElementById('activeChatComposerInput');
       if (!input) return;
-      const val = input.value;
+      const raw = input.value;
       input.value = '';
-      this.sendTextMessage(val);
+      this.sendChatMessage(threadId, raw);
     },
 
-    sendTextMessage(rawText) {
-      if (!activeChatPropId) return;
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      if (!user) return;
+    sendQuickChip(threadId, chipText) {
+      this.sendChatMessage(threadId, chipText);
+    },
+
+    async sendChatMessage(threadId, rawText) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (!user || !db || !threadId) return;
 
       const cleanText = window.BhumiSecurity.sanitize(rawText);
       if (!cleanText) return;
 
-      if (!window.BhumiSecurity.checkRateLimit('chat_send', 12, 15000)) {
-        window.BhumiApp.showToast('Thoda ruk kar message bhejein');
+      if (!window.BhumiSecurity.checkRateLimit('chat_msg_send', 12, 15000)) {
+        window.BhumiRouter.showToast('Thoda ruk kar message bhejein');
         return;
       }
 
-      const prop = this.getPropById(activeChatPropId);
-      if (!prop) return;
-
-      const allThreads = this.getAllThreads();
-      const thread = allThreads.find((t) => t.userId === user.uid && t.propertyId === prop.id);
+      const thread = allUserThreads.find((t) => t.id === threadId);
       if (!thread) return;
 
-      thread.messages.push({
-        id: `M-${Date.now()}`,
-        sender: 'me',
+      const otherUid = thread.ownerId === user.uid ? thread.seekerId : thread.ownerId;
+      const nowISO = new Date().toISOString();
+      const timeLabel = this.formatTimeLabel();
+
+      const msgObj = {
+        id: `MSG_${Date.now()}_${user.uid.slice(0, 5)}`,
+        senderId: user.uid,
+        senderName: user.name,
         type: 'text',
         text: cleanText,
-        time: this.formatCurrentTime()
-      });
+        timeLabel,
+        createdAt: nowISO
+      };
 
-      this.saveAllThreads(allThreads);
-      this.renderActiveThreadUI(prop, thread);
+      // Keep latest 80 messages per thread to keep Firestore Spark document lightweight
+      const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), msgObj].slice(-80);
+      const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
 
-      // Record lead in Batch 4/7 lead tracker
-      if (window.BhumiPropertyDetail) {
-        window.BhumiPropertyDetail.recordLeadEvent('chat', prop, user);
-      }
-
-      // Smart realistic owner reply after 850ms if user is inquiring on another owner's property
-      if (prop.ownerId !== user.uid) {
-        const snapPropId = prop.id;
-        setTimeout(() => {
-          this.appendSmartOwnerReply(user.uid, snapPropId, cleanText);
-        }, 850);
+      try {
+        await db.collection('chats').doc(threadId).update({
+          messages: nextMessages,
+          lastMessage: cleanText,
+          lastTimeLabel: timeLabel,
+          updatedAt: nowISO,
+          [`unreadBy.${otherUid}`]: nextUnreadOther,
+          [`unreadBy.${user.uid}`]: 0
+        });
+      } catch (err) {
+        window.BhumiRouter.showToast('Message send nahi ho paya — network check karein');
       }
     },
 
-    appendSmartOwnerReply(userUid, propId, userQuestion) {
-      const prop = this.getPropById(propId);
-      if (!prop) return;
+    /* ========================================================================
+       6. INTERACTIVE SITE VISIT SCHEDULER & OWNER CONFIRMATION ENGINE
+       ======================================================================== */
+    getTomorrowISO() {
+      return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    },
 
-      const lower = userQuestion.toLowerCase();
-      let replyText = `Ji bilkul! Yeh property (${prop.id}) abhi available hai. Aap neeche "📅 Visit" button se apna time slot book kar sakte hain.`;
-      if (lower.includes('rent') || lower.includes('price') || lower.includes('final')) {
-        replyText = `Listed ${prop.mode === 'rent' ? 'rent' : 'price'} ${prop.priceText}${prop.priceUnit} hai (${prop.depositText || 'Direct deal'}). Aap property dekhne aayein, direct owner deal mein koi brokerage nahi lagega.`;
-      } else if (lower.includes('family') || lower.includes('bachelor')) {
-        replyText = `Is property ke liye preferred: ${prop.preferredTenant || 'Family & Working'}. Visit ke liye time slot select kar lein.`;
-      } else if (lower.includes('shaam') || lower.includes('visit') || lower.includes('dekhne')) {
-        replyText = `Bilkul aa sakte hain! Neeche "📅 Visit" button dabakar aaj ya kal ka time slot confirm kar dein.`;
-      }
-
-      const allThreads = this.getAllThreads();
-      const thread = allThreads.find((t) => t.userId === userUid && t.propertyId === propId);
+    openVisitSchedulerModal(threadId) {
+      const thread = allUserThreads.find((t) => t.id === threadId);
       if (!thread) return;
 
-      thread.messages.push({
-        id: `M-${Date.now() + 1}`,
-        sender: 'them',
-        type: 'text',
-        text: replyText,
-        time: this.formatCurrentTime()
-      });
-
-      if (activeChatPropId !== propId) {
-        thread.unreadCount = (thread.unreadCount || 0) + 1;
-      }
-
-      this.saveAllThreads(allThreads);
-      if (activeChatPropId === propId) {
-        this.renderActiveThreadUI(prop, thread);
-      } else {
-        this.renderThreadsList();
-      }
-    },
-
-    /* ======================================================================
-       INTERACTIVE SITE VISIT SCHEDULER MODAL
-       ====================================================================== */
-    getDefaultTomorrowISO() {
-      const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
-      return d.toISOString().split('T')[0];
-    },
-
-    openVisitSchedulerModal() {
-      if (!activeChatPropId) return;
-      const prop = this.getPropById(activeChatPropId);
-      if (!prop) return;
-
-      if (!visitDraft.dateStr) {
-        visitDraft.dateStr = this.getDefaultTomorrowISO();
+      if (!visitSchedulerDraft.dateISO) {
+        visitSchedulerDraft.dateISO = this.getTomorrowISO();
       }
 
       const todayISO = new Date().toISOString().split('T')[0];
-      const tomorrowISO = this.getDefaultTomorrowISO();
+      const tomorrowISO = this.getTomorrowISO();
+      const s = window.BhumiSecurity.sanitize;
 
-      const html = `
-        <div class="auth-sheet-header">
-          <div class="auth-shield-badge">📅</div>
-          <div>
-            <h3 class="auth-sheet-title">Schedule Site Visit</h3>
-            <p class="auth-sheet-sub">${window.BhumiSecurity.sanitize(prop.title)} (${prop.id})</p>
-          </div>
+      window.BhumiRouter.openSheet(`
+        <div style="margin-bottom: 12px;">
+          <span class="bg-zero-pill" style="display: inline-block; margin-bottom: 5px;">
+            📅 0% BROKERAGE SITE VISIT
+          </span>
+          <h3 style="font-size: 17.5px; font-weight: 800; color: #13221B;">
+            Schedule Property Visit
+          </h3>
+          <p style="font-size: 12px; color: #52665B;">
+            ${s(thread.propertyTitle)} (${s(thread.propertyId)})
+          </p>
         </div>
 
-        <div class="auth-form-group">
-          <label class="auth-field-label">1. Visit Mode Chunein</label>
-          <div class="wizard-mode-grid">
-            <button type="button" class="wiz-mode-card ${visitDraft.visitType === 'In-Person Visit' ? 'active' : ''}" onclick="BhumiMessages.setVisitType('In-Person Visit', this)">
-              <strong>🏠 In-Person Visit</strong>
+        <div class="wiz-field-group">
+          <label class="wiz-label">1. Visit Mode Chunein</label>
+          <div class="wizard-deal-grid">
+            <button
+              type="button"
+              class="wiz-deal-card ${visitSchedulerDraft.visitType === 'In-Person Property Visit' ? 'active' : ''}"
+              onclick="BhumiMessagesVisits.selectVisitMode('In-Person Property Visit', this)"
+            >
+              <span class="wiz-deal-emoji">🏠</span>
+              <strong>In-Person Visit</strong>
               <span>Ghar / Plot par jakar dekhein</span>
             </button>
-            <button type="button" class="wiz-mode-card ${visitDraft.visitType === 'WhatsApp Video Tour' ? 'active' : ''}" onclick="BhumiMessages.setVisitType('WhatsApp Video Tour', this)">
-              <strong>📹 Live Video Tour</strong>
+
+            <button
+              type="button"
+              class="wiz-deal-card ${visitSchedulerDraft.visitType === 'Live WhatsApp Video Tour' ? 'active' : ''}"
+              onclick="BhumiMessagesVisits.selectVisitMode('Live WhatsApp Video Tour', this)"
+            >
+              <span class="wiz-deal-emoji">📹</span>
+              <strong>Live Video Tour</strong>
               <span>Ghar baithe video call dekhein</span>
             </button>
           </div>
         </div>
 
-        <div class="auth-form-group">
-          <label class="auth-field-label" for="visitDateInput">2. Visit Date</label>
-          <div class="quick-suggest-strip" style="margin-bottom:8px;margin-top:0;">
-            <button type="button" class="suggest-pill-btn" onclick="BhumiMessages.quickSetVisitDate('${todayISO}')">Today</button>
-            <button type="button" class="suggest-pill-btn" onclick="BhumiMessages.quickSetVisitDate('${tomorrowISO}')">Tomorrow</button>
+        <div class="wiz-field-group">
+          <label class="wiz-label" for="sheetVisitDateInput">2. Preferred Visit Date</label>
+          <div style="display: flex; gap: 7px; margin-bottom: 8px;">
+            <button type="button" class="wiz-suggest-chip" onclick="BhumiMessagesVisits.quickPickVisitDate('${todayISO}')">Today</button>
+            <button type="button" class="wiz-suggest-chip" onclick="BhumiMessagesVisits.quickPickVisitDate('${tomorrowISO}')">Tomorrow</button>
           </div>
-          <div class="auth-input-box">
+          <div class="wiz-input-wrap">
             <input
               type="date"
-              id="visitDateInput"
-              class="auth-text-input"
+              id="sheetVisitDateInput"
               min="${todayISO}"
-              value="${visitDraft.dateStr}"
-              onchange="BhumiMessages.setVisitDate(this.value)"
+              value="${visitSchedulerDraft.dateISO}"
+              onchange="BhumiMessagesVisits.setVisitDate(this.value)"
             />
           </div>
         </div>
 
-        <div class="auth-form-group">
-          <label class="auth-field-label">3. Preferred Time Slot</label>
-          <div class="config-pill-grid">
+        <div class="wiz-field-group">
+          <label class="wiz-label">3. Preferred Time Slot</label>
+          <div class="visit-slot-grid">
             ${VISIT_TIME_SLOTS.map(
               (slot) => `
-              <button type="button" class="wiz-option-pill ${visitDraft.timeSlot === slot ? 'active' : ''}" onclick="BhumiMessages.setVisitSlot('${slot}', this)">
+              <button
+                type="button"
+                class="visit-slot-pill ${visitSchedulerDraft.timeSlot === slot ? 'active' : ''}"
+                onclick="BhumiMessagesVisits.selectVisitSlot('${slot}', this)"
+              >
                 ${slot}
               </button>
             `
@@ -577,111 +856,195 @@
           </div>
         </div>
 
-        <button type="button" class="promo-cta-btn full-w" onclick="BhumiMessages.confirmSiteVisitBooking()">
-          ✓ Confirm Site Visit Pass
+        <div class="wiz-field-group">
+          <label class="wiz-label" for="sheetVisitNoteInput">4. Optional Note for Owner</label>
+          <div class="wiz-input-wrap">
+            <input
+              type="text"
+              id="sheetVisitNoteInput"
+              placeholder="e.g. Family ke sath aaunga / Gate par call karunga"
+              maxlength="90"
+              value="${s(visitSchedulerDraft.visitorNote)}"
+              oninput="BhumiMessagesVisits.setVisitNote(this.value)"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="bg-cta-green"
+          style="width: 100%; height: 44px; font-size: 13.5px; margin-top: 6px;"
+          onclick="BhumiMessagesVisits.submitSiteVisitBooking('${s(thread.id)}')"
+        >
+          ✓ Generate &amp; Send Site Visit Pass
         </button>
-      `;
-
-      window.BhumiApp.openBottomSheet(html);
+      `);
     },
 
-    setVisitType(type, btnEl) {
-      visitDraft.visitType = type;
-      document.querySelectorAll('#bottomSheetContent .wiz-mode-card').forEach((c) => c.classList.remove('active'));
+    selectVisitMode(modeLabel, btnEl) {
+      visitSchedulerDraft.visitType = modeLabel;
+      document.querySelectorAll('#bgSheetBody .wiz-deal-card').forEach((card) => {
+        card.classList.remove('active');
+      });
       if (btnEl) btnEl.classList.add('active');
     },
 
-    quickSetVisitDate(iso) {
-      visitDraft.dateStr = iso;
-      const el = document.getElementById('visitDateInput');
-      if (el) el.value = iso;
+    quickPickVisitDate(isoDate) {
+      visitSchedulerDraft.dateISO = isoDate;
+      const input = document.getElementById('sheetVisitDateInput');
+      if (input) input.value = isoDate;
     },
 
-    setVisitDate(iso) {
-      visitDraft.dateStr = iso;
+    setVisitDate(isoDate) {
+      visitSchedulerDraft.dateISO = isoDate;
     },
 
-    setVisitSlot(slot, btnEl) {
-      visitDraft.timeSlot = slot;
-      document.querySelectorAll('#bottomSheetContent .wiz-option-pill').forEach((p) => p.classList.remove('active'));
+    selectVisitSlot(slotLabel, btnEl) {
+      visitSchedulerDraft.timeSlot = slotLabel;
+      document.querySelectorAll('#bgSheetBody .visit-slot-pill').forEach((pill) => {
+        pill.classList.remove('active');
+      });
       if (btnEl) btnEl.classList.add('active');
+    },
+
+    setVisitNote(noteVal) {
+      visitSchedulerDraft.visitorNote = noteVal;
     },
 
     formatReadableDate(iso) {
       if (!iso) return 'Tomorrow';
       const d = new Date(`${iso}T00:00:00`);
-      return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      return d.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
     },
 
-    confirmSiteVisitBooking() {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      if (!user || !activeChatPropId) return;
+    async submitSiteVisitBooking(threadId) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      const thread = allUserThreads.find((t) => t.id === threadId);
+      if (!user || !db || !thread) return;
 
-      const prop = this.getPropById(activeChatPropId);
-      if (!prop) return;
-
-      const dateVal = document.getElementById('visitDateInput')?.value || visitDraft.dateStr || this.getDefaultTomorrowISO();
+      const dateVal =
+        document.getElementById('sheetVisitDateInput')?.value ||
+        visitSchedulerDraft.dateISO ||
+        this.getTomorrowISO();
       const dateLabel = this.formatReadableDate(dateVal);
+      const cleanNote = window.BhumiSecurity.sanitize(
+        document.getElementById('sheetVisitNoteInput')?.value || visitSchedulerDraft.visitorNote
+      );
+
+      const isOwnerBooking = thread.ownerId === user.uid;
+      const otherUid = isOwnerBooking ? thread.seekerId : thread.ownerId;
+      const nowISO = new Date().toISOString();
+      const timeLabel = this.formatTimeLabel();
 
       const visitObj = {
-        visitId: `VST-${Date.now()}`,
-        visitType: visitDraft.visitType,
+        visitId: `VST_${Date.now()}`,
+        visitType: visitSchedulerDraft.visitType,
         dateISO: dateVal,
         dateLabel,
-        timeSlot: visitDraft.timeSlot,
-        status: 'Confirmed'
+        timeSlot: visitSchedulerDraft.timeSlot,
+        note: cleanNote,
+        status: isOwnerBooking ? 'Confirmed' : 'Requested'
       };
 
-      const allThreads = this.getAllThreads();
-      const thread = allThreads.find((t) => t.userId === user.uid && t.propertyId === prop.id);
-      if (!thread) return;
-
-      thread.activeVisit = visitObj;
-      thread.messages.push({
-        id: `M-${Date.now()}`,
-        sender: 'me',
+      const visitMessage = {
+        id: `MSG_${Date.now() + 1}`,
+        senderId: user.uid,
+        senderName: user.name,
         type: 'visit',
         visit: visitObj,
-        time: this.formatCurrentTime()
-      });
+        text: `📅 Site Visit Pass: ${dateLabel} (${visitSchedulerDraft.timeSlot})`,
+        timeLabel,
+        createdAt: nowISO
+      };
 
-      this.saveAllThreads(allThreads);
-      window.BhumiApp.closeBottomSheet();
-      this.renderActiveThreadUI(prop, thread);
-      window.BhumiApp.showToast('📅 Site Visit Confirmed!');
+      const nextMessages = [...(Array.isArray(thread.messages) ? thread.messages : []), visitMessage].slice(-80);
+      const nextUnreadOther = (Number(thread.unreadBy?.[otherUid]) || 0) + 1;
+
+      try {
+        await db.collection('chats').doc(threadId).update({
+          activeVisit: visitObj,
+          messages: nextMessages,
+          lastMessage: visitMessage.text,
+          lastTimeLabel: timeLabel,
+          updatedAt: nowISO,
+          [`unreadBy.${otherUid}`]: nextUnreadOther,
+          [`unreadBy.${user.uid}`]: 0
+        });
+
+        window.BhumiRouter.closeSheet();
+        window.BhumiRouter.showToast('📅 Site Visit Pass Sent! ✓');
+      } catch (err) {
+        window.BhumiRouter.showToast('Visit schedule nahi ho paya — retry karein');
+      }
     },
 
-    shareVisitPassWhatsApp(propId) {
-      const user = window.BhumiAuth ? window.BhumiAuth.getCurrentUser() : null;
-      const prop = this.getPropById(propId);
-      if (!user || !prop) return;
+    async confirmVisitByOwner(threadId, visitId) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      const thread = allUserThreads.find((t) => t.id === threadId);
+      if (!user || !db || !thread || thread.ownerId !== user.uid) return;
 
-      const thread = this.getAllThreads().find((t) => t.userId === user.uid && t.propertyId === propId);
-      const v = thread?.activeVisit;
-      if (!v) return;
-
-      const msg = encodeURIComponent(
-        `Namaste ${prop.ownerName} ji, maine Bhumi-Go par Site Visit schedule ki hai:\n` +
-        `• Property: ${prop.title} (${prop.id})\n` +
-        `• Type: ${v.visitType}\n` +
-        `• Date: ${v.dateLabel}\n` +
-        `• Time: ${v.timeSlot}\n` +
-        `• Visitor: ${user.name} (+91 ${user.mobile})`
-      );
-      window.open(`https://wa.me/91${prop.ownerMobile}?text=${msg}`, '_blank', 'noopener');
-    },
-
-    bindBrowserHistory() {
-      window.addEventListener('popstate', (event) => {
-        if (event.state && event.state.bhumiChatProp) {
-          this.openThread(event.state.bhumiChatProp, true);
-        } else if (activeChatPropId) {
-          this.closeThread(true);
+      const updatedMessages = (thread.messages || []).map((m) => {
+        if (m.type === 'visit' && m.visit && m.visit.visitId === visitId) {
+          return {
+            ...m,
+            visit: { ...m.visit, status: 'Confirmed' }
+          };
         }
+        return m;
       });
+
+      const updatedActiveVisit = thread.activeVisit
+        ? { ...thread.activeVisit, status: 'Confirmed' }
+        : null;
+
+      try {
+        await db.collection('chats').doc(threadId).update({
+          activeVisit: updatedActiveVisit,
+          messages: updatedMessages,
+          lastMessage: '✓ Owner Confirmed Site Visit Pass',
+          updatedAt: new Date().toISOString(),
+          [`unreadBy.${thread.seekerId}`]: (Number(thread.unreadBy?.[thread.seekerId]) || 0) + 1
+        });
+        window.BhumiRouter.showToast('✓ Site Visit Confirmed!');
+      } catch (err) {
+        window.BhumiRouter.showToast('Confirmation failed — please retry');
+      }
+    },
+
+    shareVisitPassWhatsApp(threadId) {
+      const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      const thread = allUserThreads.find((t) => t.id === threadId);
+      if (!user || !thread || !thread.activeVisit) return;
+
+      const v = thread.activeVisit;
+      const targetPhone = thread.ownerId === user.uid ? thread.seekerMobile : thread.ownerMobile;
+      const recipientName = thread.ownerId === user.uid ? thread.seekerName : thread.ownerName;
+
+      const text = encodeURIComponent(
+        `📅 *Bhumi-Go Site Visit Pass (${v.status})*\n` +
+        `• Property: ${thread.propertyTitle} (${thread.propertyId})\n` +
+        `• Location: ${thread.propertyLocation}\n` +
+        `• Visit Type: ${v.visitType}\n` +
+        `• Date: ${v.dateLabel}\n` +
+        `• Time Slot: ${v.timeSlot}\n` +
+        `• Sent by: ${user.name} (0% Brokerage)`
+      );
+
+      if (/^[6-9]\d{9}$/.test(String(targetPhone || ''))) {
+        window.open(`https://wa.me/91${targetPhone}?text=${text}`, '_blank', 'noopener');
+      } else {
+        window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener');
+      }
     }
   };
 
-  window.BhumiMessages = BhumiMessages;
-  document.addEventListener('DOMContentLoaded', () => BhumiMessages.init());
+  window.BhumiMessagesVisits = BhumiMessagesVisits;
+  document.addEventListener('DOMContentLoaded', () => BhumiMessagesVisits.init());
 })(window);
