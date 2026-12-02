@@ -1,8 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO SINGLE CENTRAL 60FPS ROUTER (BATCH 2 v3.0 — UNCUT)
+ * BHUMI-GO SINGLE CENTRAL 60FPS ROUTER (BATCH 2 v3.5 — UNCUT)
+ * - Instant Overlay Replay on Page Refresh (Fixes #more/tool/... blank screen)
  * - Unified State Stack eliminating all White-Screen Back-Button Bugs
- * - Immediate readyState Boot (Fixes mobile 5G DOMContentLoaded race condition)
  * - Hardware Back Button + Browser Back + Escape Key + Left-Edge Swipe-Back
  * - 60fps GPU-Accelerated Transitions (requestAnimationFrame + translate3d)
  * - Clean A4 Print / PDF Document Engine (Fixes Android Chrome White Print Bug)
@@ -39,11 +39,26 @@
     },
 
     onTabChange(callback) {
-      if (typeof callback === 'function') tabChangeSubscribers.add(callback);
+      if (typeof callback !== 'function') return;
+      tabChangeSubscribers.add(callback);
+      try {
+        callback(routerState.activeTab);
+      } catch (err) {}
     },
 
+    /**
+     * Subscribes to overlay events AND immediately replays any currently open overlay
+     * (Fixes page refresh while inside More Features tools, Detail, Chat, or Admin)
+     */
     onOverlayChange(callback) {
-      if (typeof callback === 'function') overlayChangeSubscribers.add(callback);
+      if (typeof callback !== 'function') return;
+      overlayChangeSubscribers.add(callback);
+      const top = this.getTopOverlay();
+      if (top) {
+        try {
+          callback('open', top.name, top.payload || {});
+        } catch (err) {}
+      }
     },
 
     getActiveTab() {
@@ -60,9 +75,6 @@
       return routerState.overlayStack.some((item) => item.name === name);
     },
 
-    /**
-     * Navigate to one of the 5 primary routes: 'home' | 'listings' | 'messages' | 'profile' | 'more'
-     */
     navigateTab(tabName, pushHistory = true) {
       const targetTab = VALID_TABS.includes(tabName) ? tabName : 'home';
 
@@ -111,9 +123,6 @@
       });
     },
 
-    /**
-     * Open any full-screen 60fps slide-over stage ('detail', 'wizard', 'compare', 'chat', 'tool', 'agent', 'admin')
-     */
     openOverlay(overlayName, payload = {}, pushHistory = true) {
       if (!VALID_OVERLAYS.includes(overlayName)) return;
 
@@ -148,9 +157,6 @@
       });
     },
 
-    /**
-     * Close the topmost open overlay cleanly (never leaves a white screen)
-     */
     closeTopOverlay(fromPopState = false) {
       if (routerState.overlayStack.length === 0) {
         this.syncOverlayDOM();
@@ -210,9 +216,6 @@
       } catch (e) {}
     },
 
-    /**
-     * 60fps Bottom Sheet (Mobile) / Centered Modal (Desktop & Laptop)
-     */
     openSheet(htmlContent) {
       const backdrop = document.getElementById('bgSheetBackdrop');
       const modal = document.getElementById('bgSheetModal');
@@ -236,9 +239,6 @@
       if (modal) modal.classList.remove('is-open');
     },
 
-    /**
-     * Single Central Popstate Listener (Fixes Back Button White Screen Forever)
-     */
     bindUnifiedPopstate() {
       window.addEventListener('popstate', (event) => {
         if (routerState.sheetOpen) {
@@ -272,9 +272,6 @@
       });
     },
 
-    /**
-     * Desktop & Laptop Escape Key Support
-     */
     bindKeyboardEscape() {
       window.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
@@ -286,9 +283,6 @@
       });
     },
 
-    /**
-     * Mobile Left-Edge Swipe-Back Gesture for 60fps Native App Feel
-     */
     bindEdgeSwipeBack() {
       let touchStartX = 0;
       let touchStartY = 0;
@@ -335,7 +329,8 @@
         routerState.activeTab = parts[0];
       }
       if (parts[1] && VALID_OVERLAYS.includes(parts[1])) {
-        const payload = parts[2] ? { toolId: parts[2], propertyId: parts[2] } : {};
+        const slug = parts[2] ? decodeURIComponent(parts[2]).split('?')[0] : '';
+        const payload = slug ? { toolId: slug, propertyId: slug } : {};
         routerState.overlayStack = [{ name: parts[1], payload }];
       }
     },
@@ -351,9 +346,6 @@
       }, 2400);
     },
 
-    /**
-     * Clean A4 Print / Save PDF Trigger (Works reliably on Android Chrome & Desktop)
-     */
     printDocumentHTML(htmlContent) {
       const printRoot = document.getElementById('bhumigoPrintRoot');
       if (!printRoot) return;
