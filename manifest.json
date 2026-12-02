@@ -1,25 +1,50 @@
 {
+  "id": "/?source=pwa",
   "name": "Bhumi-Go — Direct Owner Property & Rental App",
   "short_name": "Bhumi-Go",
-  "description": "Zero-brokerage Indian real estate and rental platform for rooms, PG, flats, houses, shops, and plots.",
-  "start_url": "./index.html",
-  "scope": "./",
+  "description": "Zero-brokerage Indian real estate & rental app. Find verified rooms, PG, flats, houses, shops & plots directly from owners.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#F8FAF9",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#F4F7F5",
   "theme_color": "#1B5E3A",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["lifestyle", "business", "finance"],
   "icons": [
     {
       "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%231B5E3A'/%3E%3Cpath d='M42 88L96 42L150 88V148C150 152.4 146.4 156 142 156H114V112H78V156H50C45.6 156 42 152.4 42 148V88Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231B5E3A'/%3E%3Cpath d='M112 234L256 112L400 234V394C400 406 390 416 378 416H304V298H208V416H134C122 416 112 406 112 394V234Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%231B5E3A'/%3E%3Cpath d='M120 236L256 120L392 236V392C392 403 383 412 372 412H302V298H210V412H140C129 412 120 403 120 392V236Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Post Property Free",
+      "short_name": "Post Free",
+      "url": "/#home/wizard",
+      "description": "List room, flat, house or plot with 0% brokerage"
+    },
+    {
+      "name": "QR TO-LET Gate Poster",
+      "short_name": "Gate QR",
+      "url": "/#more/tool/qr-tolet",
+      "description": "Generate scannable A4 QR gate poster"
+    },
+    {
+      "name": "Kattha & Sq.Ft Converter",
+      "short_name": "Land Calc",
+      "url": "/#more/tool/unit-converter",
+      "description": "Convert Kattha, Dhur, Bigha, Gaj and Sq.Ft"
     }
   ]
 }
