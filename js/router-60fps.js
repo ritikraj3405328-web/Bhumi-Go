@@ -1,7 +1,8 @@
 /**
  * ============================================================================
- * BHUMI-GO SINGLE CENTRAL 60FPS ROUTER (BATCH 2 — UNCUT)
+ * BHUMI-GO SINGLE CENTRAL 60FPS ROUTER (BATCH 2 v3.0 — UNCUT)
  * - Unified State Stack eliminating all White-Screen Back-Button Bugs
+ * - Immediate readyState Boot (Fixes mobile 5G DOMContentLoaded race condition)
  * - Hardware Back Button + Browser Back + Escape Key + Left-Edge Swipe-Back
  * - 60fps GPU-Accelerated Transitions (requestAnimationFrame + translate3d)
  * - Clean A4 Print / PDF Document Engine (Fixes Android Chrome White Print Bug)
@@ -16,16 +17,19 @@
 
   const routerState = {
     activeTab: 'home',
-    overlayStack: [], // Array of { name: string, payload: object }
+    overlayStack: [],
     sheetOpen: false
   };
 
   let toastTimer = null;
+  let initialized = false;
   const tabChangeSubscribers = new Set();
   const overlayChangeSubscribers = new Set();
 
   const BhumiRouter = {
     init() {
+      if (initialized) return;
+      initialized = true;
       this.bindUnifiedPopstate();
       this.bindKeyboardEscape();
       this.bindEdgeSwipeBack();
@@ -99,11 +103,11 @@
       });
 
       document.querySelectorAll('#bgMobileBottomNav .nav-tab-mobile[data-nav]').forEach((btn) => {
-        const isActive = btn.dataset.nav === targetTab;
-        btn.classList.toggle('active', isActive);
-        btn.style.color = isActive ? '#1B5E3A' : '#7F9287';
+        const isAct = btn.dataset.nav === targetTab;
+        btn.classList.toggle('active', isAct);
+        btn.style.color = isAct ? '#1B5E3A' : '#7F9287';
         const span = btn.querySelector('span');
-        if (span) span.style.fontWeight = isActive ? '800' : '600';
+        if (span) span.style.fontWeight = isAct ? '800' : '600';
       });
     },
 
@@ -128,11 +132,12 @@
       });
 
       if (pushHistory) {
-        const subSlug = payload && payload.toolId
-          ? `/${payload.toolId}`
-          : payload && payload.propertyId
-          ? `/${payload.propertyId}`
-          : '';
+        const subSlug =
+          payload && payload.toolId
+            ? `/${payload.toolId}`
+            : payload && payload.propertyId
+            ? `/${payload.propertyId}`
+            : '';
         this.pushCurrentHistoryState(`#${routerState.activeTab}/${overlayName}${subSlug}`);
       }
 
@@ -157,7 +162,6 @@
 
       window.requestAnimationFrame(() => {
         this.syncOverlayDOM();
-        // Guarantee underlying tab is always visible
         this.syncTabDOM(routerState.activeTab);
       });
 
@@ -260,7 +264,6 @@
           return;
         }
 
-        // If user popped back to initial history entry, smoothly close overlays & show active tab
         if (routerState.overlayStack.length > 0) {
           routerState.overlayStack = [];
           this.syncOverlayDOM();
@@ -364,5 +367,10 @@
   };
 
   window.BhumiRouter = BhumiRouter;
-  document.addEventListener('DOMContentLoaded', () => BhumiRouter.init());
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiRouter.init());
+  } else {
+    BhumiRouter.init();
+  }
 })(window);
