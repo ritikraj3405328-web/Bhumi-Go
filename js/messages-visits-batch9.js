@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v2.3 — UNCUT)
- * - Immediate readyState Boot (Fixes mobile 5G DOMContentLoaded race condition)
+ * BHUMI-GO DIRECT IN-APP MESSAGES & SITE VISIT SCHEDULER (BATCH 7 v2.4 — UNCUT)
+ * - Immediate readyState Boot + Direct Tab Navigation Sync
  * - Zero localStorage Client Data (100% Firebase Firestore 'chats' Collection)
  * - Strict Security Rules Compliant (participants array-contains auth.uid)
  * - Real-Time Two-Way Messaging Between Tenant/Buyer & Direct Property Owner
@@ -106,7 +106,12 @@
       if (window.BhumiRouter) {
         window.BhumiRouter.onTabChange((tabName) => {
           if (tabName === 'messages') {
-            this.renderInboxHub();
+            const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+            if (currentU && boundUserUid !== currentU.uid) {
+              this.handleAuthSync(currentU);
+            } else {
+              this.renderInboxHub();
+            }
           }
         });
 
@@ -125,6 +130,18 @@
           }
         });
       }
+
+      // Direct nav button listener so tapping Messages always refreshes live state
+      document.querySelectorAll('[data-nav="messages"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const currentU = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+          if (currentU) {
+            this.handleAuthSync(currentU);
+          } else {
+            this.renderInboxHub();
+          }
+        });
+      });
 
       if (window.BhumiCloud) {
         window.BhumiCloud.onAuthStateChange((user) => {
