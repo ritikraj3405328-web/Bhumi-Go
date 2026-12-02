@@ -1,9 +1,10 @@
 /**
  * ============================================================================
- * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v3.5 — UNCUT)
- * - Fixes "Dedicated Tool Stage Active" Blank Box on Page Refresh & Late Script Load
- * - Automatically re-renders active tool as soon as Batches 9, 10, 11 register
- * - Complete ISO/IEC 18004 Byte-Mode QR Code Matrix Generator (Versions 1 to 10, ECC-M)
+ * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v3.6 — UNCUT)
+ * - Fixed ISO/IEC 18004 Format Bit Order (14 - i & i < 7) so Google Lens & Every
+ *   Phone Camera Immediately Decodes the Scannable App URL on Gate Posters
+ * - Eliminates Vertical Layout Jump ("Jhatka") When Switching Tool Categories
+ * - Re-Hydrates Active Tool on Page Refresh (#more/tool/...)
  * - 3 High-Contrast Gate Themes + Anti-Spam Phone Shield + 1240x1754px HD PNG Export
  *   + Clean Android/Desktop A4 Print/PDF via BhumiRouter.printDocumentHTML()
  * ============================================================================
@@ -342,16 +343,17 @@
         goingUp = !goingUp;
       }
 
+      // ISO/IEC 18004 Exact Format Info Placement (MSB Bit 14 First, Split 7 + 8 on Secondary)
       const fmtBits = 0x5412;
       const fmtCoords = [
         [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
         [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
       ];
       for (let i = 0; i < 15; i++) {
-        const dark = ((fmtBits >>> i) & 1) === 1;
+        const dark = ((fmtBits >>> (14 - i)) & 1) === 1;
         const [r1, c1] = fmtCoords[i];
         modules[r1][c1] = dark ? 1 : -1;
-        if (i < 8) {
+        if (i < 7) {
           modules[size - 1 - i][8] = dark ? 1 : -1;
         } else {
           modules[8][size - 15 + i] = dark ? 1 : -1;
@@ -409,7 +411,6 @@
       this.upgradeMoreFeaturesHubDOM();
       this.bindRouterStageEvents();
 
-      // Re-hydrate if page refreshed while already inside #more/tool/...
       if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('tool')) {
         const top = window.BhumiRouter.getTopOverlay();
         const tid = top && top.payload && top.payload.toolId ? top.payload.toolId : 'qr-tolet';
@@ -440,6 +441,10 @@
     upgradeMoreFeaturesHubDOM() {
       const moreGrid = document.getElementById('moreFeaturesMount');
       if (!moreGrid) return;
+
+      // Prevent vertical "jhatka" layout jump when filtering from 12 cards down to 2 cards
+      moreGrid.style.minHeight = '420px';
+      moreGrid.style.alignContent = 'start';
 
       if (!document.getElementById('hubFilterControlsMount')) {
         const controlsDiv = document.createElement('div');
@@ -557,9 +562,6 @@
       this.openToolStage(toolId);
     },
 
-    /* ========================================================================
-       DEDICATED FULL-SCREEN TOOL STAGE ROUTER (#stage-tool)
-       ======================================================================== */
     bindRouterStageEvents() {
       if (!window.BhumiRouter) return;
 
@@ -617,7 +619,6 @@
       if (typeof renderFn === 'function') {
         renderFn(workspace);
       } else if (retryAttempt < 6) {
-        // Wait briefly if a subsequent batch script (9/10/11) is still parsing on slow 5G
         setTimeout(() => this.openToolStage(meta.id, retryAttempt + 1), 150);
       } else if (workspace) {
         workspace.innerHTML = `
@@ -637,9 +638,6 @@
       this.launchToolDirect(toolId);
     },
 
-    /* ========================================================================
-       TOOL #1: PRINTABLE QR "TO-LET" GATE POSTER GENERATOR ('qr-tolet')
-       ======================================================================== */
     registerQrPosterTool() {
       window.BhumiToolsRegistry['qr-tolet'] = (workspaceEl) => {
         this.renderQrPosterWorkspace(workspaceEl);
@@ -712,12 +710,13 @@
         .join('');
 
       const headlineChips = ['TO-LET', 'ROOM AVAILABLE', 'FLAT FOR RENT', 'PLOT FOR SALE', 'SHOP FOR RENT'];
+      const scanUrl = this.getScannablePropertyUrl();
 
       workspaceEl.innerHTML = `
         <div class="tool-hero-banner">
           <span class="tool-hero-badge">VIRAL OWNER GROWTH TOOL • ISO SCANNABLE QR</span>
           <h3>Printable QR "TO-LET" Gate Poster</h3>
-          <p>Apne ghar, room ya plot ke gate par chipkane ke liye A4 QR poster banayein. Phone camera se QR scan karte hi seedha property photos aur details khulengi!</p>
+          <p>Apne gate par chipkane ke liye A4 QR poster banayein. Phone camera ya Google Lens se QR scan karte hi seedha aapka Bhumi-Go app/page khulega!</p>
         </div>
 
         <div class="tool-work-card">
@@ -813,7 +812,7 @@
           <label class="qr-privacy-switch-row" for="qrHidePhoneCheckbox">
             <div>
               <strong style="display: block; font-size: 12.5px;">Hide Mobile Number on Gate (Anti-Broker Shield)</strong>
-              <small style="font-size: 11px; color: #52665B;">Passersby scan QR to view photos &amp; unlock owner number</small>
+              <small style="font-size: 11px; color: #52665B;">Visitor scans QR → opens Bhumi-Go app &amp; enters number to unlock owner contact</small>
             </div>
             <input
               type="checkbox"
@@ -822,6 +821,10 @@
               onchange="BhumiToolsHub.toggleHidePhone(this.checked)"
             />
           </label>
+
+          <div style="margin-top:10px;padding:8px 11px;background:#F4F7F5;border:1px solid var(--border-subtle);border-radius:11px;font-size:11px;color:#1B5E3A;word-break:break-all;">
+            🔗 <strong>QR Direct App Link:</strong> ${s(scanUrl)}
+          </div>
         </div>
 
         <div class="a4-poster-stage-frame" id="qrLivePosterMount">
@@ -881,7 +884,7 @@
       const ownerFooterText =
         !posterDraft.hidePhoneOnGate && posterDraft.ownerMobile
           ? `Direct Owner: ${s(posterDraft.ownerName)} • 📞 +91 ${s(posterDraft.ownerMobile)}`
-          : `Direct Owner: ${s(posterDraft.ownerName)} • Scan QR Above to Call / WhatsApp`;
+          : `Direct Owner: ${s(posterDraft.ownerName)} • Scan QR Above to Open App & Unlock Contact`;
 
       return `
         <div class="a4-gate-poster-card ${themeClass}">
@@ -900,7 +903,7 @@
 
             <div class="poster-qr-box">
               ${qrSvgMarkup}
-              <span class="poster-scan-caption">📱 Scan QR for Photos, Map &amp; Contact</span>
+              <span class="poster-scan-caption">📱 Scan QR to Open Bhumi-Go App &amp; Contact Owner</span>
             </div>
 
             <div class="poster-owner-line">
@@ -909,7 +912,7 @@
           </div>
 
           <div class="poster-bottom-brand">
-            Verified Listing ID: ${s(posterDraft.selectedPropId)} • Powered by Bhumi-Go
+            bhumi-go.pages.dev • Listing ID: ${s(posterDraft.selectedPropId)}
           </div>
         </div>
       `;
@@ -1013,8 +1016,8 @@
 
       const { size, modules } = IsoQrEngine.buildMatrix(this.getScannablePropertyUrl());
       const targetBox = 560;
-      const cell = Math.floor(targetBox / (size + 6));
-      const qrDim = cell * (size + 6);
+      const cell = Math.floor(targetBox / (size + 8));
+      const qrDim = cell * (size + 8);
       const qrX = Math.floor((W - qrDim) / 2);
       const qrY = 805;
 
@@ -1029,26 +1032,26 @@
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           if (modules[r][c] === 1) {
-            ctx.fillRect(qrX + (c + 3) * cell, qrY + (r + 3) * cell, cell, cell);
+            ctx.fillRect(qrX + (c + 4) * cell, qrY + (r + 4) * cell, cell, cell);
           }
         }
       }
 
       ctx.fillStyle = colors.primary;
-      ctx.font = '900 31px sans-serif';
-      ctx.fillText('SCAN QR FOR PHOTOS, MAP & CONTACT', W / 2, qrY + qrDim + 54);
+      ctx.font = '900 30px sans-serif';
+      ctx.fillText('SCAN QR TO OPEN BHUMI-GO APP & CONTACT', W / 2, qrY + qrDim + 54);
 
       ctx.fillStyle = '#111827';
       ctx.font = 'bold 36px sans-serif';
       const footerLine =
         !posterDraft.hidePhoneOnGate && posterDraft.ownerMobile
           ? `Owner: ${posterDraft.ownerName} • +91 ${posterDraft.ownerMobile}`
-          : `Direct Owner: ${posterDraft.ownerName} • Scan QR Above to Call`;
+          : `Direct Owner: ${posterDraft.ownerName} • Scan QR Above to Open App`;
       ctx.fillText(footerLine, W / 2, 1565);
 
       ctx.fillStyle = '#6B7280';
       ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(`Listing ID: ${posterDraft.selectedPropId} • Powered by Bhumi-Go`, W / 2, 1655);
+      ctx.fillText(`bhumi-go.pages.dev • Listing ID: ${posterDraft.selectedPropId}`, W / 2, 1655);
 
       const link = document.createElement('a');
       link.download = `BhumiGo-TOLET-${posterDraft.selectedPropId}.png`;
