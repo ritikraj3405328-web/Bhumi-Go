@@ -1,11 +1,10 @@
 /**
  * ============================================================================
- * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 — UNCUT)
+ * BHUMI-GO MORE FEATURES HUB & PRINTABLE QR GATE POSTER ENGINE (BATCH 8 v2.1 — UNCUT)
  * - Upgrades #route-more with Search, Category Filter & Spotlight Banner
- * - Central Tool Registry (window.BhumiToolsRegistry) connecting Batches 8, 9, 10, 11
- * - Connects seamlessly to BhumiRouter ('tool' slide-over stage) & Quick-Jump Bar
+ * - Self-Healing Module Bootstrapper: Ensures Batches 9, 10, 11 & 12 initialize
+ *   even if DOMContentLoaded fired early on fast/cached mobile networks
  * - Complete ISO/IEC 18004 Byte-Mode QR Code Matrix Generator (Versions 1 to 10, ECC-M)
- *   Fixes long-URL QR matrix/error-correction bug so every phone camera scans instantly
  * - 3 High-Contrast Gate Themes + Anti-Spam Phone Shield + 1240x1754px HD PNG Export
  *   + Clean Android/Desktop A4 Print/PDF via BhumiRouter.printDocumentHTML()
  * ============================================================================
@@ -105,7 +104,6 @@
 
   /* ==========================================================================
      FULL ISO/IEC 18004 BYTE-MODE QR CODE MATRIX ENGINE (VERSIONS 1 TO 10, ECC-M)
-     Supports URLs up to 213 UTF-8 bytes with multi-block Reed-Solomon ECC
      ========================================================================== */
   const IsoQrEngine = (function () {
     const GF_EXP = new Uint8Array(512);
@@ -154,8 +152,6 @@
       return rem;
     }
 
-    // ISO/IEC 18004 ECC Level M Specs (Versions 1..10)
-    // { ver, totalData, eccPerBlock, g1Count, g1Data, g2Count, g2Data, align, verBits }
     const VERSION_SPECS_M = [
       { ver: 1, totalData: 16, eccPerBlock: 10, g1Count: 1, g1Data: 16, g2Count: 0, g2Data: 0, align: [], verBits: 0 },
       { ver: 2, totalData: 28, eccPerBlock: 16, g1Count: 1, g1Data: 28, g2Count: 0, g2Data: 0, align: [6, 18], verBits: 0 },
@@ -191,7 +187,7 @@
         }
       };
 
-      appendBits(0b0100, 4); // Byte mode indicator
+      appendBits(0b0100, 4);
       appendBits(bytes.length, charCountBits);
       for (let i = 0; i < bytes.length; i++) {
         appendBits(bytes[i], 8);
@@ -219,7 +215,6 @@
         padIdx++;
       }
 
-      // Split into Group 1 & Group 2 RS blocks
       const dataBlocks = [];
       const eccBlocks = [];
       let cursor = 0;
@@ -237,7 +232,6 @@
         eccBlocks.push(computeBlockEcc(slice, spec.eccPerBlock));
       }
 
-      // Interleave Data Codewords
       const finalBytes = [];
       const maxDataLen = Math.max(spec.g1Data, spec.g2Data);
       for (let i = 0; i < maxDataLen; i++) {
@@ -248,7 +242,6 @@
         }
       }
 
-      // Interleave ECC Codewords
       for (let i = 0; i < spec.eccPerBlock; i++) {
         for (let b = 0; b < eccBlocks.length; b++) {
           finalBytes.push(eccBlocks[b][i]);
@@ -273,7 +266,6 @@
         }
       };
 
-      // 1. Place 3 Finder Patterns + Separators
       const placeFinder = (rTop, cLeft) => {
         for (let dr = -1; dr <= 7; dr++) {
           for (let dc = -1; dc <= 7; dc++) {
@@ -288,7 +280,6 @@
       placeFinder(0, size - 7);
       placeFinder(size - 7, 0);
 
-      // 2. Place Alignment Patterns
       for (let i = 0; i < spec.align.length; i++) {
         for (let j = 0; j < spec.align.length; j++) {
           const rCenter = spec.align[i];
@@ -303,13 +294,11 @@
         }
       }
 
-      // 3. Place Timing Patterns
       for (let i = 8; i < size - 8; i++) {
         if (!reserved[6][i]) setFunctionModule(6, i, i % 2 === 0);
         if (!reserved[i][6]) setFunctionModule(i, 6, i % 2 === 0);
       }
 
-      // 4. Reserve Format Info & Dark Module
       for (let i = 0; i <= 8; i++) {
         if (!reserved[8][i]) setFunctionModule(8, i, false);
         if (!reserved[i][8]) setFunctionModule(i, 8, false);
@@ -320,7 +309,6 @@
       }
       setFunctionModule(size - 8, 8, true);
 
-      // 5. Place 18-bit Version Information for Versions 7..10
       if (spec.ver >= 7 && spec.verBits) {
         for (let i = 0; i < 18; i++) {
           const bit = ((spec.verBits >>> i) & 1) === 1;
@@ -331,7 +319,6 @@
         }
       }
 
-      // 6. Place Interleaved Data + ECC Bits with Mask 0 ((r + c) % 2 === 0)
       const stream = encodeInterleavedCodewords(utf8Bytes, spec);
       const totalStreamBits = stream.length * 8;
       let bitCursor = 0;
@@ -356,7 +343,6 @@
         goingUp = !goingUp;
       }
 
-      // 7. Write Format Information for ECC-M (00) + Mask 0 (000) -> BCH 0x5412
       const fmtBits = 0x5412;
       const fmtCoords = [
         [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
@@ -380,7 +366,7 @@
       const { size, modules } = buildMatrix(text);
       const quiet = 3;
       const dim = size + quiet * 2;
-      let pathParts = [];
+      const pathParts = [];
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           if (modules[r][c] === 1) {
@@ -400,10 +386,11 @@
   let hubSearchText = '';
   let hubActiveCat = 'all';
   let activeToolId = 'qr-tolet';
+  let hubInitialized = false;
 
   let posterDraft = {
     selectedPropId: 'BG-101',
-    theme: 'forest', // 'forest' | 'crimson' | 'mono'
+    theme: 'forest',
     headline: 'TO-LET',
     subHeadline: 'Modern 3BHK Independent Floor with Balcony',
     priceBadge: '₹14,500 / Month',
@@ -416,9 +403,32 @@
 
   const BhumiToolsHub = {
     init() {
+      if (hubInitialized) return;
+      hubInitialized = true;
+      this.ensureAllBatchModulesBooted();
       this.upgradeMoreFeaturesHubDOM();
       this.registerQrPosterTool();
       this.bindRouterStageEvents();
+    },
+
+    /**
+     * Self-healing module booter: guarantees Batches 9, 10, 11 & 12 register
+     * even when DOMContentLoaded fired before late scripts loaded on 5G
+     */
+    ensureAllBatchModulesBooted() {
+      if (!window.BhumiToolsRegistry['unit-converter'] && window.BhumiLandRates) {
+        window.BhumiLandRates.init();
+      }
+      if (!window.BhumiToolsRegistry['rent-agreement'] && window.BhumiLegalEmiVastu) {
+        window.BhumiLegalEmiVastu.init();
+      }
+      if (!window.BhumiToolsRegistry['post-requirement'] && window.BhumiCommunityLocal) {
+        window.BhumiCommunityLocal.init();
+      }
+      if (window.BhumiAdminAndAgent && !window.BhumiAdminAndAgent._booted) {
+        window.BhumiAdminAndAgent._booted = true;
+        window.BhumiAdminAndAgent.init();
+      }
     },
 
     getCatalog() {
@@ -543,6 +553,7 @@
       window.BhumiRouter.onOverlayChange((action, overlayName, payload) => {
         if (overlayName !== 'tool') return;
         if (action === 'open') {
+          this.ensureAllBatchModulesBooted();
           const targetTool = payload && payload.toolId ? payload.toolId : 'qr-tolet';
           if (payload && payload.propertyId && targetTool === 'qr-tolet') {
             this.applyPropertyToPoster(payload.propertyId, false);
@@ -553,6 +564,7 @@
     },
 
     openToolStage(toolId) {
+      this.ensureAllBatchModulesBooted();
       activeToolId = toolId;
       const meta = TOOL_CATALOG.find((t) => t.id === toolId) || TOOL_CATALOG[0];
       const headerEl = document.getElementById('stageToolHeaderTitle');
@@ -662,7 +674,6 @@
       const allProps = this.getAllAvailableProperties();
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
 
-      // Auto-pick logged-in owner's first property if available
       if (user && allProps.length > 0 && posterDraft.selectedPropId === 'BG-101') {
         const ownProp = allProps.find((p) => p.ownerId === user.uid);
         if (ownProp) {
@@ -794,12 +805,10 @@
           </label>
         </div>
 
-        <!-- Live Scannable A4 Gate Poster Preview -->
         <div class="a4-poster-stage-frame" id="qrLivePosterMount">
           ${this.buildA4GatePosterMarkup()}
         </div>
 
-        <!-- Export, Print & Share Controls -->
         <div class="poster-export-actions">
           <button
             type="button"
@@ -942,14 +951,12 @@
           ? { primary: '#111827', soft: '#F3F4F6', dark: '#111827' }
           : { primary: '#1B5E3A', soft: '#EBF3EE', dark: '#13221B' };
 
-      // White Paper Base & Border
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = colors.primary;
       ctx.lineWidth = 24;
       ctx.strokeRect(24, 24, W - 48, H - 48);
 
-      // Top Ribbon
       ctx.fillStyle = colors.primary;
       ctx.fillRect(24, 24, W - 48, 430);
 
@@ -965,7 +972,6 @@
       ctx.font = 'bold 42px sans-serif';
       ctx.fillText((posterDraft.subHeadline || '').slice(0, 44), W / 2, 365);
 
-      // Price Badge
       ctx.fillStyle = colors.soft;
       ctx.beginPath();
       ctx.roundRect(W / 2 - 330, 505, 660, 108, 54);
@@ -978,7 +984,6 @@
       ctx.font = '900 56px sans-serif';
       ctx.fillText(posterDraft.priceBadge || '', W / 2, 578);
 
-      // Highlights & Location
       ctx.fillStyle = '#1F2937';
       ctx.font = 'bold 33px sans-serif';
       ctx.fillText((posterDraft.highlights || '').slice(0, 56), W / 2, 685);
@@ -987,7 +992,6 @@
       ctx.font = 'bold 35px sans-serif';
       ctx.fillText(`Location: ${posterDraft.locationText || ''}`, W / 2, 745);
 
-      // Crisp ISO V1-V10 QR Matrix in Center
       const { size, modules } = IsoQrEngine.buildMatrix(this.getScannablePropertyUrl());
       const targetBox = 560;
       const cell = Math.floor(targetBox / (size + 6));
@@ -1015,7 +1019,6 @@
       ctx.font = '900 31px sans-serif';
       ctx.fillText('SCAN QR FOR PHOTOS, MAP & CONTACT', W / 2, qrY + qrDim + 54);
 
-      // Footer
       ctx.fillStyle = '#111827';
       ctx.font = 'bold 36px sans-serif';
       const footerLine =
@@ -1054,5 +1057,10 @@
   };
 
   window.BhumiToolsHub = BhumiToolsHub;
-  document.addEventListener('DOMContentLoaded', () => BhumiToolsHub.init());
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiToolsHub.init());
+  } else {
+    BhumiToolsHub.init();
+  }
 })(window);
