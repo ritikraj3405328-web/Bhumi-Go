@@ -1,71 +1,69 @@
 /* ==========================================================================
-   BHUMI-GO MASTER DESIGN SYSTEM v2.0 (BATCH 1)
-   - Exact Forest Green & Soft Sage Theme
-   - Auto Screen Fit: Mobile App Shell (<768px) + Full Responsive Desktop/Laptop (>=768px)
-   - True 60fps GPU-Accelerated Animations (translate3d + opacity, zero layout thrash)
-   - Bug-Free A4 Print / PDF Engine (Fixes Android Chrome blank white print bug)
+   BHUMI-GO MASTER DESIGN SYSTEM (v3.0 — UNCUT)
+   - Forest Green (#1B5E3A) & Soft Sage (#F4F7F5) Exact UI Architecture
+   - Zero White-Screen Flash on Refresh (Root & Workspace locked to #F4F7F5)
+   - Mobile Edge-to-Edge Header Alignment (Home icon left, '+' icon right, zero squeeze)
+   - Auto-Responsive Shell: Mobile Bottom Bar (<768px) + Desktop/Laptop Sidebar (>=768px)
+   - 60fps GPU-Accelerated Transitions (transform: translate3d + opacity only)
+   - Dedicated A4 Print Isolation (@media print)
    ========================================================================== */
 
 :root {
-  /* Forest Green & Soft Sage Palette */
+  --green-primary: #1B5E3A;
+  --green-dark: #13452A;
+  --green-hover: #165031;
+  --green-accent: #2E8555;
   --bg-page: #F4F7F5;
   --bg-surface: #FFFFFF;
   --bg-sage-soft: #EBF3EE;
-  --bg-sage-card: #E4F0E9;
-  --bg-sage-hover: #D8EAE0;
-
-  --green-primary: #1B5E3A;
-  --green-dark: #13452A;
-  --green-medium: #2A7B4F;
-  --green-light: #4ADE80;
-
+  --bg-sage-hover: #DFECE4;
+  --border-subtle: #E2EBE5;
+  --border-pill: #CFE0D6;
   --text-primary: #13221B;
   --text-secondary: #52665B;
   --text-muted: #7F9287;
-  --text-inverse: #FFFFFF;
-
-  --border-subtle: #E1EBE5;
-  --border-pill: #CFE0D6;
-
   --shadow-sm: 0 2px 8px rgba(19, 34, 27, 0.04);
-  --shadow-card: 0 6px 20px rgba(19, 34, 27, 0.06);
+  --shadow-card: 0 4px 16px rgba(19, 34, 27, 0.05);
   --shadow-float: 0 12px 32px rgba(19, 34, 27, 0.14);
-
   --radius-pill: 9999px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 22px;
-
-  --nav-bottom-h: 66px;
-  --sidebar-w: 252px;
-
-  /* 60fps Cubic Bezier Curves */
+  --radius-card: 20px;
+  --sidebar-w: 248px;
   --ease-gpu: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-*, *::before, *::after {
+/* ==========================================================================
+   1. RESET & ZERO WHITE-SCREEN FLASH FOUNDATION
+   ========================================================================== */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
-  min-height: 100dvh;
+html,
+body {
   width: 100%;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100dvh;
   background-color: var(--bg-page);
   color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
-  line-height: 1.42;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
+  color: inherit;
   border: none;
   outline: none;
   background: none;
@@ -73,7 +71,12 @@ button, input, select, textarea {
 
 button {
   cursor: pointer;
-  user-select: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
 }
 
 .hidden {
@@ -81,21 +84,40 @@ button {
 }
 
 /* ==========================================================================
-   1. AUTO-RESPONSIVE LAYOUT SHELL (MOBILE, TABLET, LAPTOP & DESKTOP)
+   2. RESPONSIVE APP SHELL (MOBILE BOTTOM NAV + LAPTOP/DESKTOP SIDEBAR)
    ========================================================================== */
 .bg-app-layout {
-  display: flex;
-  min-height: 100dvh;
   width: 100%;
-  background: var(--bg-page);
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  display: flex;
+  flex-direction: column;
 }
 
-/* Desktop & Laptop Left Navigation Sidebar (>= 768px) */
 .bg-desktop-sidebar {
   display: none;
 }
 
+.bg-main-workspace {
+  flex: 1;
+  width: 100%;
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+}
+
+.bg-content-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
 @media (min-width: 768px) {
+  .bg-app-layout {
+    flex-direction: row;
+  }
+
   .bg-desktop-sidebar {
     position: fixed;
     top: 0;
@@ -104,24 +126,21 @@ button {
     width: var(--sidebar-w);
     background: var(--bg-surface);
     border-right: 1px solid var(--border-subtle);
-    padding: 20px 14px;
+    padding: 18px 14px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     z-index: 30;
   }
 
   .bg-main-workspace {
     margin-left: var(--sidebar-w);
-    flex: 1;
-    min-width: 0;
-    padding: 18px 28px 40px;
+    width: calc(100% - var(--sidebar-w));
+    padding-bottom: 36px;
   }
 
   .bg-content-container {
-    max-width: 1220px;
-    margin: 0 auto;
-    width: 100%;
+    padding: 10px 24px 0;
   }
 
   .bg-mobile-bottom-nav {
@@ -129,45 +148,29 @@ button {
   }
 }
 
-/* Mobile View (< 768px) */
-@media (max-width: 767px) {
-  .bg-main-workspace {
-    flex: 1;
-    width: 100%;
-    min-width: 0;
-    padding: 0 0 calc(var(--nav-bottom-h) + 20px);
-  }
-
-  .bg-content-container {
-    width: 100%;
-    padding: 0 15px;
-  }
-}
-
-/* Sidebar Nav Items on Desktop/Laptop */
 .sidebar-brand-box {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px 16px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 4px 6px 14px;
   margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
 }
 
 .sidebar-nav-btn {
   width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-secondary);
-  transition: transform 0.18s var(--ease-gpu), background-color 0.18s ease, color 0.18s ease;
-  will-change: transform;
+  text-align: left;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s var(--ease-gpu);
 }
 
 .sidebar-nav-btn:hover {
@@ -178,125 +181,67 @@ button {
 .sidebar-nav-btn.active {
   background: var(--green-primary);
   color: #FFFFFF;
+  font-weight: 800;
   box-shadow: 0 4px 12px rgba(27, 94, 58, 0.22);
 }
 
 /* ==========================================================================
-   2. TRUE 60FPS GPU PAGE & LAYER TRANSITIONS (ZERO WHITE SCREEN BUGS)
-   ========================================================================== */
-.bg-route-view {
-  display: none;
-  opacity: 0;
-  transform: translate3d(0, 12px, 0);
-  will-change: transform, opacity;
-}
-
-.bg-route-view.is-active {
-  display: block;
-  animation: bgRouteFadeUp 0.28s var(--ease-gpu) forwards;
-}
-
-@keyframes bgRouteFadeUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Full-Screen Slide-Over Drawer (Used for Detail, Wizard, Tools & Admin) */
-.bg-slide-stage {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-page);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  transform: translate3d(100%, 0, 0);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: transform 0.32s var(--ease-gpu), opacity 0.24s ease, visibility 0s linear 0.32s;
-  will-change: transform, opacity;
-}
-
-.bg-slide-stage.is-open {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition: transform 0.32s var(--ease-gpu), opacity 0.24s ease, visibility 0s linear 0s;
-}
-
-@media (min-width: 768px) {
-  .bg-slide-stage {
-    left: var(--sidebar-w);
-    box-shadow: -12px 0 40px rgba(19, 34, 27, 0.12);
-  }
-}
-
-/* ==========================================================================
-   3. EXACT SCREENSHOT TOP BAR, SEARCH PILL, CATEGORIES & BANNERS
+   3. TOP BAR, BRAND PILL, CIRCULAR 'G' BUTTON & RIGHT '+' BUTTON
    ========================================================================== */
 .bg-topbar {
-  height: 58px;
-  padding: 6px 15px 0;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: rgba(244, 247, 245, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 10px 0 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-}
-
-@media (min-width: 768px) {
-  .bg-topbar {
-    padding: 0 0 12px;
-    height: auto;
-  }
 }
 
 .brand-mark-pill {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   background: var(--green-primary);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(27, 94, 58, 0.24);
   flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(27, 94, 58, 0.24);
 }
 
 .top-plus-circle {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--green-primary);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(27, 94, 58, 0.26);
-  transition: transform 0.22s var(--ease-spring), background-color 0.2s ease;
-  will-change: transform;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(27, 94, 58, 0.25);
+  transition: transform 0.18s var(--ease-spring), background-color 0.18s ease;
 }
 
 .top-plus-circle:hover {
-  transform: scale(1.06);
   background: var(--green-dark);
 }
 
 .top-plus-circle:active {
-  transform: scale(0.9) rotate(90deg);
+  transform: scale(0.9);
 }
 
-/* Search Pill */
+/* ==========================================================================
+   4. PILL SEARCH BAR & CIRCULAR SAGE CATEGORY ICONS
+   ========================================================================== */
 .pill-search-bar {
-  height: 46px;
   flex: 1;
+  height: 46px;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-pill);
   border-radius: var(--radius-pill);
@@ -310,26 +255,24 @@ button {
 
 .pill-search-bar:focus-within {
   border-color: var(--green-primary);
-  box-shadow: 0 4px 16px rgba(27, 94, 58, 0.10);
+  box-shadow: 0 4px 14px rgba(27, 94, 58, 0.10);
 }
 
-/* Circular Sage Category Icons */
 .cat-circle-icon {
   width: 48px;
   height: 48px;
   border-radius: 50%;
   background: var(--bg-sage-soft);
+  border: 1.5px solid transparent;
   color: var(--green-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.22s var(--ease-spring), background-color 0.2s ease, color 0.2s ease;
-  will-change: transform;
+  transition: transform 0.18s var(--ease-spring), background-color 0.2s ease, color 0.2s ease;
 }
 
-.cat-item-btn:hover .cat-circle-icon {
-  transform: translate3d(0, -2px, 0);
-  background: var(--bg-sage-hover);
+.cat-item-btn:active .cat-circle-icon {
+  transform: scale(0.92);
 }
 
 .cat-item-btn.active .cat-circle-icon {
@@ -339,7 +282,7 @@ button {
 }
 
 /* ==========================================================================
-   4. RESPONSIVE PROPERTY GRID (1 COL MOBILE -> 2/3/4 COLS LAPTOP & DESKTOP)
+   5. RESPONSIVE PROPERTY CARDS GRID (MOBILE 1-COL, TABLET 2-COL, DESKTOP 3-COL)
    ========================================================================== */
 .responsive-cards-grid {
   display: grid;
@@ -347,39 +290,34 @@ button {
   gap: 14px;
 }
 
-@media (min-width: 600px) {
+@media (min-width: 640px) {
   .responsive-cards-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1040px) {
   .responsive-cards-grid {
     grid-template-columns: repeat(3, 1fr);
     gap: 18px;
   }
 }
 
-@media (min-width: 1360px) {
-  .responsive-cards-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-/* 60fps Property Card Lift & Tap */
 .bg-prop-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: var(--shadow-card);
-  transition: transform 0.24s var(--ease-gpu), box-shadow 0.24s var(--ease-gpu);
-  will-change: transform;
   cursor: pointer;
+  transition: transform 0.22s var(--ease-gpu), box-shadow 0.22s ease, border-color 0.22s ease;
+  will-change: transform;
 }
 
 .bg-prop-card:hover {
-  transform: translate3d(0, -4px, 0);
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--border-pill);
   box-shadow: var(--shadow-float);
 }
 
@@ -388,39 +326,91 @@ button {
 }
 
 /* ==========================================================================
-   5. 60FPS SKELETON SHIMMER (WHILE CLOUD DATA LOADS)
+   6. MOBILE BOTTOM NAVIGATION BAR (FIXED 5-TAB)
    ========================================================================== */
-.skeleton-shimmer {
-  background: linear-gradient(90deg, #EBF3EE 25%, #F6FAF8 50%, #EBF3EE 75%);
-  background-size: 200% 100%;
-  animation: bgShimmer 1.3s infinite linear;
-  border-radius: 12px;
-}
-
-@keyframes bgShimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+.bg-mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  z-index: 35;
+  box-shadow: 0 -4px 18px rgba(19, 34, 27, 0.05);
 }
 
 /* ==========================================================================
-   6. 60FPS SPRING BOTTOM SHEET & FLOATING TOAST
+   7. ROUTE VIEWS & 60FPS GPU SLIDE-OVER STAGES (ZERO WHITE SCREEN)
+   ========================================================================== */
+.bg-route-view {
+  display: none;
+  background-color: var(--bg-page);
+}
+
+.bg-route-view.is-active {
+  display: block;
+  animation: bgRouteFadeUp 0.22s var(--ease-gpu) forwards;
+}
+
+@keyframes bgRouteFadeUp {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bg-slide-stage {
+  position: fixed;
+  inset: 0;
+  background-color: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(100%, 0, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s var(--ease-gpu), visibility 0s linear 0.28s;
+  will-change: transform;
+  z-index: 50;
+}
+
+.bg-slide-stage.is-open {
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.28s var(--ease-gpu), visibility 0s linear 0s;
+}
+
+/* ==========================================================================
+   8. 60FPS BOTTOM SHEET / CENTER MODAL & FLOATING TOAST
    ========================================================================== */
 .bg-sheet-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(19, 34, 27, 0.48);
+  backdrop-filter: blur(3px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
-  z-index: 70;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+  z-index: 80;
 }
 
 .bg-sheet-backdrop.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.25s ease, visibility 0s linear 0s;
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
 }
 
 .bg-sheet-modal {
@@ -428,103 +418,104 @@ button {
   left: 0;
   right: 0;
   bottom: 0;
-  max-width: 520px;
-  margin: 0 auto;
+  max-height: 88dvh;
+  overflow-y: auto;
   background: var(--bg-surface);
   border-radius: 24px 24px 0 0;
-  padding: 12px 18px 26px;
-  transform: translate3d(0, 100%, 0);
-  transition: transform 0.34s var(--ease-gpu);
+  padding: 14px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 36px rgba(19, 34, 27, 0.18);
+  transform: translate3d(0, 105%, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s var(--ease-gpu), visibility 0s linear 0.28s;
   will-change: transform;
-  z-index: 80;
-  max-height: 86dvh;
-  overflow-y: auto;
-  box-shadow: 0 -10px 40px rgba(19, 34, 27, 0.18);
-}
-
-@media (min-width: 768px) {
-  .bg-sheet-modal {
-    bottom: auto;
-    top: 50%;
-    border-radius: 24px;
-    transform: translate3d(0, -44%, 0) scale(0.95);
-    opacity: 0;
-    pointer-events: none;
-    transition: transform 0.28s var(--ease-gpu), opacity 0.22s ease;
-  }
-
-  .bg-sheet-modal.is-open {
-    transform: translate3d(0, -50%, 0) scale(1);
-    opacity: 1;
-    pointer-events: auto;
-  }
+  z-index: 90;
+  -webkit-overflow-scrolling: touch;
 }
 
 .bg-sheet-modal.is-open {
   transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.28s var(--ease-gpu), visibility 0s linear 0s;
+}
+
+@media (min-width: 680px) {
+  .bg-sheet-modal {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 24px;
+    padding: 18px 22px 24px;
+    transform: translate3d(-50%, -44%, 0) scale(0.95);
+    opacity: 0;
+    transition: transform 0.24s var(--ease-gpu), opacity 0.2s ease, visibility 0s linear 0.24s;
+  }
+
+  .bg-sheet-modal.is-open {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 1;
+    transition: transform 0.24s var(--ease-gpu), opacity 0.2s ease, visibility 0s linear 0s;
+  }
 }
 
 .bg-toast-pill {
   position: fixed;
-  bottom: 82px;
   left: 50%;
-  transform: translate3d(-50%, 20px, 0);
+  bottom: 82px;
+  transform: translate3d(-50%, 24px, 0);
   background: #13221B;
   color: #FFFFFF;
   font-size: 12.5px;
   font-weight: 700;
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 8px 24px rgba(19, 34, 27, 0.28);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  z-index: 95;
-  white-space: nowrap;
-  transition: transform 0.25s var(--ease-gpu), opacity 0.22s ease;
-  will-change: transform, opacity;
+  transition: transform 0.24s var(--ease-gpu), opacity 0.2s ease, visibility 0s linear 0.24s;
+  z-index: 120;
+  max-width: 90vw;
+  text-align: center;
 }
 
 .bg-toast-pill.is-visible {
-  opacity: 1;
   transform: translate3d(-50%, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  transition: transform 0.24s var(--ease-gpu), opacity 0.2s ease, visibility 0s linear 0s;
 }
 
 /* ==========================================================================
-   7. MOBILE BOTTOM NAVIGATION BAR
+   9. SKELETON SHIMMER & CLEAN A4 PRINT ISOLATION
    ========================================================================== */
-.bg-mobile-bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: var(--nav-bottom-h);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border-subtle);
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 4px 4px env(safe-area-inset-bottom, 4px);
-  z-index: 40;
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #E8EFEA 25%, #F3F8F5 50%, #E8EFEA 75%);
+  background-size: 200% 100%;
+  animation: bgShimmer 1.2s infinite linear;
 }
 
-/* ==========================================================================
-   8. BUG-FREE A4 PRINT / PDF MEDIA RULES (ANDROID CHROME + DESKTOP FIX)
-   Replaces broken visibility:hidden with clean display:none root swap
-   ========================================================================== */
+@keyframes bgShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 #bhumigoPrintRoot {
   display: none;
 }
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm;
-  }
-
-  html, body {
+  body,
+  html {
     background: #FFFFFF !important;
-    height: auto !important;
-    overflow: visible !important;
   }
 
   #bhumigoAppRoot,
@@ -538,6 +529,5 @@ button {
     display: block !important;
     width: 100% !important;
     background: #FFFFFF !important;
-    color: #111827 !important;
   }
 }
