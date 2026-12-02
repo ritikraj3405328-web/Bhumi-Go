@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO SECURITY, MEDIA ARTWORK & COMPRESSION CORE (BATCH 2 — UNCUT)
+ * BHUMI-GO SECURITY, MEDIA ARTWORK & COMPRESSION CORE (BATCH 2 v3.0 — UNCUT)
  * - Strict XSS HTML/Attribute Sanitizer & Safe URL Protocol Validator
  * - Memory-Only Rate Limiter (Zero localStorage footprint)
  * - Anti-IDOR Ownership & Role Permission Checker
  * - DPDP Privacy Phone & Email Masking Utilities
  * - Built-In High-Definition Architectural SVG Artwork Generator (5 Categories)
  * - Global Image Auto-Healer (Replaces any broken/blocked <img> at 60fps)
- * - HTML5 Canvas WebP Auto-Compressor (<= 90KB for Firebase Spark Free Plan)
+ * - HTML5 Canvas WebP Auto-Compressor (<= 85KB for Firebase Spark Free Plan)
  * ============================================================================
  */
 
@@ -253,7 +253,7 @@
     },
 
     /**
-     * Compresses camera/gallery photos via offscreen Canvas to lightweight WebP/JPEG (<= 90KB)
+     * Compresses camera/gallery photos via offscreen Canvas to lightweight WebP/JPEG (<= 85KB)
      * Strips EXIF GPS location data & protects Firebase Spark 1GB Free Plan storage
      */
     compressPhotoForSparkFreePlan(file, maxWidth = 840, quality = 0.72) {
@@ -300,5 +300,10 @@
 
   window.BhumiSecurity = BhumiSecurity;
   window.BhumiMedia = BhumiMedia;
-  document.addEventListener('DOMContentLoaded', () => BhumiMedia.hydrateAllImages(document));
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiMedia.hydrateAllImages(document));
+  } else {
+    BhumiMedia.hydrateAllImages(document);
+  }
 })(window);
