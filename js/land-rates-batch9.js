@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * BHUMI-GO SEO TRAFFIC TOOLS: LAND UNIT CONVERTER & COLONY RATES (BATCH 9 — UNCUT)
- * - Registers inside window.BhumiToolsRegistry:
+ * BHUMI-GO SEO TRAFFIC TOOLS: LAND UNIT CONVERTER & COLONY RATES (BATCH 9 v2.3 — UNCUT)
+ * - Registers inside window.BhumiToolsRegistry immediately on load:
  *   1. 'unit-converter': State-Wise Land & Area Unit Converter + Plot Price Estimator
  *      (Bihar Patna/Central, North Bihar/Mithila, UP/Jharkhand, West Bengal, Delhi NCR)
  *      Calculates 8 units simultaneously: Sq.Ft, Kattha, Dhur, Dhurki, Bigha, Gaj, Decimal, Acre
@@ -136,12 +136,12 @@
     areaVal: 1,
     areaUnit: 'kattha',
     marketRate: 4500000,
-    rateBasis: 'kattha' // 'kattha' | 'sqft' | 'gaj'
+    rateBasis: 'kattha'
   };
 
   let colonyFilterState = {
     searchText: '',
-    tabMode: 'all' // 'all' | 'rental' | 'plots'
+    tabMode: 'all'
   };
 
   const BhumiLandRates = {
@@ -161,9 +161,6 @@
       };
     },
 
-    /* ========================================================================
-       TOOL 1: REGIONAL LAND UNIT CONVERTER + PLOT VALUATION ESTIMATOR
-       ======================================================================== */
     renderUnitConverterTool(workspaceEl) {
       if (!workspaceEl) return;
       const std = REGIONAL_STANDARDS[converterState.regionId] || REGIONAL_STANDARDS.bihar_central;
@@ -189,7 +186,6 @@
           <p>Apna state ya regional measurement standard chunein aur Kattha, Dhur, Bigha, Gaj, Decimal aur Sq.Ft ke beech live conversion aur plot price dekhein.</p>
         </div>
 
-        <!-- 1. State Standard & 8-Unit Live Matrix -->
         <div class="tool-work-card">
           <div class="tool-card-heading">
             <span>1. Select State / Local Lagga Standard</span>
@@ -236,7 +232,6 @@
           <div class="unit-matrix-grid-8" id="b9EightUnitsGrid"></div>
         </div>
 
-        <!-- 2. Plot Price & Valuation Estimator -->
         <div class="tool-work-card">
           <div class="tool-card-heading">
             <span>2. Plot Total Valuation Estimator</span>
@@ -293,7 +288,6 @@
           </div>
         </div>
 
-        <!-- SEO Rich FAQ Guide -->
         <div class="tool-seo-guide-box">
           <h4>Land Measurement FAQ (Patna, Bihar, UP &amp; India)</h4>
           <p>
@@ -444,9 +438,6 @@
       }
     },
 
-    /* ========================================================================
-       TOOL 2: COLONY-WISE LIVE RENT & PLOT RATE CHECKER
-       ======================================================================== */
     renderColonyRatesTool(workspaceEl) {
       if (!workspaceEl) return;
       const s = window.BhumiSecurity.sanitize;
@@ -624,5 +615,5 @@
   };
 
   window.BhumiLandRates = BhumiLandRates;
-  document.addEventListener('DOMContentLoaded', () => BhumiLandRates.init());
+  BhumiLandRates.init();
 })(window);
