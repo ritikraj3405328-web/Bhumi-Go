@@ -1,0 +1,470 @@
+/* ==========================================================================
+   BHUMI-GO BATCH 6 STYLESHEET (100% UNCUT)
+   - Unified My Listings, Saved Properties & Incoming Leads Command Hub
+   - Mobile Single-Column & Laptop/Desktop Multi-Column Auto-Fit Layout
+   - 4-Card Landlord Performance KPI Grid
+   - 15-Day Auto-Expiry Countdown & Freshness Status Badges
+   - Landlord Action Bar (Edit, Mark Rented/Sold, Re-Verify, QR Poster, Delete)
+   - Incoming Tenant/Buyer Lead Cards (Call, WhatsApp & Visit Channel Badges)
+   - Full-Screen 60fps Side-by-Side Property Comparison Matrix & Winner Highlights
+   ========================================================================== */
+
+.hub-segment-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  margin-bottom: 16px;
+  max-width: 640px;
+}
+
+.hub-seg-btn {
+  height: 36px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-gpu);
+}
+
+.hub-seg-btn:active {
+  transform: scale(0.96);
+}
+
+.hub-seg-btn.active {
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(27, 94, 58, 0.22);
+}
+
+/* ==========================================================================
+   1. LANDLORD PERFORMANCE 4-BOX KPI GRID
+   ========================================================================== */
+.landlord-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  .landlord-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+}
+
+.ll-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s var(--ease-gpu);
+}
+
+.ll-kpi-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.ll-kpi-card.primary-grad {
+  background: linear-gradient(135deg, #1B5E3A 0%, #13452A 100%);
+  color: #FFFFFF;
+  border: none;
+}
+
+.ll-kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.ll-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   2. LANDLORD FILTER STRIP & PROPERTY MANAGEMENT CARDS
+   ========================================================================== */
+.ll-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ll-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ll-status-pill {
+  height: 31px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.16s var(--ease-gpu);
+}
+
+.ll-status-pill.active {
+  background: #13221B;
+  border-color: #13221B;
+  color: #FFFFFF;
+}
+
+.ll-manage-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: transform 0.2s var(--ease-gpu), border-color 0.2s ease;
+}
+
+.ll-manage-card.is-expired {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+}
+
+.ll-manage-card.is-closed {
+  opacity: 0.82;
+  background: #F8FAFC;
+}
+
+.ll-card-top-flex {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ll-thumb-box {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-sage-soft);
+  flex-shrink: 0;
+  border: 1px solid var(--border-pill);
+  cursor: pointer;
+}
+
+.ll-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ll-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.ll-badges-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.ll-badge-live {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2.5px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+}
+
+.ll-badge-warn {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2.5px 8px;
+  border-radius: var(--radius-pill);
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.ll-badge-expired {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2.5px 8px;
+  border-radius: var(--radius-pill);
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.ll-prop-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+  cursor: pointer;
+}
+
+.ll-prop-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ll-metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg-page);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.ll-metric-cell span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ll-metric-cell strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ll-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ll-act-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--bg-sage-soft);
+  border: 1px solid var(--border-pill);
+  color: var(--green-primary);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.14s var(--ease-gpu);
+}
+
+.ll-act-btn:active {
+  transform: scale(0.94);
+}
+
+.ll-act-btn.primary {
+  background: var(--green-primary);
+  border-color: var(--green-primary);
+  color: #FFFFFF;
+}
+
+.ll-act-btn.warn {
+  background: #FEF3C7;
+  border-color: #FDE68A;
+  color: #92400E;
+}
+
+.ll-act-btn.danger {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #DC2626;
+}
+
+/* ==========================================================================
+   3. INCOMING LEADS & INQUIRIES FEED CARDS
+   ========================================================================== */
+.lead-inquiry-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lead-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lead-channel-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sage-soft);
+  color: var(--green-primary);
+  text-transform: uppercase;
+}
+
+.lead-channel-pill.whatsapp {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.lead-channel-pill.visit {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.lead-seeker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lead-seeker-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--green-primary);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   4. FULL-SCREEN 60FPS SIDE-BY-SIDE COMPARE MATRIX (#stageCompareMount)
+   ========================================================================== */
+.compare-matrix-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compare-hero-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.cmp-prop-header-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-pill);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-prop-header-card img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+}
+
+@media (min-width: 768px) {
+  .cmp-prop-header-card img {
+    height: 175px;
+  }
+}
+
+.cmp-prop-head-body {
+  padding: 11px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.cmp-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.cmp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cmp-row:last-child {
+  border-bottom: none;
+}
+
+.cmp-row-label {
+  grid-column: 1 / -1;
+  background: var(--bg-page);
+  padding: 6px 13px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.cmp-cell {
+  padding: 10px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.cmp-cell:last-child {
+  border-right: none;
+}
+
+.cmp-cell.winner {
+  background: #F0FDF4;
+  color: var(--green-primary);
+  font-weight: 800;
+}
+
+.cmp-winner-tag {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: var(--green-primary);
+  color: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  margin-top: 3px;
+}
