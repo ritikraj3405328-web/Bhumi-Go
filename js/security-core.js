@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * BHUMI-GO SECURITY, MEDIA & AUTOMATIC ERROR DIAGNOSTIC CORE (v3.4 — UNCUT)
+ * BHUMI-GO SECURITY, MEDIA & AUTOMATIC ERROR DIAGNOSTIC CORE (v3.6 — UNCUT)
  * - Global Automatic Error Catcher & Root-Cause Analyzer (404 Assets, JS Runtime,
  *   Unhandled Promises, Firebase Auth/Firestore & Cloudflare /api/* Errors)
  * - Floating Live Error Pill + Full Error Inspector Sheet + 1-Tap Copy Report
- * - Clean XSS HTML/Attribute Sanitizer (Preserves '/' cleanly without &#x2F;)
+ * - Clean XSS HTML/Attribute Sanitizer (Decodes legacy &#x2F; & preserves '/')
  * - Memory-Only Rate Limiter (Zero localStorage footprint)
  * - Built-In High-Definition Architectural SVG Artwork Generator (5 Categories)
  * - HTML5 Canvas WebP Auto-Compressor (<= 85KB for Firebase Spark Free Plan)
@@ -19,9 +19,6 @@
   const capturedErrors = [];
   const MAX_ERROR_LOGS = 25;
 
-  /* ==========================================================================
-     1. AUTOMATIC ERROR ROOT-CAUSE ANALYZER & LIVE INSPECTOR
-     ========================================================================== */
   function diagnoseRootCause(category, rawMessage, sourceFile) {
     const msg = String(rawMessage || '').toLowerCase();
     const src = String(sourceFile || '');
@@ -278,13 +275,11 @@
     };
   }
 
-  /* ==========================================================================
-     2. XSS SANITIZER, RATE LIMITER & DPDP PRIVACY UTILITIES
-     ========================================================================== */
   const BhumiSecurity = {
     sanitize(val) {
       if (val === null || val === undefined) return '';
       return String(val)
+        .replace(/&#x2F;/gi, '/')
         .replace(/&(?!(amp|lt|gt|quot|#x27);)/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -339,9 +334,6 @@
     }
   };
 
-  /* ==========================================================================
-     3. ARCHITECTURAL SVG ARTWORK GENERATOR & WEBP COMPRESSOR
-     ========================================================================== */
   const BhumiMedia = {
     getArtworkDataUri(category = 'all', subtitle = 'Direct Owner • 0% Brokerage') {
       const cacheKey = `${category}::${subtitle}`;
