@@ -2,6 +2,7 @@
  * ============================================================================
  * BHUMI-GO LANDLORD COMMAND CENTER, 15-DAY EXPIRY & SAVED/COMPARE HUB (BATCH 6 — UNCUT)
  * - Renders inside #listingsViewMount (Tab 2: "My Listings & Saved")
+ * - Fixes 0ms Session Hint & 5G DOMContentLoaded Race Condition (Never stalls at 0)
  * - Real-Time Firestore Cloud Streams:
  *   1. Owner's Properties (properties where ownerId == user.uid, including expired/rented)
  *   2. Owner's Incoming Tenant/Buyer Leads (leads where ownerId == user.uid)
@@ -28,9 +29,13 @@
   let unsubOwnerProps = null;
   let unsubOwnerLeads = null;
   let currentBoundUid = null;
+  let retryStreamTimer = null;
+  let hubInitialized = false;
 
   const BhumiLandlordHub = {
     init() {
+      if (hubInitialized) return;
+      hubInitialized = true;
       this.hookIntoHomeFeedCompare();
       this.bindRouterAndAuth();
       this.renderHub();
@@ -51,6 +56,8 @@
       if (window.BhumiRouter) {
         window.BhumiRouter.onTabChange((tabName) => {
           if (tabName === 'listings') {
+            const u = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+            if (u) this.attachOwnerFirestoreStreams(u.uid);
             this.renderHub();
           }
         });
@@ -61,6 +68,14 @@
           }
         });
       }
+
+      document.querySelectorAll('[data-nav="listings"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const u = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+          if (u) this.attachOwnerFirestoreStreams(u.uid);
+          this.renderHub();
+        });
+      });
 
       if (window.BhumiCloud) {
         window.BhumiCloud.onAuthStateChange((user) => {
@@ -77,14 +92,21 @@
           if (currentBoundUid !== user.uid) {
             currentBoundUid = user.uid;
             activeHubTab = 'mylistings';
-            this.attachOwnerFirestoreStreams(user.uid);
           }
+          this.attachOwnerFirestoreStreams(user.uid);
           this.renderHub();
         });
+
+        const existingUser = window.BhumiCloud.getUser();
+        if (existingUser) {
+          currentBoundUid = existingUser.uid;
+          this.attachOwnerFirestoreStreams(existingUser.uid);
+        }
       }
     },
 
     detachFirestoreStreams() {
+      clearTimeout(retryStreamTimer);
       if (typeof unsubOwnerProps === 'function') {
         unsubOwnerProps();
         unsubOwnerProps = null;
@@ -96,9 +118,22 @@
     },
 
     attachOwnerFirestoreStreams(uid) {
-      this.detachFirestoreStreams();
+      if (!uid) return;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      if (!db || !uid) return;
+
+      // Wait until Firestore SDK is ready before attaching snapshot listeners
+      if (!db) {
+        clearTimeout(retryStreamTimer);
+        retryStreamTimer = setTimeout(() => this.attachOwnerFirestoreStreams(uid), 350);
+        return;
+      }
+
+      if (currentBoundUid === uid && unsubOwnerProps && unsubOwnerLeads) {
+        return;
+      }
+
+      this.detachFirestoreStreams();
+      currentBoundUid = uid;
 
       // 1. Real-time stream of ALL properties owned by this user
       unsubOwnerProps = db
@@ -116,7 +151,16 @@
               this.renderHub();
             }
           },
-          () => {}
+          (err) => {
+            if (window.BhumiDiagnostics) {
+              window.BhumiDiagnostics.record(
+                'MY_LISTINGS_STREAM',
+                err && err.message ? err.message : 'Owner listings fetch error',
+                err && err.code ? `Code: ${err.code}` : '',
+                'js/landlord-saved-batch6.js'
+              );
+            }
+          }
         );
 
       // 2. Real-time stream of ALL incoming leads for this owner's properties
@@ -623,6 +667,8 @@
               ? '💬 WhatsApp Inquiry'
               : ld.channel === 'visit'
               ? '📅 Site Visit Request'
+              : ld.channel === 'qr_gate_scan'
+              ? '📱 QR Gate Scan'
               : '📞 Direct Phone Call';
 
           const dateLabel = ld.createdAt
@@ -734,7 +780,6 @@
       mount.innerHTML = `
         <div class="compare-matrix-shell">
 
-          <!-- Top Visual Comparison Cards -->
           <div class="compare-hero-cards">
             <div class="cmp-prop-header-card">
               <img src="${img1}" alt="${s(p1.title)}" />
@@ -765,7 +810,6 @@
             </div>
           </div>
 
-          <!-- Parameter-by-Parameter Comparison Table -->
           <div class="cmp-table-card">
             <div class="cmp-row">
               <div class="cmp-row-label">Monthly Rent / Total Price</div>
@@ -834,7 +878,6 @@
               .join('')}
           </div>
 
-          <!-- Share Comparison on WhatsApp -->
           <button
             type="button"
             class="bg-cta-green"
@@ -872,5 +915,10 @@
   };
 
   window.BhumiLandlordHub = BhumiLandlordHub;
-  document.addEventListener('DOMContentLoaded', () => BhumiLandlordHub.init());
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => BhumiLandlordHub.init());
+  } else {
+    BhumiLandlordHub.init();
+  }
 })(window);
