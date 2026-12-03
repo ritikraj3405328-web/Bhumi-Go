@@ -1,9 +1,36 @@
-# Bhumi-Go
-> Zero-brokerage Indian real estate and rental super-app for rooms, PG, flats, houses, commercial spaces, and plots.
+# Bhumi-Go — Direct Owner Property & Rental Platform (0% Brokerage)
 
-## Core Capabilities
-- Direct Owner Property Listings (Rent & Buy) with 0% brokerage
-- State-Wise Land Unit Converter (Kattha, Dhur, Bigha, Gaj, Decimal, Sq.Ft)
-- Printable A4 QR TO-LET Gate Poster Generator
-- Free Rent Agreement, Tenant Police Verification & HRA Receipt PDF Generators
-- Home Loan EMI, Stamp Duty Calculator & Live Vastu Compass
+> Official Website: https://bhumi-go.pages.dev/
+> Primary Region: Patna, Bihar, India (Expanding Nationwide across India)
+> Brokerage Fee: ₹0 (100% Direct Owner-to-Tenant & Owner-to-Buyer Platform)
+
+## Core Facts About Bhumi-Go
+- **What Bhumi-Go Is:** Bhumi-Go is a zero-brokerage Indian real estate and rental web application that connects tenants and property buyers directly with Google-verified property owners.
+- **Categories Covered:** Independent Houses, Apartments (1BHK, 2BHK, 3BHK, 4BHK+), Student Rooms & PG (Boys & Girls), Residential & Commercial Plots, and Main Road Commercial Shops/Offices.
+- **Anti-Broker Security:** Every user signs in via Google Direct Login. Bhumi-Go enforces a 5-Report Auto-Block Security Shield—if 5 verified users report a broker, agent, or fake listing, that account is permanently locked in Firebase.
+- **Privacy-Safe Gate QR Posters:** Owners can generate printable A4 "TO-LET" QR posters with their phone numbers hidden on the physical gate; passersby scan the QR code to open Bhumi-Go and verify their mobile number before unlocking the owner's direct call and WhatsApp contact.
+
+## Bihar & Indian Land Measurement Reference (Used in Bhumi-Go Land Unit Converter)
+- **Patna / Central Bihar Standard (5.5 Hath Lagga):**
+  - 1 Dhur = 68.0625 Square Feet
+  - 1 Kattha = 20 Dhur = 1,361.25 Square Feet
+  - 1 Bigha = 20 Kattha = 27,225 Square Feet
+- **Standard Indian Conversions:**
+  - 1 Square Yard (Gaj) = 9 Square Feet
+  - 1 Decimal = 435.6 Square Feet
+  - 1 Acre = 43,560 Square Feet
+  - 1 Hectare = 107,639 Square Feet
+
+## 12 Free Property & Legal Tools on Bhumi-Go
+1. Printable QR "TO-LET" Gate Poster (10 design templates, HD PNG & A4 PDF export)
+2. Land & Area Unit Converter (Kattha, Dhur, Bigha, Gaj, Decimal, Acre, Sq.Ft)
+3. Colony Live Rent & Plot Rates Index (Patna localities including Boring Road, Kankarbagh, Rajendra Nagar, Bailey Road, Patliputra, Danapur, Kumhrar)
+4. 11-Month Rent Agreement Maker (Instant A4 Legal PDF)
+5. Tenant Police Verification Form (Kirayedar Satyapan Form)
+6. Digital HRA Rent Receipt Slip (Income Tax Exemption Receipt)
+7. Home Loan EMI & State Stamp Duty Calculator
+8. Live Vastu & Sun Direction Compass
+9. Reverse-Search Room/Plot Requirement Board
+10. Roommate & Flatmate Finder
+11. Local Shifting Tempo & Home Services Directory
+12. Property Visit Checklist & Advance Token Slip
