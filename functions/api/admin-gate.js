@@ -1,9 +1,9 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate (v3.7 — UNCUT)
- * - Verifies Firebase Auth ID Token via Official Firebase Identity Toolkit API
- *   (Fixes HTTP 401 "Unauthorized Google Account" caused by OAuth2 tokeninfo)
- * - Validates Master Admin Email & Passcode against encrypted Cloudflare Secrets
+ * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/admin-gate (v3.8 — UNCUT)
+ * - Auto-strips accidental quotes ("..." / '...') & whitespace from Cloudflare
+ *   Secrets (MASTER_ADMIN_EMAIL & MASTER_ADMIN_PASSCODE)
+ * - Dual Firebase Token Verification (Identity Toolkit + Google SecureToken)
  * - Enforces Tamper-Proof 5-Attempt Lockout (30-minute cooldown) via HMAC Cookie
  * - Issues Signed HttpOnly Session Proof on Successful Verification
  * ============================================================================
@@ -12,6 +12,14 @@
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 1800; // 30 minutes
 const COOKIE_NAME = 'bg_admin_gate_state';
+
+function cleanSecretString(raw) {
+  if (raw === null || raw === undefined) return '';
+  return String(raw)
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .trim();
+}
 
 function parseFlexibleConfig(rawSecret) {
   if (!rawSecret || typeof rawSecret !== 'string') return null;
@@ -27,7 +35,7 @@ function parseFlexibleConfig(rawSecret) {
   try {
     const jsonified = cleaned
       .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
-      .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s:/g, '$1"$2":')
+      .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
       .replace(/'([^'\\]*(\\.[^'\\]*)*)'/g, '"$1"')
       .replace(/,\s*}/g, '}');
     return JSON.parse(jsonified);
@@ -103,33 +111,56 @@ async function decodeSignedState(secret, rawCookie) {
 }
 
 /**
- * Verifies Firebase Auth ID Token using official Firebase Identity Toolkit REST API
+ * Dual-Verification for Firebase Auth ID Token (Identity Toolkit + TokenInfo Fallback)
  */
-async function verifyFirebaseAuthIdToken(idToken, firebaseApiKey) {
-  if (!idToken || typeof idToken !== 'string' || !firebaseApiKey) return null;
+async function verifyFirebaseAuthIdToken(idToken, firebaseApiKey, expectedProjectId) {
+  if (!idToken || typeof idToken !== 'string') return null;
 
-  try {
-    const res = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken })
+  // Method 1: Official Firebase Identity Toolkit accounts:lookup
+  if (firebaseApiKey) {
+    try {
+      const res = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken })
+        }
+      );
+
+      if (res.ok) {
+        const data = await res.json();
+        const userRec = Array.isArray(data.users) && data.users.length > 0 ? data.users[0] : null;
+        if (userRec && userRec.email && userRec.disabled !== true) {
+          return {
+            uid: String(userRec.localId || ''),
+            email: String(userRec.email || '').toLowerCase().trim()
+          };
+        }
       }
-    );
-
-    if (!res.ok) return null;
-    const data = await res.json();
-    const userRec = Array.isArray(data.users) && data.users.length > 0 ? data.users[0] : null;
-    if (!userRec || !userRec.email || userRec.disabled === true) return null;
-
-    return {
-      uid: String(userRec.localId || ''),
-      email: String(userRec.email || '').toLowerCase().trim()
-    };
-  } catch (e) {
-    return null;
+    } catch (e) {}
   }
+
+  // Method 2: Fallback Google TokenInfo Verification
+  try {
+    const res2 = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+    );
+    if (res2.ok) {
+      const claims = await res2.json();
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (Number(claims.exp || 0) > nowSec && claims.email) {
+        if (!expectedProjectId || claims.aud === expectedProjectId) {
+          return {
+            uid: String(claims.user_id || claims.sub || ''),
+            email: String(claims.email || '').toLowerCase().trim()
+          };
+        }
+      }
+    }
+  } catch (e) {}
+
+  return null;
 }
 
 export async function onRequestPost(context) {
@@ -144,30 +175,23 @@ export async function onRequestPost(context) {
 
   try {
     const signingSecret =
-      env && env.SESSION_SIGNING_SECRET
-        ? String(env.SESSION_SIGNING_SECRET)
-        : 'bhumigo-default-edge-signing-key-2026';
+      cleanSecretString(env && env.SESSION_SIGNING_SECRET) ||
+      'bhumigo-default-edge-signing-key-2026';
 
-    const expectedEmail =
-      env && env.MASTER_ADMIN_EMAIL
-        ? String(env.MASTER_ADMIN_EMAIL).toLowerCase().trim()
-        : '';
-
-    const expectedPasscode =
-      env && env.MASTER_ADMIN_PASSCODE
-        ? String(env.MASTER_ADMIN_PASSCODE).trim()
-        : '';
+    const expectedEmail = cleanSecretString(env && env.MASTER_ADMIN_EMAIL).toLowerCase();
+    const expectedPasscode = cleanSecretString(env && env.MASTER_ADMIN_PASSCODE);
 
     const parsedFb = parseFlexibleConfig(env && env.FIREBASE_WEB_CONFIG ? String(env.FIREBASE_WEB_CONFIG) : '');
     const firebaseApiKey = parsedFb && parsedFb.apiKey ? String(parsedFb.apiKey).trim() : '';
+    const expectedProjectId = parsedFb && parsedFb.projectId ? String(parsedFb.projectId).trim() : '';
 
-    if (!expectedEmail || !expectedPasscode || !firebaseApiKey) {
+    if (!expectedEmail || !expectedPasscode) {
       return new Response(
         JSON.stringify({
           ok: false,
           locked: false,
           message:
-            'Cloudflare Secrets mein FIREBASE_WEB_CONFIG, MASTER_ADMIN_EMAIL aur MASTER_ADMIN_PASSCODE save karke Redeploy karein.'
+            'Cloudflare Dashboard > Settings > Variables and Secrets mein MASTER_ADMIN_EMAIL aur MASTER_ADMIN_PASSCODE save karke Retry Deployment karein.'
         }),
         { status: 503, headers: baseHeaders }
       );
@@ -192,15 +216,15 @@ export async function onRequestPost(context) {
 
     const body = await request.json().catch(() => ({}));
     const idToken = String(body.idToken || '').trim();
-    const passcode = String(body.passcode || '').trim();
+    const passcode = cleanSecretString(body.passcode);
 
-    const verifiedGoogle = await verifyFirebaseAuthIdToken(idToken, firebaseApiKey);
+    const verifiedGoogle = await verifyFirebaseAuthIdToken(idToken, firebaseApiKey, expectedProjectId);
     if (!verifiedGoogle) {
       return new Response(
         JSON.stringify({
           ok: false,
           locked: false,
-          message: 'Google session expire ho gaya hai — ek baar Sign Out karke dobara Google se login karein.'
+          message: 'Google ID Token verify nahi ho paya — ek baar Sign Out karke dobara Google se login karein.'
         }),
         { status: 401, headers: baseHeaders }
       );
@@ -226,6 +250,10 @@ export async function onRequestPost(context) {
         `${COOKIE_NAME}=${signedCookieVal}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${LOCKOUT_SECONDS}`
       );
 
+      const exactReason = !emailMatch
+        ? `Cloudflare Secret MASTER_ADMIN_EMAIL (${expectedEmail.slice(0, 3)}***) aapke Gmail (${verifiedGoogle.email}) se match nahi kar raha (${attemptsLeft} attempts left).`
+        : `Galat Security Passcode! Cloudflare Secret MASTER_ADMIN_PASSCODE check karein (${attemptsLeft} attempts left).`;
+
       return new Response(
         JSON.stringify({
           ok: false,
@@ -233,9 +261,7 @@ export async function onRequestPost(context) {
           attemptsLeft,
           message: shouldLock
             ? '🚫 5/5 galat attempts! Security ke liye Master Admin Gate 30 minute ke liye lock kar diya gaya hai.'
-            : !emailMatch
-            ? `Unauthorized Google Account (${verifiedGoogle.email}). Sirf Master Admin Gmail allowed hai (${attemptsLeft} attempts left).`
-            : `Galat Security Passcode! (${attemptsLeft} attempts left).`
+            : exactReason
         }),
         { status: shouldLock ? 429 : 401, headers }
       );
@@ -275,4 +301,4 @@ export async function onRequestPost(context) {
       { status: 500, headers: baseHeaders }
     );
   }
-}u
+}
