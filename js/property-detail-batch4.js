@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO PROPERTY DETAIL PAGE, QR VISITOR UNLOCK GATE, DIRECT MESSAGE,
- * 5-REPORT PERMANENT AUTO-BLOCK & 5-SHARE TOP FEATURED ENGINE (v3.4 — UNCUT)
- * - QR Code Scan Visitor Contact Unlock Gate:
- *   Anyone scanning the owner's QR poster lands here; owner's mobile stays
- *   protected until visitor enters their own 10-digit mobile number + name,
- *   which logs a verified QR Lead to Firestore for the owner and immediately
- *   unlocks Direct Call & WhatsApp buttons for the visitor!
- * - Fixes Sticky Bottom Footer Cut-Off Across Mobile, Laptop & Desktop
+ * BHUMI-GO PROPERTY DETAIL PAGE, DIRECT FIRESTORE QR DEEP-LINK LOADER,
+ * QR VISITOR UNLOCK GATE, DIRECT MESSAGE & 5-REPORT AUTO-BLOCK (v3.9 — UNCUT)
+ * - Direct Firestore Document Fetch on QR Scan (#home/detail/BG-365):
+ *   Waits for Cloudflare Edge + Firebase SDK bootstrap on 5G and fetches
+ *   any user-posted property directly from Firestore 'properties/{id}' so
+ *   scanning a Gate QR Poster ALWAYS opens the exact posted listing!
+ * - QR Code Scan Visitor Contact Unlock Gate (Privacy-Safe Lead Capture)
+ * - Fixed Sticky Bottom Footer Across Mobile, Laptop & Desktop
  * - Direct In-App Message ("💬 Message Owner") + 5-Report Permanent Firebase Lock
  * ============================================================================
  */
@@ -20,7 +20,7 @@
   let lightboxOpen = false;
   let detailInitialized = false;
 
-  // Ephemeral session unlock for walk-in QR code scanners (keyed by propId -> { name, mobile })
+  const detailLocalCache = new Map();
   const qrUnlockedVisitors = new Map();
 
   const BhumiDetailPage = {
@@ -45,7 +45,7 @@
 
     open(propId) {
       if (!propId) return;
-      const cleanId = String(propId).split('?')[0];
+      const cleanId = decodeURIComponent(String(propId)).split('?')[0].trim();
       activePropId = cleanId;
       activeSlideIndex = 0;
       this.renderDetailView(cleanId);
@@ -53,11 +53,17 @@
     },
 
     getProperty(propId) {
-      const cleanId = String(propId || '').split('?')[0];
+      const cleanId = decodeURIComponent(String(propId || '')).split('?')[0].trim();
+      if (!cleanId) return null;
+
       if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getPropertyById === 'function') {
-        return window.BhumiHomeFeed.getPropertyById(cleanId);
+        const fromFeed = window.BhumiHomeFeed.getPropertyById(cleanId);
+        if (fromFeed) {
+          detailLocalCache.set(cleanId, fromFeed);
+          return fromFeed;
+        }
       }
-      return null;
+      return detailLocalCache.get(cleanId) || null;
     },
 
     getPhotoList(prop) {
@@ -79,27 +85,105 @@
       return qrUnlockedVisitors.has(propId);
     },
 
-    renderDetailView(propId) {
-      const prop = this.getProperty(propId);
+    /**
+     * Fetches a user-posted property directly from Firestore when opened via QR scan / link
+     */
+    async fetchPropertyFromCloudWithRetry(cleanId, attempt = 0) {
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+
+      if (!db) {
+        if (attempt < 32) {
+          setTimeout(() => {
+            if (activePropId === cleanId) {
+              this.fetchPropertyFromCloudWithRetry(cleanId, attempt + 1);
+            }
+          }, 250);
+        } else {
+          this.renderNotFoundState(cleanId);
+        }
+        return;
+      }
+
+      try {
+        const snap = await db.collection('properties').doc(cleanId).get();
+        if (snap.exists) {
+          const propObj = { id: snap.id, ...snap.data() };
+          detailLocalCache.set(cleanId, propObj);
+
+          if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.injectSingleProperty === 'function') {
+            window.BhumiHomeFeed.injectSingleProperty(propObj);
+          }
+
+          // Increment property views counter silently
+          try {
+            const FieldValue = window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue;
+            if (FieldValue && typeof FieldValue.increment === 'function') {
+              db.collection('properties').doc(cleanId).update({
+                viewsCount: FieldValue.increment(1)
+              }).catch(() => {});
+            }
+          } catch (e) {}
+
+          if (activePropId === cleanId) {
+            this.renderDetailView(cleanId);
+          }
+        } else {
+          this.renderNotFoundState(cleanId);
+        }
+      } catch (err) {
+        if (attempt < 4) {
+          setTimeout(() => this.fetchPropertyFromCloudWithRetry(cleanId, attempt + 1), 400);
+        } else {
+          this.renderNotFoundState(cleanId);
+        }
+      }
+    },
+
+    renderNotFoundState(cleanId) {
+      const mount = document.getElementById('stageDetailMount');
+      const footerMount = document.getElementById('stageDetailLeadFooter');
+      if (footerMount) footerMount.innerHTML = '';
+      if (!mount) return;
+
+      const s = window.BhumiSecurity.sanitize;
+      mount.innerHTML = `
+        <div class="bg-empty-box">
+          <div class="bg-empty-icon">🏡</div>
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Property (${s(cleanId)}) Not Found</h3>
+          <p style="font-size:12.5px;color:#52665B;margin-bottom:14px;">Yeh listing ab available nahi hai, delete ho chuki hai, ya owner ne close kar di hai.</p>
+          <button type="button" class="bg-cta-green" onclick="BhumiRouter.closeTopOverlay()">Back to Explore</button>
+        </div>
+      `;
+    },
+
+    renderDetailView(rawPropId) {
+      const cleanId = decodeURIComponent(String(rawPropId || '')).split('?')[0].trim();
+      const prop = this.getProperty(cleanId);
       const mount = document.getElementById('stageDetailMount');
       const footerMount = document.getElementById('stageDetailLeadFooter');
       const headerTitle = document.getElementById('stageDetailHeaderTitle');
       const headerActions = document.getElementById('stageDetailHeaderActions');
 
       if (!mount) return;
+      activePropId = cleanId;
+
       if (!prop) {
+        if (headerTitle) headerTitle.textContent = `${cleanId} • Loading...`;
+        if (headerActions) headerActions.innerHTML = '';
+        if (footerMount) footerMount.innerHTML = '';
         mount.innerHTML = `
-          <div class="bg-empty-box">
-            <div class="bg-empty-icon">🏡</div>
-            <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Property Not Found</h3>
-            <p style="font-size:12.5px;color:#52665B;margin-bottom:14px;">Yeh listing ab available nahi hai ya suspend ho chuki hai.</p>
-            <button type="button" class="bg-cta-green" onclick="BhumiRouter.closeTopOverlay()">Back to Explore</button>
+          <div class="detail-page-shell">
+            <div class="skeleton-shimmer" style="height:230px;border-radius:22px;"></div>
+            <div class="skeleton-shimmer" style="height:120px;border-radius:20px;"></div>
+            <div style="text-align:center;font-size:12.5px;font-weight:700;color:#1B5E3A;padding:8px;">
+              🔍 Loading Listing <strong>${window.BhumiSecurity.sanitize(cleanId)}</strong> from Bhumi-Go Cloud...
+            </div>
           </div>
         `;
+        this.fetchPropertyFromCloudWithRetry(cleanId, 0);
         return;
       }
 
-      activePropId = prop.id;
       const s = window.BhumiSecurity.sanitize;
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const isOwn = Boolean(user && prop.ownerId === user.uid);
@@ -193,7 +277,6 @@
         .slice(0, 2)
         .toUpperCase();
 
-      // QR Visitor Unlock Box (Shown when visitor has not unlocked owner contact yet)
       const qrVisitorGateHTML = !isUnlocked
         ? `
           <div class="qr-visitor-unlock-card" id="qrVisitorUnlockBox">
@@ -236,7 +319,6 @@
       mount.innerHTML = `
         <div class="detail-page-shell">
 
-          <!-- 1. MULTI-PHOTO GALLERY -->
           <div class="detail-gallery-box">
             <div class="detail-gallery-track" id="detailGalleryTrack" onscroll="BhumiDetailPage.onGalleryScroll()">
               ${photos
@@ -268,7 +350,6 @@
             }
           </div>
 
-          <!-- 2. PRICE, TITLE & VIRAL 5-SHARE BUTTON -->
           <div class="detail-info-card">
             <div class="detail-price-header">
               <div class="detail-big-price">${s(prop.priceText)}<small>${s(prop.priceUnit || '')}</small></div>
@@ -302,10 +383,8 @@
             }
           </div>
 
-          <!-- 3. QR VISITOR CONTACT UNLOCK GATE (IF NOT UNLOCKED YET) -->
           ${qrVisitorGateHTML}
 
-          <!-- 4. PROPERTY SPECIFICATIONS MATRIX -->
           <div class="detail-info-card">
             <div class="detail-sec-heading">
               <span>Property Specifications</span>
@@ -342,7 +421,6 @@
 
           ${landBreakdownHTML}
 
-          <!-- 5. DESCRIPTION & FACILITIES -->
           <div class="detail-info-card">
             <div class="detail-sec-heading"><span>About This Property</span></div>
             <p class="detail-desc-para">${s(prop.description)}</p>
@@ -367,7 +445,6 @@
             </div>
           </div>
 
-          <!-- 6. DIRECT OWNER CARD (WITH IN-APP MESSAGE + WHATSAPP + CALL) -->
           <div class="detail-owner-card">
             <div class="detail-owner-top">
               <div class="detail-owner-avatar">${ownerInitials}</div>
@@ -438,7 +515,6 @@
             </div>
           </div>
 
-          <!-- 7. 5-REPORT ANTI-BROKER / AGENT / OWNER AUTO-BLOCK SHIELD -->
           ${
             !isOwn
               ? `<button
@@ -453,7 +529,6 @@
         </div>
       `;
 
-      // Fixed Bottom Sticky Lead Footer (Zero Cut-Off on Mobile, Laptop & Desktop)
       if (footerMount) {
         footerMount.innerHTML = `
           <div class="detail-sticky-lead-footer">
@@ -488,9 +563,6 @@
       }
     },
 
-    /* ========================================================================
-       2. QR VISITOR UNLOCK HANDLER (SAVES VISITOR LEAD & REVEALS OWNER NUMBER)
-       ======================================================================== */
     async submitQrVisitorUnlock(e, propId) {
       e.preventDefault();
       const prop = this.getProperty(propId);
@@ -514,7 +586,6 @@
       this.renderDetailView(prop.id);
       window.BhumiRouter.showToast('✓ Owner Call & WhatsApp Number Unlocked!');
 
-      // Also save QR Scan Lead to Firestore if user is signed in
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
       if (user && db) {
@@ -548,9 +619,6 @@
       window.BhumiCloud.openGoogleLoginSheet(() => this.renderDetailView(propId));
     },
 
-    /* ========================================================================
-       3. GALLERY SWIPE & FULLSCREEN LIGHTBOX
-       ======================================================================== */
     onGalleryScroll() {
       const track = document.getElementById('detailGalleryTrack');
       const counter = document.getElementById('detailPhotoCounter');
@@ -611,9 +679,6 @@
       }
     },
 
-    /* ========================================================================
-       4. DIRECT IN-APP MESSAGING, CALL & WHATSAPP LEADS
-       ======================================================================== */
     startInAppMessage(propId, autoBookVisit = false) {
       if (window.BhumiMessagesVisits && typeof window.BhumiMessagesVisits.openOrCreateThreadForProperty === 'function') {
         window.BhumiMessagesVisits.openOrCreateThreadForProperty(propId, autoBookVisit);
@@ -693,9 +758,6 @@
       }
     },
 
-    /* ========================================================================
-       5. 5-REPORT PERMANENT FIREBASE LOCK ENGINE (BROKER / AGENT / OWNER)
-       ======================================================================== */
     openReportBrokerModal(propId) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       if (!user) {
@@ -861,9 +923,6 @@
       }
     },
 
-    /* ========================================================================
-       6. 1-TAP VIRAL "STATUS CARD" GENERATOR
-       ======================================================================== */
     openStatusCardModal(propId) {
       const prop = this.getProperty(propId);
       if (!prop) return;
