@@ -1,12 +1,13 @@
 /**
  * ============================================================================
- * BHUMI-GO MORE FEATURES HUB & 10-DESIGN QR GATE POSTER ENGINE (BATCH 8 v3.7 — UNCUT)
+ * BHUMI-GO MORE FEATURES HUB & 10-DESIGN QR GATE POSTER ENGINE (BATCH 8 v3.8 — UNCUT)
+ * - Strictly Shows ONLY the Logged-In Owner's Own Posted Properties/Rooms
+ *   (Queries Firestore properties where ownerId == user.uid directly; NEVER
+ *   shows dummy sample listings BG-101..BG-110 in the QR Poster selector)
+ * - Clean, Crisp Typography & Proper Spacing Across All Cards & Posters
  * - 10 Distinct QR Poster Designs with Different Emojis, Background Colors,
  *   Gradients & Card Frame Styles
- * - Owner-Only Property Filter: Shows ONLY the logged-in user's own posted
- *   properties/rooms so they never have to hunt through dummy sample listings
- * - Multi-Line Word-Wrapped & Auto-Fitted 1240x1754 HD PNG Export (Zero text
- *   cut-off mid-word and zero border overflow)
+ * - Multi-Line Word-Wrapped & Auto-Fitted 1240x1754 HD PNG Export
  * - ISO/IEC 18004 Byte-Mode QR Code Matrix Generator (Versions 1 to 10, ECC-M)
  * ============================================================================
  */
@@ -22,7 +23,7 @@
       category: 'growth',
       tag: 'Viral Owner Tool',
       title: 'Printable QR "TO-LET" Gate Poster',
-      desc: '10 designs & emojis ke sath gate par lagane wala A4 QR poster banayein.'
+      desc: 'Sirf apni posted property ke liye 10 designs & emojis wala A4 QR poster banayein.'
     },
     {
       id: 'unit-converter',
@@ -518,23 +519,28 @@
   })();
 
   /* ==========================================================================
-     MORE FEATURES HUB + 10-DESIGN QR GATE POSTER CONTROLLER
+     MORE FEATURES HUB + OWNER-EXCLUSIVE 10-DESIGN QR GATE POSTER CONTROLLER
      ========================================================================== */
   let hubSearchText = '';
   let hubActiveCat = 'all';
   let activeToolId = 'qr-tolet';
   let hubInitialized = false;
-  let lastHydratedUserUid = '';
+
+  // Direct Firestore stream of ONLY current logged-in owner's properties
+  let directOwnerProps = [];
+  let unsubDirectOwnerQr = null;
+  let boundQrOwnerUid = null;
+  let retryQrOwnerTimer = null;
 
   let posterDraft = {
     selectedPropId: '',
     designId: 'forest_classic',
     headline: 'TO-LET',
-    subHeadline: 'Direct Owner Property Available',
-    priceBadge: '₹0 Brokerage',
+    subHeadline: '',
+    priceBadge: '',
     highlights: '24x7 Water Supply • Separate Sub-Meter • 0% Brokerage',
-    locationText: 'Patna, Bihar',
-    ownerName: 'Direct Owner',
+    locationText: '',
+    ownerName: '',
     ownerMobile: '',
     hidePhoneOnGate: true
   };
@@ -543,9 +549,6 @@
     return QR_POSTER_DESIGNS.find((d) => d.id === designId) || QR_POSTER_DESIGNS[0];
   }
 
-  /**
-   * Canvas Text Helper 1: Word-wraps text cleanly across lines (NEVER chops mid-word)
-   */
   function drawWrappedLines(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
     const words = String(text || '').trim().split(/\s+/);
     if (!words.length || !words[0]) return startY;
@@ -573,9 +576,6 @@
     return y;
   }
 
-  /**
-   * Canvas Text Helper 2: Auto-shrinks font size until single line fits inside maxWidth
-   */
   function drawAutoFitLine(ctx, text, centerX, y, maxWidth, startPx, minPx, weight = '900') {
     let fontSize = startPx;
     const str = String(text || '');
@@ -598,11 +598,23 @@
       this.bindRouterStageEvents();
 
       if (window.BhumiCloud && typeof window.BhumiCloud.onAuthStateChange === 'function') {
-        window.BhumiCloud.onAuthStateChange(() => {
+        window.BhumiCloud.onAuthStateChange((user) => {
+          if (!user) {
+            this.detachDirectOwnerStream();
+            directOwnerProps = [];
+            boundQrOwnerUid = null;
+          } else {
+            this.ensureDirectOwnerStream(user.uid);
+          }
           if (activeToolId === 'qr-tolet' && document.getElementById('activeToolWorkspaceMount')) {
             this.renderQrPosterWorkspace(document.getElementById('activeToolWorkspaceMount'));
           }
         });
+
+        const existingU = window.BhumiCloud.getUser();
+        if (existingU) {
+          this.ensureDirectOwnerStream(existingU.uid);
+        }
       }
 
       if (window.BhumiRouter && window.BhumiRouter.isOverlayOpen('tool')) {
@@ -610,6 +622,44 @@
         const tid = top && top.payload && top.payload.toolId ? top.payload.toolId : 'qr-tolet';
         this.openToolStage(tid);
       }
+    },
+
+    detachDirectOwnerStream() {
+      clearTimeout(retryQrOwnerTimer);
+      if (typeof unsubDirectOwnerQr === 'function') {
+        unsubDirectOwnerQr();
+        unsubDirectOwnerQr = null;
+      }
+    },
+
+    ensureDirectOwnerStream(uid) {
+      if (!uid) return;
+      const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
+      if (!db) {
+        clearTimeout(retryQrOwnerTimer);
+        retryQrOwnerTimer = setTimeout(() => this.ensureDirectOwnerStream(uid), 350);
+        return;
+      }
+      if (boundQrOwnerUid === uid && unsubDirectOwnerQr) return;
+
+      this.detachDirectOwnerStream();
+      boundQrOwnerUid = uid;
+
+      unsubDirectOwnerQr = db
+        .collection('properties')
+        .where('ownerId', '==', uid)
+        .onSnapshot(
+          (snap) => {
+            const list = [];
+            snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+            list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            directOwnerProps = list;
+            if (activeToolId === 'qr-tolet' && document.getElementById('activeToolWorkspaceMount')) {
+              this.renderQrPosterWorkspace(document.getElementById('activeToolWorkspaceMount'));
+            }
+          },
+          () => {}
+        );
     },
 
     ensureAllBatchModulesBooted() {
@@ -821,7 +871,7 @@
     },
 
     /* ========================================================================
-       TOOL #1: 10-DESIGN QR GATE POSTER (ONLY USER'S OWN POSTED PROPERTIES)
+       TOOL #1: 10-DESIGN QR GATE POSTER (STRICTLY ONLY OWNER'S POSTED LISTINGS)
        ======================================================================== */
     registerQrPosterTool() {
       window.BhumiToolsRegistry['qr-tolet'] = (workspaceEl) => {
@@ -831,24 +881,24 @@
 
     getOwnerExclusiveProperties() {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-      const all =
-        window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function'
-          ? window.BhumiHomeFeed.getAllProperties()
-          : [];
-
       if (!user) return [];
-      return all.filter((p) => p.ownerId === user.uid);
+
+      const map = new Map();
+      directOwnerProps.forEach((p) => map.set(p.id, p));
+
+      if (window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function') {
+        window.BhumiHomeFeed.getAllProperties()
+          .filter((p) => p.ownerId === user.uid)
+          .forEach((p) => map.set(p.id, p));
+      }
+
+      return Array.from(map.values());
     },
 
     applyPropertyToPoster(propId, rerender = true) {
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
-      const all =
-        window.BhumiHomeFeed && typeof window.BhumiHomeFeed.getAllProperties === 'function'
-          ? window.BhumiHomeFeed.getAllProperties()
-          : [];
       const ownProps = this.getOwnerExclusiveProperties();
-      const sourcePool = ownProps.length > 0 ? ownProps : all;
-      const prop = sourcePool.find((p) => p.id === propId) || sourcePool[0];
+      const prop = ownProps.find((p) => p.id === propId) || ownProps[0];
       if (!prop) return;
 
       posterDraft.selectedPropId = prop.id;
@@ -878,74 +928,73 @@
         window.location.origin && window.location.origin.startsWith('http')
           ? `${window.location.origin}${window.location.pathname}`
           : 'https://bhumi-go.pages.dev/';
-      return `${origin}#home/detail/${encodeURIComponent(posterDraft.selectedPropId || 'BG-101')}`;
+      return `${origin}#home/detail/${encodeURIComponent(posterDraft.selectedPropId || '')}`;
     },
 
     renderQrPosterWorkspace(workspaceEl) {
       if (!workspaceEl) return;
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
+      if (user) {
+        this.ensureDirectOwnerStream(user.uid);
+      }
+
       const ownProps = this.getOwnerExclusiveProperties();
       const s = window.BhumiSecurity.sanitize;
 
-      // Auto-select the user's own posted property as soon as auth/feed is ready
-      if (user && ownProps.length > 0) {
-        const stillBelongsToUser = ownProps.some((p) => p.id === posterDraft.selectedPropId);
-        if (!stillBelongsToUser || lastHydratedUserUid !== user.uid) {
-          lastHydratedUserUid = user.uid;
-          this.applyPropertyToPoster(ownProps[0].id, false);
-        }
-      } else if (!posterDraft.selectedPropId) {
-        this.applyPropertyToPoster('BG-101', false);
-      }
-
-      // Build Owner-Only Property Selector (NO dummy BG-101..BG-110 clutter for logged-in owners!)
-      let ownerPropertySectionHTML = '';
+      // Case 1: Not logged in -> Clean Google Login prompt (NO dummy BG-101 list)
       if (!user) {
-        ownerPropertySectionHTML = `
-          <div style="background:#F4F7F5;border:1px solid var(--border-subtle);border-radius:14px;padding:12px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:#52665B;">Apni posted property ka QR poster banane ke liye Google se login karein:</span>
-            <button type="button" class="bg-cta-green" style="height:32px;font-size:11.5px;" onclick="BhumiCloud.openGoogleLoginSheet()">Login →</button>
+        workspaceEl.innerHTML = `
+          <div class="bg-empty-box">
+            <div class="bg-empty-icon">🖨️</div>
+            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">
+              Apni Property Ka QR Gate Poster Banayein
+            </h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.48; margin-bottom: 16px;">
+              Google Direct Login karein taaki aap sirf apni post ki hui property ya room ka QR Gate Poster bana sakein.
+            </p>
+            <button
+              type="button"
+              class="bg-cta-green"
+              style="width: 100%; height: 44px; font-size: 13.5px;"
+              onclick="BhumiCloud.openGoogleLoginSheet()"
+            >
+              Continue with Google →
+            </button>
           </div>
         `;
-      } else if (ownProps.length === 0) {
-        ownerPropertySectionHTML = `
-          <div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:14px;padding:12px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <div style="min-width:0;flex:1;">
-              <strong style="display:block;font-size:12.5px;color:#78350F;">Aapne abhi koi property post nahi ki hai</strong>
-              <span style="font-size:11px;color:#92400E;">Neeche sample preview dikh raha hai — apni property post karte hi yahan sirf aapki listing dikhegi!</span>
-            </div>
-            <button type="button" class="bg-cta-green" style="height:32px;font-size:11.5px;" onclick="BhumiPostWizard.launchNewProperty()">+ Post Property</button>
-          </div>
-        `;
-      } else {
-        ownerPropertySectionHTML = `
-          <div class="wiz-field-group" style="margin-bottom: 12px;">
-            <label class="wiz-label">Aapki Posted Properties (${ownProps.length}) — Poster Ke Liye Chunein</label>
-            <div class="qr-own-props-list">
-              ${ownProps
-                .map((p) => {
-                  const isSel = p.id === posterDraft.selectedPropId;
-                  return `
-                    <button
-                      type="button"
-                      class="qr-own-prop-option ${isSel ? 'active' : ''}"
-                      onclick="BhumiToolsHub.applyPropertyToPoster('${s(p.id)}', true)"
-                    >
-                      <div style="min-width:0;flex:1;">
-                        <strong style="display:block;font-size:13px;color:#13221B;">${s(p.title)}</strong>
-                        <span style="font-size:11px;color:#52665B;">${s(p.id)} • ${s(p.priceText)}${s(p.priceUnit || '')} • 📍 ${s(p.location)}</span>
-                      </div>
-                      <span class="qr-own-prop-radio">${isSel ? '✓' : ''}</span>
-                    </button>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        `;
+        return;
       }
 
-      // Build 10 Distinct QR Poster Design Tiles
+      // Case 2: Logged in, but has NOT posted any property yet -> Clean Post CTA (NO dummy BG-101 list)
+      if (ownProps.length === 0) {
+        workspaceEl.innerHTML = `
+          <div class="bg-empty-box">
+            <div class="bg-empty-icon">🏡</div>
+            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">
+              Aapne Abhi Koi Property Post Nahi Ki Hai
+            </h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.48; margin-bottom: 16px;">
+              Pehle apna room, flat, dukan ya plot free mein post karein—uske turant baad yahan aapki listing ka QR Gate Poster ready milega!
+            </p>
+            <button
+              type="button"
+              class="bg-cta-green"
+              style="width: 100%; height: 44px; font-size: 13.5px;"
+              onclick="BhumiPostWizard.launchNewProperty()"
+            >
+              + Post Your Property Free →
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 3: User has posted properties -> Auto-select user's own listing
+      const validSelection = ownProps.some((p) => p.id === posterDraft.selectedPropId);
+      if (!validSelection) {
+        this.applyPropertyToPoster(ownProps[0].id, false);
+      }
+
       const tenDesignsHTML = QR_POSTER_DESIGNS.map((d) => {
         const isActive = posterDraft.designId === d.id;
         return `
@@ -974,24 +1023,45 @@
         <div class="tool-hero-banner">
           <span class="tool-hero-badge">10 COLORFUL GATE DESIGNS • ISO SCANNABLE QR</span>
           <h3>Printable QR "TO-LET" Gate Poster</h3>
-          <p>Apne ghar, room ya plot ke gate par chipkane ke liye 10 alag-alag Emoji aur Color Designs mein se chunein. Scan karte hi seedha Bhumi-Go app khulega!</p>
+          <p>Sirf aapki post ki hui properties neeche dikh rahi hain. 10 alag-alag Emoji aur Color Designs mein se apna gate poster chunein.</p>
         </div>
 
         <div class="tool-work-card">
           <div class="tool-card-heading">
-            <span>1. Your Property &amp; 10 Poster Designs</span>
+            <span>1. Select Your Posted Property (${ownProps.length})</span>
             <span class="bg-zero-pill">${s(posterDraft.selectedPropId)}</span>
           </div>
 
-          ${ownerPropertySectionHTML}
+          <div class="qr-own-props-list">
+            ${ownProps
+              .map((p) => {
+                const isSel = p.id === posterDraft.selectedPropId;
+                return `
+                  <button
+                    type="button"
+                    class="qr-own-prop-option ${isSel ? 'active' : ''}"
+                    onclick="BhumiToolsHub.applyPropertyToPoster('${s(p.id)}', true)"
+                  >
+                    <div style="min-width:0;flex:1;">
+                      <strong style="display:block;font-size:13.5px;color:#13221B;line-height:1.3;">${s(p.title)}</strong>
+                      <span style="display:block;font-size:11.5px;color:#52665B;margin-top:2px;">
+                        ${s(p.id)} • ${s(p.priceText)}${s(p.priceUnit || '')} • 📍 ${s(p.location)}
+                      </span>
+                    </div>
+                    <span class="qr-own-prop-radio">${isSel ? '✓' : ''}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
 
-          <label class="wiz-label">Choose Poster Design &amp; Emoji Theme (10 Designs)</label>
+          <label class="wiz-label">2. Choose Poster Design &amp; Emoji Theme (10 Designs)</label>
           <div class="qr-designs-grid-10">
             ${tenDesignsHTML}
           </div>
 
           <div class="wiz-field-group">
-            <label class="wiz-label" for="qrGateHeadlineInput">Gate Poster Headline</label>
+            <label class="wiz-label" for="qrGateHeadlineInput">3. Gate Poster Headline</label>
             <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
               ${headlineChips
                 .map(
@@ -1170,10 +1240,6 @@
       }
     },
 
-    /**
-     * Generates Crisp 1240x1754 HD PNG Poster with Word-Wrapped Title & Auto-Fitted Caption
-     * (Fixes mid-word slicing & fixes "SCAN QR..." crossing the green QR border)
-     */
     downloadHighResPosterPNG() {
       window.BhumiRouter.showToast('Generating HD 1240×1754 A4 Poster...');
 
@@ -1185,14 +1251,12 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // Outer Card Background & Thick Border
       ctx.fillStyle = d.cardBg;
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = d.primary;
       ctx.lineWidth = 24;
       ctx.strokeRect(24, 24, W - 48, H - 48);
 
-      // Header Gradient Block
       const hdrGrad = ctx.createLinearGradient(0, 24, W, 480);
       hdrGrad.addColorStop(0, d.headerGrad1);
       hdrGrad.addColorStop(1, d.headerGrad2);
@@ -1208,12 +1272,10 @@
 
       ctx.textAlign = 'center';
 
-      // Top Pill + Emoji
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.font = 'bold 27px sans-serif';
       ctx.fillText(`${d.emoji}  DIRECT OWNER • 0% BROKERAGE  ${d.emoji}`, W / 2, 108);
 
-      // Auto-Fitted Headline (Never overflows width)
       ctx.fillStyle = '#FFFFFF';
       drawAutoFitLine(
         ctx,
@@ -1226,12 +1288,10 @@
         '900'
       );
 
-      // Word-Wrapped Property Title (2 clean lines, NEVER cuts mid-word!)
       ctx.fillStyle = 'rgba(255,255,255,0.96)';
       ctx.font = 'bold 38px sans-serif';
       drawWrappedLines(ctx, posterDraft.subHeadline || '', W / 2, 325, W - 160, 48, 2);
 
-      // Rent / Price Pill
       ctx.fillStyle = d.soft;
       ctx.beginPath();
       ctx.roundRect(W / 2 - 350, 520, 700, 104, 52);
@@ -1243,7 +1303,6 @@
       ctx.fillStyle = d.primary;
       drawAutoFitLine(ctx, posterDraft.priceBadge || '', W / 2, 590, 640, 54, 34, '900');
 
-      // Word-Wrapped Highlights & Location (2 lines max, zero cut-off)
       ctx.fillStyle = '#1F2937';
       ctx.font = 'bold 30px sans-serif';
       const afterHighY = drawWrappedLines(
@@ -1268,7 +1327,6 @@
         'bold'
       );
 
-      // ISO Scannable QR Box (Wide enough so caption NEVER touches border!)
       const { size, modules } = IsoQrEngine.buildMatrix(this.getScannablePropertyUrl());
       const targetBox = 510;
       const cell = Math.floor(targetBox / (size + 8));
@@ -1296,7 +1354,6 @@
         }
       }
 
-      // Caption strictly auto-fitted inside boxWidth - 48px
       ctx.fillStyle = d.primary;
       drawAutoFitLine(
         ctx,
@@ -1309,7 +1366,6 @@
         '900'
       );
 
-      // Owner Footer (Auto-fitted inside poster width)
       ctx.fillStyle = '#111827';
       const footerLine =
         !posterDraft.hidePhoneOnGate && posterDraft.ownerMobile
