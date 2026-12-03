@@ -1,7 +1,9 @@
 /**
  * ============================================================================
- * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & VERIFIED 5-SHARE ENGINE (v3.3 — UNCUT)
+ * BHUMI-GO LIVE PROPERTY FEED, SMART SEARCH & VERIFIED 5-SHARE ENGINE (v3.4 — UNCUT)
  * - Real-Time Firebase Firestore Sync (properties + platform_config) with Zero localStorage
+ * - Continuous 5G Retry for Public Firestore Stream (Works for Guest QR Scanners & Members)
+ * - Exact Listing ID Search ('BG-365') Searches Across Both Rent & Sale Modes
  * - Verified Indian Inventory (10 Properties across Houses, Flats, Rooms/PG, Plots, Shops)
  *   with Real HD Property Photography + Automatic SVG Artwork Fallback
  * - Anti-Cheat WhatsApp Share Verification:
@@ -526,6 +528,7 @@
   let sheetDraft = null;
   let firestoreUnsubProps = null;
   let firestoreUnsubConfig = null;
+  let retryStreamBootTimer = null;
   let feedInitialized = false;
 
   const BhumiHomeFeed = {
@@ -536,6 +539,17 @@
       this.bindSearchAndCategoryEvents();
       this.bindWhatsAppReturnVerifier();
       this.bindCloudListeners();
+      this.renderAllHomeSections();
+    },
+
+    injectSingleProperty(propObj) {
+      if (!propObj || !propObj.id) return;
+      const idx = cloudProperties.findIndex((p) => p.id === propObj.id);
+      if (idx !== -1) {
+        cloudProperties[idx] = propObj;
+      } else {
+        cloudProperties.unshift(propObj);
+      }
       this.renderAllHomeSections();
     },
 
@@ -661,36 +675,41 @@
     },
 
     /* ========================================================================
-       5. REAL-TIME FIRESTORE & AUTH SYNC (ZERO LOCALSTORAGE)
+       5. REAL-TIME FIRESTORE & AUTH SYNC (ZERO LOCALSTORAGE + 5G RETRY)
        ======================================================================== */
     bindCloudListeners() {
-      if (!window.BhumiCloud) return;
+      if (window.BhumiCloud) {
+        window.BhumiCloud.onAuthStateChange(async (user) => {
+          this.attachFirestoreRealtimeStreams();
+          if (!user) {
+            userSavedIds.clear();
+            this.renderAllHomeSections();
+            return;
+          }
 
-      window.BhumiCloud.onAuthStateChange(async (user) => {
-        if (!user) {
-          userSavedIds.clear();
+          if (Array.isArray(user.savedIds)) {
+            userSavedIds = new Set(user.savedIds);
+          }
           this.renderAllHomeSections();
-          return;
-        }
+        });
+      }
 
-        if (Array.isArray(user.savedIds)) {
-          userSavedIds = new Set(user.savedIds);
-        }
-        this.renderAllHomeSections();
-        this.attachFirestoreRealtimeStreams();
-      });
-
-      setTimeout(() => this.attachFirestoreRealtimeStreams(), 500);
+      // Continuous retry until Firestore SDK is ready so guest QR scanners also receive live properties
+      this.attachFirestoreRealtimeStreams();
     },
 
     attachFirestoreRealtimeStreams() {
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      if (!db) return;
+      if (!db) {
+        clearTimeout(retryStreamBootTimer);
+        retryStreamBootTimer = setTimeout(() => this.attachFirestoreRealtimeStreams(), 350);
+        return;
+      }
 
       if (!firestoreUnsubProps) {
         firestoreUnsubProps = db
           .collection('properties')
-          .limit(120)
+          .limit(150)
           .onSnapshot(
             (snapshot) => {
               const liveList = [];
@@ -699,6 +718,13 @@
               });
               cloudProperties = liveList;
               this.renderAllHomeSections();
+
+              if (window.BhumiDetailPage && window.BhumiRouter && window.BhumiRouter.isOverlayOpen('detail')) {
+                const top = window.BhumiRouter.getTopOverlay();
+                if (top && top.payload && top.payload.propertyId) {
+                  window.BhumiDetailPage.renderDetailView(top.payload.propertyId);
+                }
+              }
             },
             () => {}
           );
@@ -733,7 +759,7 @@
       const bCard = document.getElementById('homePromoBefore');
       const aCard = document.getElementById('homePromoAfter');
       if (bCard && pb.beforeTitle) {
-        const h2 = bCard.querySelector('h2');
+        const h2 = bCard.querySelector('h1, h2');
         const p = bCard.querySelector('p');
         const btn = bCard.querySelector('button');
         if (h2) h2.textContent = pb.beforeTitle;
@@ -903,19 +929,28 @@
     },
 
     getPropertyById(id) {
-      return this.getAllProperties().find((p) => p.id === id) || null;
+      const cleanId = decodeURIComponent(String(id || '')).split('?')[0].trim();
+      if (!cleanId) return null;
+      return this.getAllProperties().find((p) => p.id.toLowerCase() === cleanId.toLowerCase()) || null;
     },
 
     evaluateCriteria(criteria) {
       const all = this.getAllProperties();
       const bounds = BUDGET_LIMITS[criteria.mode] || BUDGET_LIMITS.rent;
+      const rawQ = String(criteria.searchQuery || '').trim();
+      const isExactIdLookup = /^bg-\d+/i.test(rawQ);
 
       let matches = all.filter((p) => {
+        // When user types an exact Listing ID like "BG-365", search across BOTH Rent & Sale and ALL categories
+        if (isExactIdLookup) {
+          return p.id.toLowerCase().includes(rawQ.toLowerCase());
+        }
+
         if (p.mode !== criteria.mode) return false;
         if (criteria.category !== 'all' && p.category !== criteria.category) return false;
 
-        if (criteria.searchQuery) {
-          const q = criteria.searchQuery.toLowerCase();
+        if (rawQ) {
+          const q = rawQ.toLowerCase();
           const hay = `${p.id} ${p.title} ${p.location} ${p.ownerName} ${p.beds} ${p.area}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
