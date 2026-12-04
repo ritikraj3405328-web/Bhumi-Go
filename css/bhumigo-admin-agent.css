@@ -1,6 +1,6 @@
 /* ==========================================================================
    BHUMI-GO MASTER ADMIN & FIELD AGENT CONSOLES (v4.0 — LIQUID EXECUTIVE UI)
-   - Master Admin Edge Security Gate (SAANVI-BABY + Bcrypt Verification + Lockout)
+   - Master Admin Edge Security Gate (Env Hash Verification + Lockout)
    - Master Admin 6-Tab Navigation Strip & Executive KPI Grid
    - Listing Moderation, Featured Pin Manager & User Ban/Unban Cards
    - Field Agent Role Assignment & Zone Management Cards

@@ -300,7 +300,7 @@ async function verifyFirebaseAuthIdToken(idToken, firebaseApiKey, expectedProjec
 }
 
 function getAdminAuthConfig() {
-  const envUsername = cleanSecretString(process.env.ADMIN_USERNAME) || 'SAANVI-BABY';
+  const envUsername = cleanSecretString(process.env.ADMIN_USERNAME);
   const envPasswordHash = cleanSecretString(process.env.ADMIN_PASSWORD_HASH);
   const envLegacyPasscode = cleanSecretString(process.env.MASTER_ADMIN_PASSCODE);
   const envAlertEmail = cleanSecretString(process.env.ADMIN_ALERT_EMAIL || process.env.MASTER_ADMIN_EMAIL).toLowerCase();
@@ -312,6 +312,29 @@ function getAdminAuthConfig() {
     expectedEmail: envAlertEmail,
     hasConfiguredCredential: Boolean(envPasswordHash || envLegacyPasscode || claimedAdminRecord)
   };
+}
+
+async function verifyPbkdf2Hash(password, storedHash) {
+  const parts = String(storedHash || '').split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
+  const iterations = Number(parts[1]);
+  const saltHex = parts[2];
+  const expectedHex = parts[3].toLowerCase();
+  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 500000) return false;
+  if (!/^[0-9a-f]+$/i.test(saltHex) || !/^[0-9a-f]+$/i.test(expectedHex)) return false;
+
+  const saltBytes = Uint8Array.from(saltHex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+  const enc = new TextEncoder();
+  const baseKey = await webcrypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derived = await webcrypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations },
+    baseKey,
+    (expectedHex.length / 2) * 8
+  );
+  const actualHex = Array.from(new Uint8Array(derived))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return constantTimeEquals(actualHex, expectedHex);
 }
 
 async function verifyAdminSessionRequest(req) {
@@ -569,9 +592,14 @@ app.post('/api/admin-gate', verifySameOriginMutation, async (req, res) => {
       verifiedIdentity = await verifyFirebaseAuthIdToken(idToken, firebaseApiKey, expectedProjectId);
     }
 
+    const claimedUsername = claimedAdminRecord ? claimedAdminRecord.username : '';
+    const activeExpectedUsername = cfg.expectedUsername || claimedUsername;
+
     // Username or Google Email verification
     const usernameMatched = Boolean(
-      usernameInput && constantTimeEquals(usernameInput.toUpperCase(), cfg.expectedUsername.toUpperCase())
+      activeExpectedUsername &&
+      usernameInput &&
+      constantTimeEquals(usernameInput.toUpperCase(), activeExpectedUsername.toUpperCase())
     );
     const emailMatched = Boolean(
       verifiedIdentity &&
@@ -579,13 +607,21 @@ app.post('/api/admin-gate', verifySameOriginMutation, async (req, res) => {
       constantTimeEquals(verifiedIdentity.email, cfg.expectedEmail)
     );
 
-    const identityValid = usernameMatched || emailMatched;
+    const identityValid = activeExpectedUsername
+      ? usernameInput
+        ? usernameMatched
+        : emailMatched
+      : emailMatched || Boolean(cfg.expectedPasswordHash && usernameInput);
 
-    // Bcrypt password verification (or legacy constant-time fallback)
+    // Password verification (PBKDF2-SHA256, Bcrypt, or optional legacy constant-time fallback)
     const activeHash = cfg.expectedPasswordHash || (claimedAdminRecord ? claimedAdminRecord.passwordHash : '');
     let passwordValid = false;
     if (activeHash) {
-      passwordValid = await bcrypt.compare(passcode, activeHash);
+      if (activeHash.startsWith('pbkdf2_sha256$')) {
+        passwordValid = await verifyPbkdf2Hash(passcode, activeHash);
+      } else {
+        passwordValid = await bcrypt.compare(passcode, activeHash);
+      }
     } else if (cfg.expectedLegacyPasscode) {
       passwordValid = constantTimeEquals(passcode, cfg.expectedLegacyPasscode);
     }
@@ -623,17 +659,18 @@ app.post('/api/admin-gate', verifySameOriginMutation, async (req, res) => {
 
     // Success: reset attempts & issue cryptographically random Bearer session token
     ipGateAttempts.delete(clientIp);
+    const activeUsername = activeExpectedUsername || usernameInput || 'Master Admin';
     const cleanCookieVal = await encodeSignedState(signingSecret, { fails: 0, lockUntil: 0 });
     const sessionToken = randomBytes(32).toString('hex');
     const sessionProof = await hmacSign(
       signingSecret,
-      `${cfg.expectedUsername}:${verifiedIdentity?.email || cfg.expectedEmail || 'admin'}:${nowSec}`
+      `${activeUsername}:${verifiedIdentity?.email || cfg.expectedEmail || 'admin'}:${nowSec}`
     );
 
     adminTokenStore.set(sessionToken, {
-      username: cfg.expectedUsername,
+      username: activeUsername,
       email: verifiedIdentity?.email || cfg.expectedEmail || '',
-      uid: verifiedIdentity?.uid || `admin_${cfg.expectedUsername}`,
+      uid: verifiedIdentity?.uid || `admin_${activeUsername}`,
       expiresAt: Date.now() + 3600 * 1000
     });
 
@@ -645,8 +682,8 @@ app.post('/api/admin-gate', verifySameOriginMutation, async (req, res) => {
     return res.status(200).json({
       ok: true,
       locked: false,
-      username: cfg.expectedUsername,
-      uid: verifiedIdentity?.uid || `admin_${cfg.expectedUsername}`,
+      username: activeUsername,
+      uid: verifiedIdentity?.uid || `admin_${activeUsername}`,
       email: verifiedIdentity?.email || cfg.expectedEmail || '',
       sessionToken,
       sessionProof,
@@ -805,6 +842,12 @@ app.get('*', (req, res) => {
     /\.(js|css|json|env|gs|md|map)$/i.test(req.path)
   ) {
     return res.status(404).json({ error: 'Not found' });
+  }
+  if (req.path === '/admin' || req.path === '/admin/') {
+    res.set({
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+      'Cache-Control': 'no-store'
+    });
   }
   return res.sendFile(path.join(__dirname, 'index.html'));
 });

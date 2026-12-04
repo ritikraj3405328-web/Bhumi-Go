@@ -38,6 +38,11 @@
       this.syncOverlayDOM();
     },
 
+    isAdminPath() {
+      const p = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      return p === '/admin';
+    },
+
     onTabChange(callback) {
       if (typeof callback !== 'function') return;
       tabChangeSubscribers.add(callback);
@@ -95,7 +100,8 @@
       });
 
       if (pushHistory) {
-        this.pushCurrentHistoryState(`#${targetTab}`);
+        const targetUrl = this.isAdminPath() ? `/#${targetTab}` : `#${targetTab}`;
+        this.pushCurrentHistoryState(targetUrl);
       }
 
       tabChangeSubscribers.forEach((fn) => {
@@ -125,6 +131,7 @@
 
     openOverlay(overlayName, payload = {}, pushHistory = true) {
       if (!VALID_OVERLAYS.includes(overlayName)) return;
+      if (overlayName === 'admin' && !this.isAdminPath()) return;
 
       if (routerState.sheetOpen) {
         this.closeSheet();
@@ -141,13 +148,17 @@
       });
 
       if (pushHistory) {
-        const subSlug =
-          payload && payload.toolId
-            ? `/${payload.toolId}`
-            : payload && payload.propertyId
-            ? `/${payload.propertyId}`
-            : '';
-        this.pushCurrentHistoryState(`#${routerState.activeTab}/${overlayName}${subSlug}`);
+        if (overlayName === 'admin') {
+          this.pushCurrentHistoryState('/admin');
+        } else {
+          const subSlug =
+            payload && payload.toolId
+              ? `/${payload.toolId}`
+              : payload && payload.propertyId
+              ? `/${payload.propertyId}`
+              : '';
+          this.pushCurrentHistoryState(`#${routerState.activeTab}/${overlayName}${subSlug}`);
+        }
       }
 
       overlayChangeSubscribers.forEach((fn) => {
@@ -173,8 +184,17 @@
 
       if (!fromPopState) {
         const nextTop = this.getTopOverlay();
-        const nextHash = nextTop ? `#${routerState.activeTab}/${nextTop.name}` : `#${routerState.activeTab}`;
-        this.pushCurrentHistoryState(nextHash);
+        if (popped && popped.name === 'admin' && this.isAdminPath()) {
+          this.pushCurrentHistoryState('/');
+          tabChangeSubscribers.forEach((fn) => {
+            try {
+              fn(routerState.activeTab);
+            } catch (err) {}
+          });
+        } else {
+          const nextHash = nextTop ? `#${routerState.activeTab}/${nextTop.name}` : `#${routerState.activeTab}`;
+          this.pushCurrentHistoryState(nextHash);
+        }
       }
 
       overlayChangeSubscribers.forEach((fn) => {
@@ -318,8 +338,17 @@
       const rawHash = (window.location.hash || '').replace(/^#/, '');
       const params = new URLSearchParams(window.location.search);
 
-      if (params.get('admin') === '1') {
-        this.openOverlay('admin', {}, false);
+      if (this.isAdminPath() || params.get('admin') === '1') {
+        try {
+          if (window.location.pathname !== '/admin' || window.location.search) {
+            window.history.replaceState(
+              { bgTab: 'home', bgOverlays: [{ name: 'admin', payload: {} }] },
+              '',
+              '/admin'
+            );
+          }
+        } catch (e) {}
+        routerState.overlayStack = [{ name: 'admin', payload: {} }];
         return;
       }
 
@@ -328,7 +357,7 @@
       if (VALID_TABS.includes(parts[0])) {
         routerState.activeTab = parts[0];
       }
-      if (parts[1] && VALID_OVERLAYS.includes(parts[1])) {
+      if (parts[1] && parts[1] !== 'admin' && VALID_OVERLAYS.includes(parts[1])) {
         const slug = parts[2] ? decodeURIComponent(parts[2]).split('?')[0] : '';
         const payload = slug ? { toolId: slug, propertyId: slug } : {};
         routerState.overlayStack = [{ name: parts[1], payload }];

@@ -768,11 +768,9 @@
 
     updateRoleNavigationUI() {
       const sideAgent = document.getElementById('sidebarAgentBtn');
-      const sideAdmin = document.getElementById('sidebarAdminBtn');
       const mobLbl = document.getElementById('mobileListingsNavLabel');
 
       if (sideAgent) sideAgent.classList.toggle('hidden', !(currentUser && currentUser.isAgent));
-      if (sideAdmin) sideAdmin.classList.toggle('hidden', !(currentUser && currentUser.isMasterAdmin));
       if (mobLbl) mobLbl.textContent = currentUser ? 'My Listings' : 'Saved';
     },
 
@@ -794,14 +792,11 @@
         mount.innerHTML = `
           <div class="bg-empty-box" style="max-width: 560px; text-align: left;">
             <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Bhumi-Go Account &amp; Security</span>
-            <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Explore Mode &amp; Master Admin</h3>
+            <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Explore Mode</h3>
             <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 14px;">
               ${BhumiSecurity.sanitize(bootstrapDiagnostic)}
             </p>
             <div style="display:flex;flex-direction:column;gap:10px;">
-              <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 46px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13.5px; font-weight: 800;">
-                🔐 Master Admin Security Gate →
-              </button>
               <button type="button" class="bg-cta-green" style="width: 100%; height: 42px;" onclick="BhumiCloud.bootstrapFromCloudflareEdge()">
                 🔄 Sync Firebase Cloud
               </button>
@@ -817,14 +812,11 @@
             <div class="bg-empty-icon">BG</div>
             <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Welcome to Bhumi-Go</h3>
             <p style="font-size: 12.5px; color: #52665B; margin-bottom: 16px; line-height: 1.45;">
-              Tenant, Buyer, Landlord, Field Agent ya Master Admin — apne Google account se 1-tap login karein.
+              Tenant, Buyer, Landlord ya Field Agent — apne Google account se 1-tap login karein.
             </p>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <button type="button" class="bg-cta-green" style="width: 100%; height: 44px; font-size: 13.5px;" onclick="BhumiCloud.signInWithGoogle()">
                 Continue with Google →
-              </button>
-              <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 44px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13px; font-weight: 800;">
-                🔐 Master Admin Security Gate →
               </button>
             </div>
           </div>
@@ -887,10 +879,6 @@
                 </button>`
               : ''
           }
-
-          <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 46px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13.5px; font-weight: 800; margin-bottom: 12px;">
-            🔐 Master Admin Security Gate →
-          </button>
 
           <button type="button" onclick="BhumiCloud.signOut()" style="width: 100%; height: 42px; border-radius: 9999px; background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; font-size: 13px; font-weight: 800;">
             Sign Out Account

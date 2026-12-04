@@ -1,12 +1,21 @@
 /**
  * ============================================================================
- * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/bootstrap (v3.0 — UNCUT)
+ * BHUMI-GO CLOUDFLARE PAGES FUNCTION: /api/bootstrap (v4.1 — HARDENED)
  * - Reads encrypted Cloudflare Secrets at runtime (Zero secrets in GitHub repo)
- * - Flexible Parser: Supports both strict JSON {"apiKey":"..."} & JS object literals
- * - Returns safe public Firebase Web Config + Edge Security Nonce + Server Time
- * - Never exposes MASTER_ADMIN_EMAIL, MASTER_ADMIN_UID, or Admin Passcode
+ * - Flexible Parser: Supports strict JSON {"apiKey":"..."} & JS object literals
+ * - Exposes safe Firebase Web Config + emailServiceReady + adminSetupRequired
+ * - Never exposes ADMIN_USERNAME, ADMIN_PASSWORD_HASH, ADMIN_ALERT_EMAIL,
+ *   EMAIL_WEBHOOK_URL, EMAIL_WEBHOOK_SECRET, or SESSION_SIGNING_SECRET
  * ============================================================================
  */
+
+function cleanSecretString(raw) {
+  if (raw === null || raw === undefined) return '';
+  return String(raw)
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .trim();
+}
 
 function parseFlexibleFirebaseConfig(rawSecret) {
   if (!rawSecret || typeof rawSecret !== 'string') return null;
@@ -19,7 +28,6 @@ function parseFlexibleFirebaseConfig(rawSecret) {
     cleaned = cleaned.slice(firstBrace, lastBrace + 1);
   }
 
-  // Attempt 1: Standard strict JSON.parse
   try {
     const direct = JSON.parse(cleaned);
     if (direct && direct.apiKey && direct.projectId && direct.authDomain) {
@@ -27,7 +35,6 @@ function parseFlexibleFirebaseConfig(rawSecret) {
     }
   } catch (e) {}
 
-  // Attempt 2: Convert unquoted JS object keys into valid JSON
   try {
     const jsonified = cleaned
       .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
@@ -47,11 +54,10 @@ function parseFlexibleFirebaseConfig(rawSecret) {
 export async function onRequestGet(context) {
   const { env, request } = context;
 
-  const corsHeaders = {
+  const baseHeaders = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY'
+    'X-Content-Type-Options': 'nosniff'
   };
 
   try {
@@ -70,19 +76,30 @@ export async function onRequestGet(context) {
       };
     }
 
+    const hasAdminCredential = Boolean(
+      cleanSecretString(env && env.ADMIN_PASSWORD_HASH) ||
+      cleanSecretString(env && env.MASTER_ADMIN_PASSCODE)
+    );
+    const emailServiceReady = Boolean(
+      cleanSecretString(env && env.EMAIL_WEBHOOK_URL) &&
+      cleanSecretString(env && env.EMAIL_WEBHOOK_SECRET)
+    );
+
     const cfRay = request.headers.get('cf-ray') || `bg-${Date.now()}`;
     const country = request.cf && request.cf.country ? request.cf.country : 'IN';
 
     const payload = {
       ok: true,
       appName: 'Bhumi-Go',
-      version: '3.0.0-secure',
+      version: '4.1.0-hardened',
       serverTimestamp: new Date().toISOString(),
       region: country,
       rayId: cfRay,
       secretPresent: Boolean(rawVal.length > 10),
       cloudReady: Boolean(firebaseConfig),
       firebaseConfig,
+      adminSetupRequired: !hasAdminCredential,
+      emailServiceReady,
       limits: {
         maxPhotosPerProperty: 4,
         maxCompressedImageKB: 95,
@@ -92,7 +109,7 @@ export async function onRequestGet(context) {
 
     return new Response(JSON.stringify(payload), {
       status: 200,
-      headers: corsHeaders
+      headers: baseHeaders
     });
   } catch (err) {
     return new Response(
@@ -104,7 +121,7 @@ export async function onRequestGet(context) {
       }),
       {
         status: 500,
-        headers: corsHeaders
+        headers: baseHeaders
       }
     );
   }

@@ -334,7 +334,7 @@
                   <input
                     type="text"
                     id="claimAdminUsername"
-                    value="SAANVI-BABY"
+                    placeholder="Enter Admin Username"
                     maxlength="40"
                     autocomplete="username"
                     required
@@ -379,16 +379,16 @@
             Server-side bcrypt hash verification + <strong>5-attempt lockout</strong>. Apna Master Admin Username aur Password darj karein${user ? ' (Google identity verified)' : ''}.
           </p>
 
-          <div class="admin-verified-email-box">
-            <div style="min-width: 0;">
+          <div class="admin-verified-email-box" style="flex-wrap: wrap; gap: 8px;">
+            <div style="min-width: 0; flex: 1 1 180px;">
               <span style="display: block; font-size: 10px; font-weight: 700; color: #52665B;">
-                ${user ? 'Google Identity Linked' : 'Server Bcrypt Auth'}
+                ${user ? 'Google Identity Linked' : 'Server Hash Auth'}
               </span>
-              <strong style="font-size: 12.5px; color: #13221B;">
-                ${user ? s(user.email) : 'SAANVI-BABY Security Gate'}
+              <strong style="font-size: 12.5px; color: #13221B; overflow-wrap: anywhere; word-break: break-word;">
+                ${user ? s(user.email) : 'Master Admin Security Gate'}
               </strong>
             </div>
-            <span class="bg-zero-pill">Attempts Left: ${adminAttemptsLeft}/5</span>
+            <span class="bg-zero-pill" style="flex-shrink: 0;">Attempts Left: ${adminAttemptsLeft}/5</span>
           </div>
 
           ${
@@ -550,7 +550,7 @@
         masterAdminUnlocked = true;
         adminSessionToken = data.sessionToken || '';
         adminSessionProof = data.sessionProof || '';
-        adminUsernameSignedIn = data.username || username || 'SAANVI-BABY';
+        adminUsernameSignedIn = data.username || username || 'Master Admin';
         adminGateErrorMsg = '';
         adminAttemptsLeft = 5;
 
