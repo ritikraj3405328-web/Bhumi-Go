@@ -24,9 +24,12 @@
   'use strict';
 
   let masterAdminUnlocked = false;
+  let adminSessionToken = '';
   let adminSessionProof = '';
+  let adminUsernameSignedIn = '';
   let adminGateErrorMsg = '';
   let adminGateLocked = false;
+  let adminSetupRequired = false;
   let adminAttemptsLeft = 5;
   let isVerifyingGate = false;
 
@@ -298,29 +301,71 @@
 
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
 
-      if (masterAdminUnlocked && user) {
+      if (masterAdminUnlocked) {
         this.renderMasterAdminDashboard();
         return;
       }
 
+      const needsClaim =
+        adminSetupRequired ||
+        (window.BhumiCloud && typeof window.BhumiCloud.isAdminSetupRequired === 'function' && window.BhumiCloud.isAdminSetupRequired());
+
       const s = window.BhumiSecurity.sanitize;
 
-      if (!user) {
+      if (needsClaim) {
         mount.innerHTML = `
           <div class="admin-gate-wrapper">
             <div class="admin-gate-shield">🔐</div>
-            <h3>Master Admin Security Gate</h3>
+            <h3>First-Run Master Admin Setup</h3>
             <p>
-              Step 1: Pehle apne verified <strong>Master Admin Google Account</strong> se Direct Login karein. Bina Google verification ke aage nahi badha ja sakta.
+              Server env mein <code>ADMIN_PASSWORD_HASH</code> abhi set nahi hai. Preview ke liye apna password claim karein (server par bcrypt hash me store hoga) ya Settings &rarr; Secrets mein hash add karein.
             </p>
-            <button
-              type="button"
-              class="bg-cta-green"
-              style="width: 100%; height: 46px; font-size: 14px;"
-              onclick="BhumiCloud.signInWithGoogle(() => BhumiAdminAndAgent.renderMasterAdminStage())"
-            >
-              Sign in with Google (Step 1) →
-            </button>
+
+            ${
+              adminGateErrorMsg
+                ? `<div class="admin-error-alert">${s(adminGateErrorMsg)}</div>`
+                : ''
+            }
+
+            <form onsubmit="BhumiAdminAndAgent.claimFirstRunAdmin(event)">
+              <div class="wiz-field-group" style="text-align: left;">
+                <label class="wiz-label" for="claimAdminUsername">Admin Username</label>
+                <div class="wiz-input-wrap">
+                  <input
+                    type="text"
+                    id="claimAdminUsername"
+                    value="SAANVI-BABY"
+                    maxlength="40"
+                    autocomplete="username"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="wiz-field-group" style="text-align: left;">
+                <label class="wiz-label" for="claimAdminPassword">Set Security Password (min 8 chars)</label>
+                <div class="wiz-input-wrap">
+                  <input
+                    type="password"
+                    id="claimAdminPassword"
+                    placeholder="Enter your admin password"
+                    minlength="8"
+                    maxlength="72"
+                    autocomplete="new-password"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="bg-cta-green"
+                style="width: 100%; height: 46px; font-size: 13.5px; background: #13221B;"
+                ${isVerifyingGate ? 'disabled' : ''}
+              >
+                ${isVerifyingGate ? 'Hashing Password...' : 'Hash & Claim Admin Access →'}
+              </button>
+            </form>
           </div>
         `;
         return;
@@ -329,15 +374,19 @@
       mount.innerHTML = `
         <div class="admin-gate-wrapper">
           <div class="admin-gate-shield">🛡️</div>
-          <h3>Edge Security Passcode</h3>
+          <h3>Master Admin Security Gate</h3>
           <p>
-            Cloudflare Edge Function aapke Google ID Token aur Secret Passcode ko verify karega. <strong>5 galat attempts</strong> par panel 30 minute ke liye lock ho jayega.
+            Server-side bcrypt hash verification + <strong>5-attempt lockout</strong>. Apna Master Admin Username aur Password darj karein${user ? ' (Google identity verified)' : ''}.
           </p>
 
           <div class="admin-verified-email-box">
             <div style="min-width: 0;">
-              <span style="display: block; font-size: 10px; font-weight: 700; color: #52665B;">Google Identity Ready</span>
-              <strong style="font-size: 12.5px; color: #13221B;">${s(user.email)}</strong>
+              <span style="display: block; font-size: 10px; font-weight: 700; color: #52665B;">
+                ${user ? 'Google Identity Linked' : 'Server Bcrypt Auth'}
+              </span>
+              <strong style="font-size: 12.5px; color: #13221B;">
+                ${user ? s(user.email) : 'SAANVI-BABY Security Gate'}
+              </strong>
             </div>
             <span class="bg-zero-pill">Attempts Left: ${adminAttemptsLeft}/5</span>
           </div>
@@ -358,13 +407,29 @@
 
           <form onsubmit="BhumiAdminAndAgent.verifyMasterAdminAtEdge(event)">
             <div class="wiz-field-group" style="text-align: left;">
-              <label class="wiz-label" for="masterAdminEdgePasscode">Master Admin Security Passcode</label>
+              <label class="wiz-label" for="masterAdminUsernameInput">Master Admin Username</label>
+              <div class="wiz-input-wrap">
+                <input
+                  type="text"
+                  id="masterAdminUsernameInput"
+                  placeholder="Enter Admin Username"
+                  maxlength="64"
+                  autocomplete="username"
+                  required
+                  ${adminGateLocked ? 'disabled' : ''}
+                />
+              </div>
+            </div>
+
+            <div class="wiz-field-group" style="text-align: left;">
+              <label class="wiz-label" for="masterAdminEdgePasscode">Master Admin Password</label>
               <div class="wiz-input-wrap">
                 <input
                   type="password"
                   id="masterAdminEdgePasscode"
-                  placeholder="Enter Cloudflare Secret Passcode"
-                  maxlength="64"
+                  placeholder="Enter Security Password"
+                  maxlength="72"
+                  autocomplete="current-password"
                   required
                   ${adminGateLocked ? 'disabled' : ''}
                 />
@@ -378,11 +443,61 @@
               style="width: 100%; height: 46px; font-size: 13.5px; background: #13221B;"
               ${adminGateLocked || isVerifyingGate ? 'disabled' : ''}
             >
-              ${isVerifyingGate ? 'Verifying at Cloudflare Edge...' : 'Verify & Unlock Master Admin →'}
+              ${isVerifyingGate ? 'Verifying Credentials...' : 'Verify & Unlock Master Admin →'}
             </button>
           </form>
+
+          ${
+            !user && window.BhumiCloud && window.BhumiCloud.isCloudConnected()
+              ? `<button
+                  type="button"
+                  style="margin-top: 10px; width: 100%; height: 40px; border-radius: 9999px; background: #EBF3EE; color: #1B5E3A; font-size: 12.5px; font-weight: 800;"
+                  onclick="BhumiCloud.signInWithGoogle(() => BhumiAdminAndAgent.renderMasterAdminStage())"
+                >
+                  Optional: Link Google Account
+                </button>`
+              : ''
+          }
         </div>
       `;
+    },
+
+    async claimFirstRunAdmin(e) {
+      e.preventDefault();
+      if (isVerifyingGate) return;
+
+      const username = String(document.getElementById('claimAdminUsername')?.value || '').trim();
+      const password = String(document.getElementById('claimAdminPassword')?.value || '');
+      if (!username || password.length < 8) return;
+
+      isVerifyingGate = true;
+      adminGateErrorMsg = '';
+      this.renderMasterAdminStage();
+
+      try {
+        const res = await fetch('/api/admin-claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        isVerifyingGate = false;
+
+        if (!res.ok || !data.ok) {
+          adminGateErrorMsg = data.message || 'Admin setup claim failed.';
+          this.renderMasterAdminStage();
+          return;
+        }
+
+        adminSetupRequired = false;
+        adminGateErrorMsg = '';
+        window.BhumiRouter.showToast('Password hashed & claimed ✓ Now sign in');
+        this.renderMasterAdminStage();
+      } catch (err) {
+        isVerifyingGate = false;
+        adminGateErrorMsg = 'Could not reach server for admin setup.';
+        this.renderMasterAdminStage();
+      }
     },
 
     async verifyMasterAdminAtEdge(e) {
@@ -392,24 +507,35 @@
       const user = window.BhumiCloud ? window.BhumiCloud.getUser() : null;
       const auth = window.BhumiCloud ? window.BhumiCloud.getAuth() : null;
       const db = window.BhumiCloud ? window.BhumiCloud.getDb() : null;
-      if (!user || !auth || !auth.currentUser) return;
 
+      const username = String(document.getElementById('masterAdminUsernameInput')?.value || '').trim();
       const passcode = String(document.getElementById('masterAdminEdgePasscode')?.value || '').trim();
-      if (!passcode) return;
+      if (!passcode || (!username && !user)) return;
 
       isVerifyingGate = true;
       this.renderMasterAdminStage();
 
       try {
-        const idToken = await auth.currentUser.getIdToken(true);
+        let idToken = '';
+        if (auth && auth.currentUser) {
+          idToken = await auth.currentUser.getIdToken(true).catch(() => '');
+        }
+
         const res = await fetch('/api/admin-gate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken, passcode })
+          body: JSON.stringify({ username, idToken, passcode })
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         isVerifyingGate = false;
+
+        if (data.setupRequired) {
+          adminSetupRequired = true;
+          adminGateErrorMsg = data.message || '';
+          this.renderMasterAdminStage();
+          return;
+        }
 
         if (!res.ok || !data.ok) {
           adminGateLocked = Boolean(data.locked);
@@ -422,11 +548,13 @@
         }
 
         masterAdminUnlocked = true;
+        adminSessionToken = data.sessionToken || '';
         adminSessionProof = data.sessionProof || '';
+        adminUsernameSignedIn = data.username || username || 'SAANVI-BABY';
         adminGateErrorMsg = '';
         adminAttemptsLeft = 5;
 
-        if (db) {
+        if (db && user) {
           try {
             await db.collection('master_admins').doc(user.uid).set(
               {
@@ -440,21 +568,42 @@
           } catch (err) {}
         }
 
-        streamsAttached = false;
-        this.attachConsoleFirestoreStreams({ ...user, isMasterAdmin: true });
-        await this.writeAuditLog('MASTER_ADMIN_UNLOCK', user.uid, 'Verified via Google Token + Cloudflare Edge');
+        if (user) {
+          streamsAttached = false;
+          this.attachConsoleFirestoreStreams({ ...user, isMasterAdmin: true });
+        }
+        await this.writeAuditLog('MASTER_ADMIN_UNLOCK', data.uid || adminUsernameSignedIn, 'Verified via Bcrypt Security Gate');
+
+        if (window.BhumiCloud && window.BhumiCloud.isEmailServiceReady() && data.email) {
+          window.BhumiCloud.sendTransactionalEmail({
+            type: 'admin_alert',
+            to: data.email,
+            name: adminUsernameSignedIn,
+            message: `Master Admin console unlocked at ${new Date().toLocaleString('en-IN')}.`
+          }).catch(() => {});
+        }
+
         this.renderMasterAdminDashboard();
         window.BhumiRouter.showToast('🛡️ Master Admin Console Unlocked ✓');
       } catch (err) {
         isVerifyingGate = false;
-        adminGateErrorMsg = 'Cloudflare Edge /api/admin-gate reachable nahi hai. Secrets check karein.';
+        adminGateErrorMsg = 'Security gate reachable nahi hai. Server status check karein.';
         this.renderMasterAdminStage();
       }
     },
 
-    lockMasterAdmin() {
+    async lockMasterAdmin() {
+      const token = adminSessionToken;
       masterAdminUnlocked = false;
+      adminSessionToken = '';
       adminSessionProof = '';
+      adminUsernameSignedIn = '';
+
+      fetch('/api/admin-logout', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      }).catch(() => {});
+
       this.renderMasterAdminStage();
       window.BhumiRouter.showToast('Master Admin Locked 🔒');
     },
@@ -631,6 +780,35 @@
 
         <div class="tool-work-card">
           <div class="tool-card-heading">
+            <span>Colorful Email Notification Service (Anti-Spam)</span>
+            <span class="bg-zero-pill">${window.BhumiCloud && window.BhumiCloud.isEmailServiceReady() ? 'Relay Connected ✓' : 'Configure Webhook'}</span>
+          </div>
+          <p style="font-size: 12px; color: #52665B; margin-bottom: 11px;">
+            Users ko colorful HTML + plain-text welcome, visit pass, aur security alerts bhejne ke liye test email bhejein (Google Apps Script <code>Code.gs</code> se direct Gmail inbox delivery):
+          </p>
+          <form onsubmit="BhumiAdminAndAgent.sendAdminTestEmail(event)" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input
+              type="email"
+              id="adminEmailTestRecipient"
+              class="tool-number-input"
+              style="flex:1;min-width:210px;margin-bottom:0;"
+              placeholder="Recipient email (e.g. ritikraj3405328@gmail.com)"
+              required
+            />
+            <select id="adminEmailTestType" class="tool-select" style="width:165px;margin-bottom:0;">
+              <option value="welcome">Welcome Card</option>
+              <option value="visit_pass">Visit Pass Card</option>
+              <option value="owner_lead">Owner Lead Card</option>
+              <option value="admin_alert">Security Alert</option>
+            </select>
+            <button type="submit" class="bg-cta-green" style="height:40px;">
+              ✉️ Send Colorful Email
+            </button>
+          </form>
+        </div>
+
+        <div class="tool-work-card">
+          <div class="tool-card-heading">
             <span>Google &amp; Bing SEO Sitemap Generator</span>
             <span class="bg-zero-pill">Search Console Ready</span>
           </div>
@@ -646,6 +824,29 @@
           </button>
         </div>
       `;
+    },
+
+    async sendAdminTestEmail(e) {
+      e.preventDefault();
+      const to = String(document.getElementById('adminEmailTestRecipient')?.value || '').trim();
+      const type = String(document.getElementById('adminEmailTestType')?.value || 'welcome');
+      if (!to || !window.BhumiCloud) return;
+
+      window.BhumiRouter.showToast('Sending colorful email...');
+      const res = await window.BhumiCloud.sendTransactionalEmail({
+        type,
+        to,
+        name: adminUsernameSignedIn || 'Bhumi-Go Member',
+        propertyTitle: 'Modern 3BHK Independent Floor',
+        location: 'Boring Road, Patna',
+        code: 'BG-PASS-2026'
+      });
+
+      if (res && res.ok) {
+        window.BhumiRouter.showToast(`✓ Colorful email sent to ${to}!`);
+      } else {
+        window.BhumiRouter.showToast(res?.error || 'Configure EMAIL_WEBHOOK_URL & EMAIL_WEBHOOK_SECRET in env');
+      }
     },
 
     async banOwnerAndSuspendFromReport(reportId, propId, ownerUid) {
@@ -723,7 +924,7 @@
     /* ------------------------------------------------------------------------
        MASTER TAB 2: LISTING MODERATION & ★ FEATURED PIN CONTROL
        ------------------------------------------------------------------------ */
-    buildMasterListingsHTML() {
+    buildMasterListingsCardsMarkup() {
       const allProps = this.getCombinedProperties();
       const s = window.BhumiSecurity.sanitize;
 
@@ -742,6 +943,69 @@
         return true;
       });
 
+      if (filtered.length === 0) {
+        return '<div class="bg-empty-box" style="grid-column: 1 / -1;"><p>Koi matching listing nahi mili.</p></div>';
+      }
+
+      return filtered
+        .map((p) => {
+          const isPinned = moderationDoc.pinnedIds.includes(p.id) || p.featuredPinned;
+          const isSuspended = moderationDoc.suspendedIds.includes(p.id) || p.moderationStatus === 'suspended';
+
+          return `
+            <article class="admin-entity-card ${isSuspended ? 'is-flagged' : ''}">
+              <div>
+                <div class="entity-head-line" style="margin-bottom: 6px;">
+                  <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                    <span class="entity-tag">${s(p.id)} • ${s(p.statusLabel)}</span>
+                    ${isPinned ? '<span class="entity-tag gold">★ PINNED TOP</span>' : ''}
+                    ${p.fieldVerified ? '<span class="entity-tag dark">✓ FIELD VERIFIED</span>' : ''}
+                    ${isSuspended ? '<span class="entity-tag red">🚫 SUSPENDED</span>' : ''}
+                  </div>
+                  <strong style="font-size: 13px; color: #1B5E3A;">${s(p.priceText)}${s(p.priceUnit || '')}</strong>
+                </div>
+
+                <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 3px;">${s(p.title)}</h4>
+                <p style="font-size: 11.5px; color: #52665B;">
+                  📍 ${s(p.location)} • Owner: <strong>${s(p.ownerName)}</strong>
+                </p>
+              </div>
+
+              <div class="entity-actions-row">
+                <button
+                  type="button"
+                  class="console-act-btn gold"
+                  onclick="BhumiAdminAndAgent.toggleFeaturedPinCloud('${s(p.id)}', ${isPinned})"
+                >
+                  ${isPinned ? '★ Unpin Featured' : '☆ Pin Featured Top'}
+                </button>
+
+                <button
+                  type="button"
+                  class="console-act-btn ${isSuspended ? 'dark' : 'danger'}"
+                  onclick="BhumiAdminAndAgent.toggleSuspendListingCloud('${s(p.id)}', ${isSuspended})"
+                >
+                  ${isSuspended ? '✓ Restore Live' : '🚫 Suspend'}
+                </button>
+
+                <button
+                  type="button"
+                  class="console-act-btn danger"
+                  onclick="BhumiAdminAndAgent.deleteListingAsAdmin('${s(p.id)}')"
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    },
+
+    buildMasterListingsHTML() {
+      const allProps = this.getCombinedProperties();
+      const s = window.BhumiSecurity.sanitize;
+
       return `
         <div class="hub-search-pill">
           <input
@@ -759,67 +1023,20 @@
           <button type="button" class="console-tab-btn ${listingFilterMode === 'suspended' ? 'active' : ''}" onclick="BhumiAdminAndAgent.setMasterListingFilter('suspended')">Suspended</button>
         </div>
 
-        <div class="admin-cards-grid">
-          ${filtered
-            .map((p) => {
-              const isPinned = moderationDoc.pinnedIds.includes(p.id) || p.featuredPinned;
-              const isSuspended = moderationDoc.suspendedIds.includes(p.id) || p.moderationStatus === 'suspended';
-
-              return `
-                <article class="admin-entity-card ${isSuspended ? 'is-flagged' : ''}">
-                  <div>
-                    <div class="entity-head-line" style="margin-bottom: 6px;">
-                      <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                        <span class="entity-tag">${s(p.id)} • ${s(p.statusLabel)}</span>
-                        ${isPinned ? '<span class="entity-tag gold">★ PINNED TOP</span>' : ''}
-                        ${p.fieldVerified ? '<span class="entity-tag dark">✓ FIELD VERIFIED</span>' : ''}
-                        ${isSuspended ? '<span class="entity-tag red">🚫 SUSPENDED</span>' : ''}
-                      </div>
-                      <strong style="font-size: 13px; color: #1B5E3A;">${s(p.priceText)}${s(p.priceUnit || '')}</strong>
-                    </div>
-
-                    <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 3px;">${s(p.title)}</h4>
-                    <p style="font-size: 11.5px; color: #52665B;">
-                      📍 ${s(p.location)} • Owner: <strong>${s(p.ownerName)}</strong>
-                    </p>
-                  </div>
-
-                  <div class="entity-actions-row">
-                    <button
-                      type="button"
-                      class="console-act-btn gold"
-                      onclick="BhumiAdminAndAgent.toggleFeaturedPinCloud('${s(p.id)}', ${isPinned})"
-                    >
-                      ${isPinned ? '★ Unpin Featured' : '☆ Pin Featured Top'}
-                    </button>
-
-                    <button
-                      type="button"
-                      class="console-act-btn ${isSuspended ? 'dark' : 'danger'}"
-                      onclick="BhumiAdminAndAgent.toggleSuspendListingCloud('${s(p.id)}', ${isSuspended})"
-                    >
-                      ${isSuspended ? '✓ Restore Live' : '🚫 Suspend'}
-                    </button>
-
-                    <button
-                      type="button"
-                      class="console-act-btn danger"
-                      onclick="BhumiAdminAndAgent.deleteListingAsAdmin('${s(p.id)}')"
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </article>
-              `;
-            })
-            .join('')}
+        <div id="masterListingsGridMount" class="admin-cards-grid">
+          ${this.buildMasterListingsCardsMarkup()}
         </div>
       `;
     },
 
     onMasterListingSearch(val) {
       listingSearchText = window.BhumiSecurity.sanitizeQuery(val).toLowerCase();
-      this.renderMasterAdminDashboard();
+      const grid = document.getElementById('masterListingsGridMount');
+      if (grid) {
+        grid.innerHTML = this.buildMasterListingsCardsMarkup();
+      } else {
+        this.renderMasterAdminDashboard();
+      }
     },
 
     setMasterListingFilter(mode) {
@@ -895,7 +1112,7 @@
     /* ------------------------------------------------------------------------
        MASTER TAB 3: GOOGLE USERS DIRECTORY & 1-TAP BAN / UNBAN ENGINE
        ------------------------------------------------------------------------ */
-    buildMasterUsersHTML() {
+    buildMasterUsersCardsMarkup() {
       const s = window.BhumiSecurity.sanitize;
       const filtered = cloudUsersList.filter((u) => {
         if (!userSearchText) return true;
@@ -905,6 +1122,58 @@
           String(u.mobile || '').includes(userSearchText)
         );
       });
+
+      if (filtered.length === 0) {
+        return '<div class="bg-empty-box" style="grid-column: 1 / -1;"><p>No registered Google users found yet.</p></div>';
+      }
+
+      return filtered
+        .map((u) => {
+          const isBanned = u.banned === true;
+          const isAgent = cloudAgentsList.some((a) => a.uid === u.uid && a.active === true);
+          return `
+            <article class="admin-entity-card ${isBanned ? 'is-flagged' : ''}">
+              <div>
+                <div class="entity-head-line" style="margin-bottom: 6px;">
+                  <span class="entity-tag ${isBanned ? 'red' : isAgent ? 'dark' : ''}">
+                    ${isBanned ? '🚫 BANNED' : isAgent ? '🛡️ FIELD AGENT' : '✓ GOOGLE MEMBER'}
+                  </span>
+                  <span style="font-size: 10px; color: #7F9287;">UID: ${s(String(u.uid || '').slice(0, 10))}...</span>
+                </div>
+                <h4 style="font-size: 14.5px; font-weight: 800; margin-bottom: 2px;">${s(u.name)}</h4>
+                <p style="font-size: 12px; color: #52665B;">
+                  ✉️ ${s(u.email)} ${u.mobile ? `• 📞 +91 ${s(u.mobile)}` : ''}
+                </p>
+              </div>
+
+              <div class="entity-actions-row">
+                <button
+                  type="button"
+                  class="console-act-btn ${isBanned ? 'dark' : 'danger'}"
+                  onclick="BhumiAdminAndAgent.toggleUserBanCloud('${s(u.uid)}', ${isBanned}, '${s(u.name)}')"
+                >
+                  ${isBanned ? '✓ Unban User' : '🚫 Ban User'}
+                </button>
+                ${
+                  !isAgent && !isBanned
+                    ? `<button
+                        type="button"
+                        class="console-act-btn"
+                        onclick="BhumiAdminAndAgent.promoteUserToAgent('${s(u.uid)}', '${s(u.name)}', '${s(u.email)}')"
+                      >
+                        🛡️ Make Field Agent
+                      </button>`
+                    : ''
+                }
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    },
+
+    buildMasterUsersHTML() {
+      const s = window.BhumiSecurity.sanitize;
 
       return `
         <div class="hub-search-pill">
@@ -916,61 +1185,20 @@
           />
         </div>
 
-        <div class="admin-cards-grid">
-          ${
-            filtered.length === 0
-              ? '<div class="bg-empty-box" style="grid-column: 1 / -1;"><p>No registered Google users found yet.</p></div>'
-              : filtered
-                  .map((u) => {
-                    const isBanned = u.banned === true;
-                    const isAgent = cloudAgentsList.some((a) => a.uid === u.uid && a.active === true);
-                    return `
-                      <article class="admin-entity-card ${isBanned ? 'is-flagged' : ''}">
-                        <div>
-                          <div class="entity-head-line" style="margin-bottom: 6px;">
-                            <span class="entity-tag ${isBanned ? 'red' : isAgent ? 'dark' : ''}">
-                              ${isBanned ? '🚫 BANNED' : isAgent ? '🛡️ FIELD AGENT' : '✓ GOOGLE MEMBER'}
-                            </span>
-                            <span style="font-size: 10px; color: #7F9287;">UID: ${s(String(u.uid || '').slice(0, 10))}...</span>
-                          </div>
-                          <h4 style="font-size: 14.5px; font-weight: 800; margin-bottom: 2px;">${s(u.name)}</h4>
-                          <p style="font-size: 12px; color: #52665B;">
-                            ✉️ ${s(u.email)} ${u.mobile ? `• 📞 +91 ${s(u.mobile)}` : ''}
-                          </p>
-                        </div>
-
-                        <div class="entity-actions-row">
-                          <button
-                            type="button"
-                            class="console-act-btn ${isBanned ? 'dark' : 'danger'}"
-                            onclick="BhumiAdminAndAgent.toggleUserBanCloud('${s(u.uid)}', ${isBanned}, '${s(u.name)}')"
-                          >
-                            ${isBanned ? '✓ Unban User' : '🚫 Ban User'}
-                          </button>
-                          ${
-                            !isAgent && !isBanned
-                              ? `<button
-                                  type="button"
-                                  class="console-act-btn"
-                                  onclick="BhumiAdminAndAgent.promoteUserToAgent('${s(u.uid)}', '${s(u.name)}', '${s(u.email)}')"
-                                >
-                                  🛡️ Make Field Agent
-                                </button>`
-                              : ''
-                          }
-                        </div>
-                      </article>
-                    `;
-                  })
-                  .join('')
-          }
+        <div id="masterUsersGridMount" class="admin-cards-grid">
+          ${this.buildMasterUsersCardsMarkup()}
         </div>
       `;
     },
 
     onMasterUserSearch(val) {
       userSearchText = window.BhumiSecurity.sanitizeQuery(val).toLowerCase();
-      this.renderMasterAdminDashboard();
+      const grid = document.getElementById('masterUsersGridMount');
+      if (grid) {
+        grid.innerHTML = this.buildMasterUsersCardsMarkup();
+      } else {
+        this.renderMasterAdminDashboard();
+      }
     },
 
     async toggleUserBanCloud(targetUid, currentlyBanned, userName) {

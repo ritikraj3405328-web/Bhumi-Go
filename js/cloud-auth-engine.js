@@ -62,6 +62,8 @@
   let auth = null;
   let db = null;
   let cloudReady = false;
+  let adminSetupRequired = false;
+  let emailServiceReady = false;
   let isBootstrapping = true;
   let bootstrapDiagnostic = 'Connecting to Bhumi-Go Secure Cloud...';
 
@@ -148,6 +150,28 @@
       return cloudReady && Boolean(db);
     },
 
+    isAdminSetupRequired() {
+      return adminSetupRequired;
+    },
+
+    isEmailServiceReady() {
+      return emailServiceReady;
+    },
+
+    async sendTransactionalEmail(payload) {
+      if (!payload || !payload.to) return { ok: false, error: 'Recipient missing' };
+      try {
+        const res = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return await res.json().catch(() => ({ ok: false }));
+      } catch (err) {
+        return { ok: false, error: 'Network error' };
+      }
+    },
+
     getTimeGreeting() {
       const hr = new Date().getHours();
       if (hr < 12) return 'Good morning';
@@ -187,14 +211,16 @@
         }
 
         const data = await res.json();
+        adminSetupRequired = Boolean(data.adminSetupRequired);
+        emailServiceReady = Boolean(data.emailServiceReady);
 
         if (!data.ok || !data.cloudReady || !data.firebaseConfig) {
           cloudReady = false;
           isBootstrapping = false;
           bootstrapDiagnostic = data.secretPresent
-            ? 'FIREBASE_WEB_CONFIG secret format invalid hai — pure JSON paste karke Redeploy karein.'
-            : 'Cloudflare Settings > Variables and Secrets mein FIREBASE_WEB_CONFIG save karke Retry Deployment karein.';
-          if (statusPill) statusPill.textContent = 'Edge Secret Pending';
+            ? 'FIREBASE_WEB_CONFIG format invalid — paste valid Firebase Web JSON in Secrets.'
+            : 'Firebase Cloud sync optional: Add FIREBASE_WEB_CONFIG in Secrets for Google Direct Login & live listings.';
+          if (statusPill) statusPill.textContent = 'Local Mode Active';
           this.renderAccountView();
           return;
         }
@@ -203,7 +229,7 @@
       } catch (err) {
         cloudReady = false;
         isBootstrapping = false;
-        bootstrapDiagnostic = `Cloudflare Edge check failed (${err && err.message ? err.message : 'Network'}).`;
+        bootstrapDiagnostic = `Server connection check (${err && err.message ? err.message : 'Network'}).`;
         if (statusPill) statusPill.textContent = 'Connection Retry';
         this.renderAccountView();
       }
@@ -409,6 +435,13 @@
             createdAt: new Date().toISOString()
           };
           await userRef.set(profileData);
+          if (emailServiceReady && fbUser.email) {
+            this.sendTransactionalEmail({
+              type: 'welcome',
+              to: fbUser.email,
+              name: profileData.name
+            }).catch(() => {});
+          }
         }
 
         const isAgent = Boolean(agentSnap && agentSnap.exists && agentSnap.data()?.active === true);
@@ -759,15 +792,20 @@
 
       if (!cloudReady && !currentUser) {
         mount.innerHTML = `
-          <div style="background: #FFFFFF; border: 1.5px solid #FCD34D; border-radius: 20px; padding: 22px; box-shadow: var(--shadow-card); max-width: 620px;">
-            <span style="display: inline-block; font-size: 10.5px; font-weight: 800; background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">FIREBASE CLOUD STATUS</span>
-            <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">Cloud Connection Diagnostic</h3>
-            <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 12px;">
+          <div class="bg-empty-box" style="max-width: 560px; text-align: left;">
+            <span class="bg-zero-pill" style="display:inline-block;margin-bottom:8px;">Bhumi-Go Account &amp; Security</span>
+            <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Explore Mode &amp; Master Admin</h3>
+            <p style="font-size: 12.5px; color: #52665B; line-height: 1.5; margin-bottom: 14px;">
               ${BhumiSecurity.sanitize(bootstrapDiagnostic)}
             </p>
-            <button type="button" class="bg-cta-green" onclick="BhumiCloud.bootstrapFromCloudflareEdge()">
-              🔄 Re-Connect Cloud Now
-            </button>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 46px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13.5px; font-weight: 800;">
+                🔐 Master Admin Security Gate →
+              </button>
+              <button type="button" class="bg-cta-green" style="width: 100%; height: 42px;" onclick="BhumiCloud.bootstrapFromCloudflareEdge()">
+                🔄 Sync Firebase Cloud
+              </button>
+            </div>
           </div>
         `;
         return;
@@ -781,9 +819,14 @@
             <p style="font-size: 12.5px; color: #52665B; margin-bottom: 16px; line-height: 1.45;">
               Tenant, Buyer, Landlord, Field Agent ya Master Admin — apne Google account se 1-tap login karein.
             </p>
-            <button type="button" class="bg-cta-green" style="width: 100%; height: 44px; font-size: 13.5px;" onclick="BhumiCloud.signInWithGoogle()">
-              Continue with Google →
-            </button>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button type="button" class="bg-cta-green" style="width: 100%; height: 44px; font-size: 13.5px;" onclick="BhumiCloud.signInWithGoogle()">
+                Continue with Google →
+              </button>
+              <button type="button" onclick="BhumiRouter.openOverlay('admin')" style="width: 100%; height: 44px; border-radius: 14px; background: #13221B; color: #4ADE80; font-size: 13px; font-weight: 800;">
+                🔐 Master Admin Security Gate →
+              </button>
+            </div>
           </div>
         `;
         return;

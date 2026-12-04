@@ -747,9 +747,11 @@
               <button
                 type="button"
                 class="chat-quick-pill"
-                onclick="BhumiMessagesVisits.sendQuickChip('${s(thread.id)}', '${chip}')"
+                data-thread-id="${s(thread.id)}"
+                data-chip-text="${s(chip)}"
+                onclick="BhumiMessagesVisits.sendQuickChipFromEl(this)"
               >
-                ${chip}
+                ${s(chip)}
               </button>
             `
             ).join('')}
@@ -814,6 +816,13 @@
       const raw = input.value;
       input.value = '';
       this.sendChatMessage(threadId, raw);
+    },
+
+    sendQuickChipFromEl(btnEl) {
+      if (!btnEl) return;
+      const threadId = btnEl.getAttribute('data-thread-id') || '';
+      const chipText = btnEl.getAttribute('data-chip-text') || '';
+      this.sendChatMessage(threadId, chipText);
     },
 
     sendQuickChip(threadId, chipText) {
@@ -986,9 +995,10 @@
               <button
                 type="button"
                 class="visit-slot-pill ${visitSchedulerDraft.timeSlot === slot ? 'active' : ''}"
-                onclick="BhumiMessagesVisits.selectVisitSlot('${slot}', this)"
+                data-slot-label="${s(slot)}"
+                onclick="BhumiMessagesVisits.selectVisitSlot(this.getAttribute('data-slot-label'), this)"
               >
-                ${slot}
+                ${s(slot)}
               </button>
             `
             ).join('')}
@@ -1143,6 +1153,17 @@
             },
             { merge: true }
           );
+        }
+
+        if (window.BhumiCloud && window.BhumiCloud.isEmailServiceReady() && user.email) {
+          window.BhumiCloud.sendTransactionalEmail({
+            type: 'visit_pass',
+            to: user.email,
+            name: user.name,
+            propertyTitle: thread.propertyTitle,
+            location: thread.propertyLocation,
+            code: `${visitObj.visitId} (${dateLabel}, ${visitObj.timeSlot})`
+          }).catch(() => {});
         }
 
         window.BhumiRouter.showToast('📅 Site Visit Pass Sent! ✓');

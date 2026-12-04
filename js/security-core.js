@@ -99,8 +99,16 @@
       this.syncFloatingBadge();
     },
 
+    isDebugEnabled() {
+      try {
+        return typeof window.location?.search === 'string' && window.location.search.includes('debug=1');
+      } catch (e) {
+        return false;
+      }
+    },
+
     syncFloatingBadge() {
-      if (capturedErrors.length === 0) return;
+      if (!this.isDebugEnabled() || capturedErrors.length === 0) return;
       const attach = () => {
         if (!document.body) return;
         let pill = document.getElementById('bgAutoErrorPill');
@@ -246,33 +254,53 @@
     );
   });
 
-  if (typeof window.fetch === 'function') {
-    const nativeFetch = window.fetch.bind(window);
-    window.fetch = async function (...args) {
-      const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
-      try {
-        const response = await nativeFetch(...args);
-        if (reqUrl.includes('/api/') && !response.ok) {
-          BhumiDiagnostics.record(
-            'CLOUDFLARE_API_ERROR',
-            `Edge API HTTP ${response.status} on ${reqUrl.split('?')[0]}`,
-            `Server responded with status ${response.status} ${response.statusText}`,
-            reqUrl.split('?')[0]
-          );
-        }
-        return response;
-      } catch (err) {
-        if (reqUrl.includes('/api/')) {
-          BhumiDiagnostics.record(
-            'CLOUDFLARE_API_ERROR',
-            `Edge API Unreachable: ${reqUrl.split('?')[0]}`,
-            err && err.message ? err.message : 'Network failure',
-            reqUrl.split('?')[0]
-          );
-        }
-        throw err;
+  if (BhumiDiagnostics.isDebugEnabled() && typeof window.fetch === 'function') {
+    try {
+      const fetchDesc =
+        Object.getOwnPropertyDescriptor(window, 'fetch') ||
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), 'fetch');
+      const canWrapFetch =
+        !fetchDesc ||
+        Boolean(fetchDesc.writable) ||
+        Boolean(fetchDesc.configurable);
+
+      if (canWrapFetch) {
+        const nativeFetch = window.fetch.bind(window);
+        const wrappedFetch = async function (...args) {
+          const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+          try {
+            const response = await nativeFetch(...args);
+            if (reqUrl.includes('/api/') && !response.ok && response.status !== 401 && response.status !== 503) {
+              BhumiDiagnostics.record(
+                'CLOUDFLARE_API_ERROR',
+                `Edge API HTTP ${response.status} on ${reqUrl.split('?')[0]}`,
+                `Server responded with status ${response.status} ${response.statusText}`,
+                reqUrl.split('?')[0]
+              );
+            }
+            return response;
+          } catch (err) {
+            if (reqUrl.includes('/api/')) {
+              BhumiDiagnostics.record(
+                'CLOUDFLARE_API_ERROR',
+                `Edge API Unreachable: ${reqUrl.split('?')[0]}`,
+                err && err.message ? err.message : 'Network failure',
+                reqUrl.split('?')[0]
+              );
+            }
+            throw err;
+          }
+        };
+
+        Object.defineProperty(window, 'fetch', {
+          value: wrappedFetch,
+          writable: true,
+          configurable: true
+        });
       }
-    };
+    } catch (_) {
+      // Skip fetch interception cleanly if the runtime defines a non-configurable getter
+    }
   }
 
   const BhumiSecurity = {
@@ -295,7 +323,16 @@
 
     sanitizeUrl(rawUrl) {
       const str = String(rawUrl || '').trim();
-      if (/^(https?:\/\/|data:image\/(png|jpeg|webp|svg\+xml);)/i.test(str)) {
+      if (!str || /javascript:|vbscript:|data:text\/html/i.test(str)) {
+        return '';
+      }
+      if (/^\/assets\/|^\/img\/|^\.\//i.test(str)) {
+        return str;
+      }
+      if (/^https?:\/\//i.test(str)) {
+        return str;
+      }
+      if (/^data:image\/(png|jpeg|webp|svg\+xml);/i.test(str) && !/<script/i.test(str)) {
         return str;
       }
       return '';
