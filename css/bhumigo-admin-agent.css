@@ -1,72 +1,73 @@
 /* ==========================================================================
-   BHUMI-GO BATCH 12 STYLESHEET (100% UNCUT)
-   - Separate Master Admin Security Gate & 5-Attempt Edge Lockout UI
+   BHUMI-GO MASTER ADMIN & FIELD AGENT CONSOLES (v4.0 — LIQUID EXECUTIVE UI)
+   - Master Admin Edge Security Gate (SAANVI-BABY + Bcrypt Verification + Lockout)
    - Master Admin 6-Tab Navigation Strip & Executive KPI Grid
-   - Listing Moderation, ★ Featured Pin Manager & User Ban/Unban Cards
+   - Listing Moderation, Featured Pin Manager & User Ban/Unban Cards
    - Field Agent Role Assignment & Zone Management Cards
-   - Google AdSense & Custom Local Banner Monetization Studio
-   - Separate Field Agent / Moderator Verification Panel (#stageAgentMount)
-   - Mobile Single-Column & Laptop/Desktop Multi-Column Auto-Fit Layout
+   - AdSense & Custom Local Banner Monetization Studio
+   - Mobile Single-Column & Laptop/MacBook/Desktop Multi-Column Auto-Fit Layout
    ========================================================================== */
 
 .admin-console-shell,
 .agent-console-shell {
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-bottom: 32px;
+  gap: 15px;
+  padding-bottom: 36px;
 }
 
 /* ==========================================================================
-   1. MASTER ADMIN EDGE SECURITY GATE (GOOGLE LOGIN + 5-ATTEMPT LOCKOUT)
+   1. MASTER ADMIN EDGE SECURITY GATE (LIQUID GLASS SHIELD CARD)
    ========================================================================== */
 .admin-gate-wrapper {
-  max-width: 480px;
-  margin: 14px auto;
-  background: var(--bg-surface);
+  max-width: 488px;
+  margin: 16px auto;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border: 1.5px solid var(--border-pill);
-  border-radius: 24px;
-  padding: 26px 20px;
+  border-radius: 26px;
+  padding: 28px 22px;
   box-shadow: var(--shadow-float);
   text-align: center;
-  animation: bgRouteFadeUp 0.28s var(--ease-gpu) forwards;
+  animation: bgRouteFadeUp 0.26s var(--ease-gpu) forwards;
 }
 
 .admin-gate-shield {
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
   background: linear-gradient(135deg, #13221B 0%, #1B5E3A 100%);
   color: #4ADE80;
-  font-size: 26px;
+  font-size: 27px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 13px;
-  box-shadow: 0 8px 20px rgba(19, 34, 27, 0.24);
+  margin: 0 auto 14px;
+  box-shadow: 0 10px 24px rgba(19, 34, 27, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .admin-gate-wrapper h3 {
-  font-size: 18.5px;
+  font-size: 19px;
   font-weight: 800;
   color: var(--text-primary);
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .admin-gate-wrapper p {
   font-size: 12.5px;
   color: var(--text-secondary);
-  line-height: 1.48;
+  line-height: 1.5;
   margin-bottom: 16px;
 }
 
 .admin-verified-email-box {
   background: var(--bg-sage-soft);
   border: 1px solid var(--border-pill);
-  border-radius: 13px;
-  padding: 10px 12px;
+  border-radius: 14px;
+  padding: 11px 13px;
   margin-bottom: 14px;
   text-align: left;
   display: flex;
@@ -81,8 +82,8 @@
   color: #B91C1C;
   font-size: 12px;
   font-weight: 700;
-  border-radius: 12px;
-  padding: 10px 12px;
+  border-radius: 13px;
+  padding: 11px 13px;
   margin-bottom: 12px;
   text-align: left;
 }
@@ -90,12 +91,12 @@
 .admin-lockout-banner {
   background: #7F1D1D;
   color: #FFFFFF;
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 15px;
+  padding: 15px;
   margin-bottom: 14px;
   font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 /* ==========================================================================
@@ -104,9 +105,9 @@
 .console-tabs-strip {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 4px 2px 6px;
+  padding: 4px 2px 7px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -115,8 +116,8 @@
 }
 
 .console-tab-btn {
-  height: 34px;
-  padding: 0 14px;
+  min-height: 38px;
+  padding: 0 15px;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -125,7 +126,14 @@
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.16s var(--ease-gpu);
+  transition: transform 0.16s var(--ease-spring), background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+@media (hover: hover) {
+  .console-tab-btn:hover {
+    border-color: var(--border-pill);
+    color: var(--text-primary);
+  }
 }
 
 .console-tab-btn:active {
@@ -137,7 +145,7 @@
   border-color: #13221B;
   color: #FFFFFF;
   font-weight: 800;
-  box-shadow: 0 3px 10px rgba(19, 34, 27, 0.22);
+  box-shadow: 0 4px 12px rgba(19, 34, 27, 0.24);
 }
 
 .agent-console-shell .console-tab-btn.active {
@@ -151,28 +159,37 @@
 .admin-kpi-matrix {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 11px;
 }
 
 @media (min-width: 768px) {
   .admin-kpi-matrix {
     grid-template-columns: repeat(4, 1fr);
-    gap: 13px;
+    gap: 14px;
   }
 }
 
 .admin-stat-tile {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 14px 15px;
+  border-radius: 20px;
+  padding: 15px 16px;
   box-shadow: var(--shadow-card);
+  transition: transform 0.2s var(--ease-gpu), box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .admin-stat-tile:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-float);
+  }
 }
 
 .admin-stat-tile.dark-hero {
   background: linear-gradient(135deg, #13221B 0%, #1B5E3A 100%);
   color: #FFFFFF;
   border: none;
+  box-shadow: 0 10px 24px -6px rgba(19, 34, 27, 0.28);
 }
 
 .admin-stat-tile.alert-tile {
@@ -181,16 +198,17 @@
 }
 
 .admin-stat-num {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .admin-stat-lbl {
   font-size: 11px;
   font-weight: 700;
-  opacity: 0.86;
+  opacity: 0.88;
   margin-top: 4px;
 }
 
@@ -207,6 +225,7 @@
   justify-content: space-between;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   margin-bottom: 4px;
 }
 
@@ -220,9 +239,9 @@
 
 .cat-bar-fill {
   height: 100%;
-  background: var(--green-primary);
+  background: linear-gradient(90deg, #1B5E3A 0%, #2E8555 100%);
   border-radius: var(--radius-pill);
-  transition: width 0.3s var(--ease-gpu);
+  transition: width 0.35s var(--ease-gpu);
 }
 
 /* ==========================================================================
@@ -231,26 +250,40 @@
 .admin-cards-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 13px;
 }
 
 @media (min-width: 820px) {
   .admin-cards-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
+    gap: 15px;
+  }
+}
+
+@media (min-width: 1240px) {
+  .admin-cards-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 .admin-entity-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 15px;
+  border-radius: 20px;
+  padding: 16px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  transition: transform 0.2s var(--ease-gpu), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .admin-entity-card:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-float);
+  }
 }
 
 .admin-entity-card.is-flagged {
@@ -274,7 +307,7 @@
 .entity-tag {
   font-size: 10px;
   font-weight: 800;
-  padding: 3px 9px;
+  padding: 3.5px 9.5px;
   border-radius: var(--radius-pill);
   background: var(--bg-sage-soft);
   color: var(--green-primary);
@@ -299,14 +332,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  padding-top: 9px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .console-act-btn {
-  height: 32px;
+  min-height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--bg-sage-soft);
   border: 1px solid var(--border-pill);
   color: var(--green-primary);
@@ -315,7 +348,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: transform 0.14s var(--ease-gpu);
+  transition: transform 0.15s var(--ease-spring), background-color 0.15s ease;
 }
 
 .console-act-btn:active {
@@ -346,10 +379,10 @@
 .ad-slot-editor-box {
   background: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 15px;
+  border-radius: 20px;
+  padding: 16px;
   box-shadow: var(--shadow-card);
-  margin-bottom: 12px;
+  margin-bottom: 13px;
 }
 
 .ad-slot-editor-box.slot-live {
@@ -359,18 +392,23 @@
 .ad-mode-triad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  gap: 8px;
   margin: 10px 0 12px;
 }
 
 .ad-mode-opt {
-  height: 34px;
-  border-radius: 11px;
+  min-height: 38px;
+  border-radius: 12px;
   background: var(--bg-page);
   border: 1.5px solid var(--border-subtle);
   font-size: 11.5px;
   font-weight: 800;
   color: var(--text-secondary);
+  transition: transform 0.15s var(--ease-spring), background-color 0.16s ease, color 0.16s ease;
+}
+
+.ad-mode-opt:active {
+  transform: scale(0.95);
 }
 
 .ad-mode-opt.active {
