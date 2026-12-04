@@ -1,6 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /functions/
+Disallow: /server.js
+Disallow: /Code.gs
+Disallow: /ENV_VARIABLES_SETUP.md
 
 User-agent: Googlebot
 Allow: /
@@ -8,13 +12,22 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
+User-agent: Applebot
+Allow: /
+
 User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: Google-Extended
 Allow: /
 
 User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
 Allow: /
 
 Sitemap: https://bhumi-go.pages.dev/sitemap.xml

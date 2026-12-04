@@ -71,26 +71,37 @@
   <meta
     id="seoOgDescription"
     property="og:description"
-    content="Find verified rooms, PG, flats, houses & plots directly from owners in Patna & India with 0% brokerage. Call owners or download free Rent Agreement PDF now."
+    content="Find verified rooms, PG, flats, houses &amp; plots directly from owners in Patna &amp; India with 0% brokerage. Call owners or download free Rent Agreement PDF now."
   />
-  <meta property="og:url" content="https://bhumi-go.pages.dev/" />
+  <meta id="seoOgUrl" property="og:url" content="https://bhumi-go.pages.dev/" />
   <meta property="og:locale" content="en_IN" />
+  <meta property="og:image" content="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='630' viewBox='0 0 1200 630'%3E%3Crect width='1200' height='630' fill='%2313221B'/%3E%3Crect x='56' y='56' width='1088' height='518' rx='36' fill='%231B5E3A'/%3E%3Ctext x='110' y='250' fill='%23FFFFFF' font-family='sans-serif' font-size='76' font-weight='800'%3EBhumi-Go%3C/text%3E%3Ctext x='110' y='330' fill='%23D1FAE5' font-family='sans-serif' font-size='38' font-weight='700'%3EDirect Owner Rooms, Flats &amp; Plots • 0% Brokerage%3C/text%3E%3Ctext x='110' y='415' fill='%2386EFAC' font-family='sans-serif' font-size='28' font-weight='700'%3E12 Free Property Tools • Instant Rent Agreement PDF%3C/text%3E%3C/svg%3E" />
+  <meta property="og:image:alt" content="Bhumi-Go Direct Owner Zero-Brokerage Property &amp; Rental Platform" />
 
   <!-- Twitter Card Meta Tags -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Direct Owner Room, Flat &amp; Plot Rent/Buy | Bhumi-Go" />
+  <meta id="seoTwitterUrl" name="twitter:url" content="https://bhumi-go.pages.dev/" />
+  <meta id="seoTwitterTitle" name="twitter:title" content="Direct Owner Room, Flat &amp; Plot Rent/Buy | Bhumi-Go" />
   <meta
+    id="seoTwitterDescription"
     name="twitter:description"
-    content="Verified direct owner rooms, PG, apartments, commercial shops & residential plots across Patna, Bihar & India with 0% brokerage."
+    content="Verified direct owner rooms, PG, apartments, commercial shops &amp; residential plots across Patna, Bihar &amp; India with 0% brokerage."
   />
+  <meta name="twitter:image:alt" content="Bhumi-Go Zero-Brokerage Property Platform" />
 
-  <!-- Typography: Plus Jakarta Sans -->
+  <!-- Typography & Critical Asset Preloads (Sub-100ms First Paint) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
+  <link rel="preload" href="css/bhumigo-design-system.css" as="style" />
+  <link rel="preload" href="css/bhumigo-home-feed.css" as="style" />
+  <link rel="preload" href="js/security-core.js" as="script" />
+  <link rel="preload" href="js/router-60fps.js" as="script" />
+  <link rel="preload" href="js/cloud-auth-engine.js" as="script" />
+  <link rel="preload" href="js/home-feed-batch3.js" as="script" />
 
   <!-- Complete Modular Stylesheets (11 Active Files) -->
   <link rel="stylesheet" href="css/bhumigo-design-system.css" />
@@ -181,6 +192,19 @@
             }
           }
         ]
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://bhumi-go.pages.dev/#webapp",
+        "name": "Bhumi-Go Zero Brokerage Real Estate App",
+        "url": "https://bhumi-go.pages.dev/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, Android, iOS, macOS, Windows",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        }
       }
     ]
   }
@@ -523,6 +547,7 @@
       margin: 6px 0 12px;
     }
 
+    .bg-sec-head h2,
     .bg-sec-head h3 {
       font-size: 16px;
       font-weight: 800;
@@ -1113,7 +1138,7 @@
 
           <!-- Featured Properties Header & Pre-Rendered SEO Feed Grid -->
           <div class="bg-sec-head">
-            <h3>★ Featured Direct Owner Properties</h3>
+            <h2>★ Featured Direct Owner Properties</h2>
             <span class="bg-zero-pill">100% Verified</span>
           </div>
 
@@ -1122,6 +1147,10 @@
               <div class="prop-card-media">
                 <img
                   src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80"
+                  width="640"
+                  height="360"
+                  decoding="async"
+                  fetchpriority="high"
                   data-artwork-cat="all"
                   data-artwork-sub="Boring Road, Patna"
                   alt="Modern 3BHK Independent Floor for rent in Boring Road Patna"
@@ -1153,6 +1182,10 @@
               <div class="prop-card-media">
                 <img
                   src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                  decoding="async"
                   data-artwork-cat="apartment"
                   data-artwork-sub="Kankarbagh, Patna"
                   alt="Premium 2BHK Family Apartment on rent in Kankarbagh Patna"
@@ -1183,6 +1216,10 @@
               <div class="prop-card-media">
                 <img
                   src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                  decoding="async"
                   data-artwork-cat="room"
                   data-artwork-sub="Rajendra Nagar, Patna"
                   alt="Single and Double Room PG for Students in Rajendra Nagar Patna"
@@ -1213,6 +1250,10 @@
               <div class="prop-card-media">
                 <img
                   src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                  decoding="async"
                   data-artwork-cat="plot"
                   data-artwork-sub="Bailey Road, Danapur"
                   alt="East-Facing Residential Plot for sale in Bailey Road Danapur Patna"
@@ -1244,7 +1285,7 @@
           <!-- AEO, GEO & Internal Links Guide (40-60 Word Direct Answers for Google & AI Citations) -->
           <section class="bg-aeo-guide-card" aria-label="Direct Owner Property & Land Guide">
             <div class="bg-sec-head" style="margin-top: 0;">
-              <h3>Direct Owner Property &amp; Land Guide</h3>
+              <h2>Direct Owner Property &amp; Land Guide</h2>
               <span class="bg-zero-pill">Patna • Bihar • India</span>
             </div>
 
@@ -1799,20 +1840,20 @@
   <!-- Dedicated Full-Page A4 Print Container (Bug-Free Android & Desktop Print) -->
   <div id="bhumigoPrintRoot" aria-hidden="true"></div>
 
-  <!-- Complete Modular Application Scripts (All 13 Active JS Files in Dependency Order) -->
-  <script src="js/security-core.js"></script>
-  <script src="js/router-60fps.js"></script>
-  <script src="js/cloud-auth-engine.js"></script>
-  <script src="js/home-feed-batch3.js"></script>
-  <script src="js/property-detail-batch4.js"></script>
-  <script src="js/post-wizard-batch5.js"></script>
-  <script src="js/landlord-saved-batch6.js"></script>
-  <script src="js/messages-visits-batch7.js"></script>
-  <script src="js/tools-qr-batch8.js"></script>
-  <script src="js/land-rates-batch9.js"></script>
-  <script src="js/legal-emi-vastu-batch10.js"></script>
-  <script src="js/community-local-batch11.js"></script>
-  <script src="js/admin-agent-batch12.js"></script>
+  <!-- Complete Modular Application Scripts (Non-Blocking Deferred Load in Exact Dependency Order) -->
+  <script defer src="js/security-core.js"></script>
+  <script defer src="js/router-60fps.js"></script>
+  <script defer src="js/cloud-auth-engine.js"></script>
+  <script defer src="js/home-feed-batch3.js"></script>
+  <script defer src="js/property-detail-batch4.js"></script>
+  <script defer src="js/post-wizard-batch5.js"></script>
+  <script defer src="js/landlord-saved-batch6.js"></script>
+  <script defer src="js/messages-visits-batch7.js"></script>
+  <script defer src="js/tools-qr-batch8.js"></script>
+  <script defer src="js/land-rates-batch9.js"></script>
+  <script defer src="js/legal-emi-vastu-batch10.js"></script>
+  <script defer src="js/community-local-batch11.js"></script>
+  <script defer src="js/admin-agent-batch12.js"></script>
 
   <!-- Dynamic Per-Route SEO Meta Updater + PWA Install Controller -->
   <script>
@@ -1820,7 +1861,9 @@
       'use strict';
 
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
       }
 
       /* ======================================================================
@@ -1856,21 +1899,35 @@
 
       function applyDynamicSeoMeta(tabName) {
         var spec = ROUTE_SEO_MAP[tabName] || ROUTE_SEO_MAP.home;
+        var origin = window.location.origin || 'https://bhumi-go.pages.dev';
+        var fullUrl = origin + spec.path;
+
         document.title = spec.title;
         var descEl = document.getElementById('seoPageDescription');
         var ogTitleEl = document.getElementById('seoOgTitle');
         var ogDescEl = document.getElementById('seoOgDescription');
+        var ogUrlEl = document.getElementById('seoOgUrl');
+        var twTitleEl = document.getElementById('seoTwitterTitle');
+        var twDescEl = document.getElementById('seoTwitterDescription');
+        var twUrlEl = document.getElementById('seoTwitterUrl');
         var canonEl = document.getElementById('seoCanonicalLink');
 
         if (descEl) descEl.setAttribute('content', spec.desc);
         if (ogTitleEl) ogTitleEl.setAttribute('content', spec.title);
         if (ogDescEl) ogDescEl.setAttribute('content', spec.desc);
-        if (canonEl) canonEl.setAttribute('href', 'https://bhumi-go.pages.dev' + spec.path);
+        if (ogUrlEl) ogUrlEl.setAttribute('content', fullUrl);
+        if (twTitleEl) twTitleEl.setAttribute('content', spec.title);
+        if (twDescEl) twDescEl.setAttribute('content', spec.desc);
+        if (twUrlEl) twUrlEl.setAttribute('content', fullUrl);
+        if (canonEl) canonEl.setAttribute('href', fullUrl);
       }
 
-      if (window.BhumiRouter && typeof window.BhumiRouter.onTabChange === 'function') {
-        window.BhumiRouter.onTabChange(applyDynamicSeoMeta);
-      }
+      applyDynamicSeoMeta('home');
+      document.addEventListener('DOMContentLoaded', function () {
+        if (window.BhumiRouter && typeof window.BhumiRouter.onTabChange === 'function') {
+          window.BhumiRouter.onTabChange(applyDynamicSeoMeta);
+        }
+      });
 
       /* ======================================================================
          NATIVE PWA INSTALL PROMPT CONTROLLER
